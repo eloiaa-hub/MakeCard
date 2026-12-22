@@ -24,8 +24,8 @@ async function cargarPlantillas() {
   if (!SERVER) return;
   try {
     const r = await (await pide('api/plantillas', { cache: 'no-store' })).json(); if (!r.ok) return;
-    const nueva = {}; r.plantillas.filter(p => CARD_TYPES[p.tipo] && p.plantilla?.faces).forEach(p => { nueva[p.id] = { ...p, rev: revPl(p.plantilla) }; });
-    LIB = nueva;
+    const nueva = {}; r.plantillas.filter(p => (CARD_TYPES[p.tipo] && !propioDe(p.tipo) || propioLimpio(p.plantilla?.propio)?.id === p.tipo) && p.plantilla?.faces).forEach(p => { nueva[p.id] = { ...p, rev: revPl(p.plantilla) }; });
+    LIB = nueva; registraPropios();
   } catch (e) { console.warn('plantillas', e); }
 }
 async function postJSON(url, obj) {
@@ -38,7 +38,7 @@ async function guardarEnBiblioteca(datos) { // {id, tipo, oficial, desbloqueada,
 }
 const idNuevo = nombre => 'mia-' + (quitaAcentos(nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'plantilla') + '-' + Date.now().toString(36);
 const nombrePl = id => P.tipos?.[id]?.props?.name || LIB[id]?.plantilla?.name || CARD_TYPES[baseDe(id)]?.label || id;
-const miasDe = kind => [...new Set([...Object.values(LIB).filter(b => !b.oficial && b.tipo === kind).map(b => b.id), ...Object.keys(P.tipos || {}).filter(id => !esOficial(id) && P.tipos[id].tipo === kind)])];
+const miasDe = kind => [...new Set([...Object.values(LIB).filter(b => !b.oficial && b.tipo === kind && !esOficial(b.id)).map(b => b.id), ...Object.keys(P.tipos || {}).filter(id => !esOficial(id) && P.tipos[id].tipo === kind)])];
 
 // ---------- la copia del proyecto frente a la biblioteca ----------
 // 'ok' al día · 'cambio' distinta y sin decidir · 'propia' distinta y se decidió mantenerla · 'sola' ya no está en la biblioteca
@@ -59,7 +59,7 @@ function revisarPlantillas() {
     if (r === b.rev) { if (t.origen?.rev !== r) { t.origen = { rev: r }; tocado = true; } }
     else if (t.origen?.rev === r && !cartasDePl(id).length) { P.tipos[id] = buildTipo(id); tocado = true; } // sin cartas y sin tocar: se pone al día sola
   }
-  if (tocado) { lastSnap = snapshot(); save(); }
+  if (tocado) { registraPropios(); lastSnap = snapshot(); save(); }
   pintaAvisoPl();
 }
 function pintaAvisoPl() {
@@ -76,7 +76,7 @@ function pintaAvisoPl() {
 let ultimaRevision = 0;
 async function alVolver() { // al volver a esta ventana (p. ej. después de guardar en MakeCard)
   if (MAQ || !SERVER || document.hidden || Date.now() - ultimaRevision < 1500) return;
-  ultimaRevision = Date.now(); await cargarPlantillas(); revisarPlantillas();
+  ultimaRevision = Date.now(); await cargarPlantillas(); revisarPlantillas(); renderCinta();
   if (MODE === 'graph' && G.sel && !isTyping()) renderInspector(); // la lista de plantillas de la carta
 }
 window.addEventListener('focus', alVolver); document.addEventListener('visibilitychange', alVolver);
@@ -116,7 +116,7 @@ function plantillasProyecto() {
     trasCambioPl(); if (pendientesPl().length) plantillasProyecto(); else m.style.display = 'none';
   };
 }
-function trasCambioPl() { G.thumbCache.clear(); BD.cache.clear(); invalidate(); commit(); refresh(); pintaAvisoPl(); }
+function trasCambioPl() { registraPropios(); G.thumbCache.clear(); BD.cache.clear(); invalidate(); commit(); refresh(); pintaAvisoPl(); }
 // La versión de este proyecto pasa a ser una plantilla mía; las mismas cartas la siguen usando, así que no cambia ninguna
 async function guardarComoMia(id) {
   if (!SERVER) { alert('Abre el programa con Iniciar para guardar plantillas.'); return false; }
@@ -140,7 +140,7 @@ function ponPlantilla(c, id) {
 const BOTONES_O = (o, attr) => `<span class="orienta" role="group" aria-label="Orientación"><button ${attr}="v" class="${o === 'v' ? 'on' : ''}" aria-pressed="${o === 'v'}">▯ Vertical</button><button ${attr}="h" class="${o === 'h' ? 'on' : ''}" aria-pressed="${o === 'h'}">▭ Horizontal</button></span>`;
 function plantillaPanel(n, row) {
   const mias = miasDe(n.kind), cur = tipoIdDe(n), o = orientaDe(n), lbl = CARD_TYPES[n.kind].label, ids = [n.kind, otraPl(n.kind), ...mias];
-  const d = row(`<div class="field"><label>Plantilla</label><div class="row">${BOTONES_O(o, 'data-o')}</div>${mias.length ? `<select style="width:100%">${ids.map(id => `<option value="${esc(id)}" ${id === cur ? 'selected' : ''}>${esOficial(id) ? `🔒 ${esc(lbl)}, ${id === oficialEn(n.kind, 'h') ? 'horizontal' : 'vertical'} (oficial)` : esc(LIB[id]?.plantilla.name || nombrePl(id))}</option>`).join('')}</select>` : ''}<div class="row"><button data-todas title="Todas las cartas de este tipo, y las que añadas después, usarán esta plantilla">Usarla en todas: ${esc(lbl)}</button></div></div>`);
+  const d = row(`<div class="field"><label>Plantilla</label><div class="row">${BOTONES_O(o, 'data-o')}</div>${mias.length ? `<select style="width:100%">${ids.map(id => `<option value="${esc(id)}" ${id === cur ? 'selected' : ''}>${esOficial(id) ? `${propioDe(n.kind) ? '' : '🔒 '}${esc(lbl)}, ${id === oficialEn(n.kind, 'h') ? 'horizontal' : 'vertical'}${propioDe(n.kind) ? '' : ' (oficial)'}` : esc(LIB[id]?.plantilla.name || nombrePl(id))}</option>`).join('')}</select>` : ''}<div class="row"><button data-todas title="Todas las cartas de este tipo, y las que añadas después, usarán esta plantilla">Usarla en todas: ${esc(lbl)}</button></div></div>`);
   const cambia = id => {
     if (id === cur) return false;
     if (n.props.maq && !confirm('Esta carta tiene ajustes propios de capas. Al cambiar de plantilla se pierden. ¿Seguir?')) return false;
@@ -184,7 +184,8 @@ function trasCommit() {
 // =====================================================================
 const ABIERTAS = new Set(); // oficiales desbloqueadas ahora mismo
 const plActual = () => MAQ && typeof L.tplId === 'string' && L.tplId.startsWith('tipo_') ? L.tplId.slice(5) : null;
-const bloqueada = () => { const id = plActual(); return !!id && esOficial(id) && !ABIERTAS.has(id); };
+const deCasa = id => esOficial(id) && !esPropia(id); // las oficiales, con candado
+const bloqueada = () => { const id = plActual(); return !!id && deCasa(id) && !ABIERTAS.has(id); };
 const sinGuardarPl = id => { const t = P.tipos?.[id], b = LIB[id]; return !!t && (!b || revPl(t.props) !== b.rev || t.props.name !== b.plantilla.name); };
 const algoSinGuardar = () => MAQ && Object.keys(P.tipos || {}).some(id => LIB[id] && sinGuardarPl(id));
 window.makecardSinGuardar = algoSinGuardar; // la ventana Qt lo pregunta al cerrar
@@ -206,21 +207,22 @@ function cintaMaq() {
   const act = plActual();
   const bt = id => { const t = P.tipos[id], of = esOficial(id), otra = of && otraPl(id), sg = [id, otra].some(x => x && P.tipos[x] && LIB[x] && sinGuardarPl(x)); return `<button class="comp ${act === id || otra && act === otra ? 'activo' : ''}" data-tipo="${esc(id)}" style="--c:${KINDS[t.tipo].color}" title="${esc(KINDS[t.tipo].hint)}"><span class="ico">${COMP_ICO[t.tipo]}</span>${esc(of ? CARD_TYPES[id].label : t.props.name)}${sg ? ' •' : ''}</button>`; };
   const mias = Object.keys(P.tipos).filter(id => !esOficial(id));
-  return `<span class="plgrupo">🔒<br>Oficiales</span>${Object.keys(CARD_TYPES).map(bt).join('')}<span class="plgrupo">✎<br>Mías</span>${mias.map(bt).join('') || '<span class="suave plvacio">Duplica una oficial<br>para hacer la tuya</span>'}`;
+  return `<span class="plgrupo">✚<br>Tipos míos</span>${tiposPropios().map(bt).join('')}<button class="comp tpnuevo" data-tiponuevo title="Crea un tipo de carta con su nombre, su color y sus campos"><span class="ico">✚</span>Tipo nuevo…</button><span class="plgrupo">🔒<br>Oficiales</span>${Object.keys(CARD_TYPES).filter(k => !propioDe(k)).map(bt).join('')}<span class="plgrupo">✎<br>Mías</span>${mias.map(bt).join('') || '<span class="suave plvacio">Duplica una oficial<br>para hacer la tuya</span>'}`;
 }
 function barraMaq() {
   const box = $('#maqbar'), id = plActual(); if (!box || !id) return;
-  const t = P.tipos[id], bl = bloqueada(), of = esOficial(id), sg = sinGuardarPl(id);
+  const t = P.tipos[id], bl = bloqueada(), of = deCasa(id), pr = esPropia(id), sg = sinGuardarPl(id);
   $('#vlayout').classList.toggle('bloqueada', bl);
-  const ot = of ? BOTONES_O(orientacion(t.props), 'data-gira') : '';
-  box.innerHTML = `<b>${esc(of ? CARD_TYPES[t.tipo].label : t.props.name)}</b>${ot}<span class="chip ${bl ? 'cerrada' : of ? 'abierta' : 'mia'}">${bl ? '🔒 Oficial, bloqueada' : of ? '🔓 Oficial, desbloqueada' : '✎ Plantilla mía'}</span>${sg ? '<span class="chip sin">Cambios sin guardar</span>' : ''}
+  const ot = of || pr ? BOTONES_O(orientacion(t.props), 'data-gira') : '';
+  box.innerHTML = `<b>${esc(of || pr ? CARD_TYPES[t.tipo].label : t.props.name)}</b>${ot}<span class="chip ${bl ? 'cerrada' : of ? 'abierta' : 'mia'}">${bl ? '🔒 Oficial, bloqueada' : of ? '🔓 Oficial, desbloqueada' : pr ? '✚ Tipo propio' : '✎ Plantilla mía'}</span>${sg ? '<span class="chip sin">Cambios sin guardar</span>' : ''}
     <span class="crece"></span>
     ${bl ? '' : `<button data-m="guardar" class="primary" ${sg ? '' : 'disabled'}>💾 Guardar plantilla</button><button data-m="descartar" ${sg ? '' : 'disabled'}>↺ Descartar cambios</button>`}
+    ${pr ? '<button data-m="tipo" title="Cambia el nombre, el color, la composición y los campos">✚ Cambiar el tipo…</button>' : ''}
     <button data-m="duplicar" ${bl ? 'class="primary"' : ''} title="Crea una plantilla tuya a partir de esta">⧉ Duplicar</button>
     <button data-m="bajar" title="Descarga esta plantilla en un archivo, con las piezas tuyas que use">⇩ Archivo</button><button data-m="cargar" title="Añade una plantilla desde un archivo">⇪ Cargar</button>
     ${of ? `<button data-m="candado">${bl ? '🔓 Desbloquear…' : '🔒 Bloquear'}</button>` : ''}
     <button data-m="versiones" title="Versiones anteriores de esta plantilla">↶ Versiones</button>
-    ${of ? '' : '<button data-m="borrar" class="danger">🗑 Borrar</button>'}`;
+    ${of ? '' : `<button data-m="borrar" class="danger">🗑 Borrar${pr ? ' el tipo' : ''}</button>`}`;
   const bts = $$('#left button, #btnCopyFace, #btnBackImg, #ltitle, #lpanel input, #lpanel textarea, #lpanel select, #lpanel button');
   bts.forEach(b => { if (bl) { if (!b.disabled) { b.disabled = true; b.dataset.candado = '1'; } } else if (b.dataset.candado) { b.disabled = false; delete b.dataset.candado; } });
 }
@@ -247,6 +249,8 @@ async function accionMaq(a) {
   if (a === 'versiones') return versionesMaq(id);
   if (a === 'bajar') return bajarPlantilla(id);
   if (a === 'cargar') return pickFiles('.json', false, async ([f]) => cargarPlantilla(await f.text()));
+  if (a === 'tipo') return editorTipo(t.tipo);
+  if (a === 'borrar' && esPropia(id)) return borraTipo(t.tipo);
   if (a === 'borrar') {
     if (!confirm(`¿Borrar la plantilla «${t.props.name}»? Los proyectos que la usan conservan su copia. La última versión queda guardada por si la necesitas.`)) return;
     const r = await postJSON('api/plantilla-borrar', { id }); if (!r.ok) return modal('No se pudo borrar', esc(r.error));
@@ -255,26 +259,28 @@ async function accionMaq(a) {
 }
 // Plantilla en un archivo, para compartirla o llevarla a otro ordenador
 function bajarPlantilla(id) {
-  const t = P.tipos[id], pl = { app: 'makecard', formato: 1, id, tipo: t.tipo, oficial: esOficial(id), plantilla: t.props, piezas: {} };
-  piezasPropiasDe(JSON.stringify(t.props)).forEach(k => { pl.piezas[k] = { src: ASSETS[k], carpeta: carpetaDe(k) }; });
+  const t = P.tipos[id], pl = { app: 'makecard', formato: 1, id, tipo: t.tipo, oficial: deCasa(id), plantilla: t.props, piezas: {} };
+  if (esPropia(id)) { const k = t.tipo; Object.assign(pl, { id: k, plantilla: tipoNode(k).props, otra: tipoNode(otraPl(k)).props }); } // un tipo propio se lleva entero
+  piezasPropiasDe(JSON.stringify([pl.plantilla, pl.otra])).forEach(k => { pl.piezas[k] = { src: ASSETS[k], carpeta: carpetaDe(k) }; });
   download(new Blob([JSON.stringify(pl)], { type: 'application/json' }), slug(t.props.name) + '.plantilla.json');
 }
 async function cargarPlantilla(txt) {
   let d; try { d = JSON.parse(txt); } catch (e) {}
-  if (d?.app !== 'makecard' || !CARD_TYPES[d.tipo] || !Array.isArray(d.plantilla?.faces)) return modal('No se pudo cargar', '<p>Ese archivo no es una plantilla de MakeCard.</p>');
+  if (d?.app !== 'makecard' || !CARD_TYPES[d.tipo] && propioLimpio(d.plantilla?.propio)?.id !== d.tipo || !Array.isArray(d.plantilla?.faces)) return modal('No se pudo cargar', '<p>Ese archivo no es una plantilla de MakeCard.</p>');
   for (const [k, p] of Object.entries(d.piezas || {})) if (!ASSETS[k]) {
     if (WEB) await pide(`api/pieza?carpeta=${encodeURIComponent(p.carpeta)}&nombre=${encodeURIComponent(k)}`, { method: 'POST', body: p.src });
     else { const b = await (await fetch(p.src)).blob(), ext = { 'image/svg+xml': 'svg', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[b.type] || 'png'; await pide(`api/pieza?carpeta=${encodeURIComponent(p.carpeta)}&nombre=${encodeURIComponent(k + '.' + ext)}`, { method: 'POST', body: b }); }
   }
   if (Object.keys(d.piezas || {}).length) await loadResources();
+  if (d.plantilla.propio && d.id === d.tipo) return cargaTipo(d);
   const nombre = d.plantilla.name || CARD_TYPES[d.tipo].label, r = await guardarEnBiblioteca({ id: idNuevo(nombre), tipo: d.tipo, plantilla: { ...d.plantilla, name: d.oficial ? nombre + ' (archivo)' : nombre } });
   if (!r.ok) return modal('No se pudo cargar', esc(r.error));
-  P.tipos[r.plantilla.id] = buildTipo(r.plantilla.id); lastSnap = snapshot(); abrirPlantilla(r.plantilla.id); status(`Cargada «${r.plantilla.plantilla.name}»`);
+  registraPropios(); P.tipos[r.plantilla.id] = buildTipo(r.plantilla.id); lastSnap = snapshot(); abrirPlantilla(r.plantilla.id); status(`Cargada «${r.plantilla.plantilla.name}»`);
 }
 async function guardarPlantilla() {
   const id = plActual(); if (!id) return; if (bloqueada()) return avisaBloqueo();
   if (!sinGuardarPl(id)) return status('No hay cambios que guardar');
-  const t = P.tipos[id], r = await guardarEnBiblioteca({ id, tipo: t.tipo, oficial: esOficial(id), desbloqueada: ABIERTAS.has(id), base: LIB[id]?.modificada ?? null, plantilla: t.props });
+  const t = P.tipos[id], r = await guardarEnBiblioteca({ id, tipo: t.tipo, oficial: deCasa(id), desbloqueada: ABIERTAS.has(id), base: LIB[id]?.modificada ?? null, plantilla: t.props });
   if (!r.ok) return modal('No se pudo guardar', `<p>${esc(r.error)}</p>`);
   renderLayout(); status(`Guardada «${t.props.name}». Los proyectos que la usan te avisarán.`);
 }

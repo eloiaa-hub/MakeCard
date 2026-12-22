@@ -218,8 +218,8 @@ function revisarTextos() {
       const cerca = [...Object.keys(GLYPHS), ...Object.keys(SIMBOLOS_TY)].filter(g => distancia(llano(k), g) <= (g.length > 5 ? 2 : 1)).sort((a, b) => distancia(llano(k), a) - distancia(llano(k), b))[0];
       pon(c, 'grave', `No hay ningún icono «${esc(m[0])}»${cerca ? `: ¿es [${cerca}]?` : ''}`, cerca ? { ...o, sub: `[${cerca}]` } : o);
     }
-    if (f.v.split('\n').some(l => (l.match(/\*\*/g) || []).length % 2)) pon(c, 'aviso', `Falta cerrar una negrita (**) en «${esc((FIELD_LBL[f.k] || f.k).toLowerCase())}»`, {});
-    ['c', 'f', 't'].forEach(e => { const a = (f.v.match(new RegExp(`\\[${e}=`, 'g')) || []).length, z = (f.v.match(new RegExp(`\\[/${e}\\]`, 'g')) || []).length; if (a !== z) pon(c, 'aviso', `La etiqueta [${e}=…] no está cerrada con [/${e}] en «${esc((FIELD_LBL[f.k] || f.k).toLowerCase())}»`, {}); });
+    if (f.v.split('\n').some(l => (l.match(/\*\*/g) || []).length % 2)) pon(c, 'aviso', `Falta cerrar una negrita (**) en «${esc(lblCampo(f.k, c.kind).toLowerCase())}»`, {});
+    ['c', 'f', 't'].forEach(e => { const a = (f.v.match(new RegExp(`\\[${e}=`, 'g')) || []).length, z = (f.v.match(new RegExp(`\\[/${e}\\]`, 'g')) || []).length; if (a !== z) pon(c, 'aviso', `La etiqueta [${e}=…] no está cerrada con [/${e}] en «${esc(lblCampo(f.k, c.kind).toLowerCase())}»`, {}); });
     if (!f.reglas) return;
     const icono = (re, que) => { for (m of L.matchAll(re)) { if (lineaAmbientacion(f.v, m.index)) continue; const i = m.index + m[0].length - m[1].length, s = que(m[1]); pon(c, 'aviso', `Falta el icono [${s}]`, { k: f.k, i, n: m[1].length, sub: `[${s}]` }); } };
     icono(new RegExp(`prueba de (?:habilidad de )?(${HAB})(?![${LETRA}])`, 'g'), k => k);

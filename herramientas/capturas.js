@@ -23,5 +23,19 @@ const base = process.argv[2] || 'http://localhost:8123';
     const u = await t.evaluate(async k => { ponTema(k); const c = P.nodes.find(n => n.kind === 'personaje'), m = document.createElement('canvas'); cardHTML(resolveCard(c)); await temaListo(); const f = await faceCanvas(resolveCard(c), 0, 1, { recorte: 36 }); m.width = 300; m.height = 420; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 300, 420); return m.toDataURL('image/jpeg', .86); }, k);
     require('fs').writeFileSync(`img/tema-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
   }
+  // muestras de tipos propios
+  await t.evaluate(() => ponTema('madera'));
+  const tipos = {
+    hechizo: [{ nombre: 'Hechizo', color: '#5b3c8e', base: 'arriba', campos: [{ k: 'mana', nombre: 'Maná', clase: 'cifra', color: '#235a8c' }, { k: 'dano', nombre: 'Daño', clase: 'cifra', icono: 'dano', color: '#9b2a26' }, { k: 'alcance', nombre: 'Alcance', clase: 'linea' }, { k: 'al_lanzarlo', nombre: 'Al lanzarlo', clase: 'parrafo' }] },
+      { titulo: 'Luz de la escalera', rasgos: 'Fuego. Ritual.', mana: '2', dano: '3', alcance: 'una sala', texto: 'Ilumina la sala hasta tu próximo turno.', al_lanzarlo: 'Roba una carta.', ambientacion: 'Alguien ha dejado la puerta abierta.', ilustracion: 'Escena escalera' }],
+    vehiculo: [{ nombre: 'Vehículo', color: '#2f5f6e', base: 'abajo', campos: [{ k: 'velocidad', nombre: 'Velocidad', clase: 'cifra', icono: 'destreza', color: '#2c6b38' }, { k: 'casco', nombre: 'Casco', clase: 'cifra', color: '#8a6a2f' }, { k: 'pasajeros', nombre: 'Pasajeros', clase: 'cifra', color: '#235a8c' }] },
+      { titulo: 'La Gaviota', rasgos: 'Barco.', velocidad: '4', casco: '6', pasajeros: '3', texto: 'Mueve a todos los pasajeros con el barco.', ambientacion: 'Vieja, lenta y muy querida.', ilustracion: 'Escena costa' }],
+    edificio: [{ nombre: 'Edificio', color: '#7d4518', base: 'entera', campos: [{ k: 'coste_obra', nombre: 'Coste', clase: 'cifra', color: '#8a6a2f' }, { k: 'produce', nombre: 'Produce', clase: 'linea' }] },
+      { titulo: 'El faro', rasgos: 'Costa. Torre.', coste_obra: '5', produce: '1 de luz cada turno', texto: 'Los barcos no pierden velocidad de noche.', ambientacion: 'Se ve desde tres pueblos.', ilustracion: 'Escena noche' }],
+  };
+  for (const [k, [def, datos]] of Object.entries(tipos)) {
+    const u = await t.evaluate(async ([k, def, datos]) => { const pl = plantillaPropia(propioLimpio({ id: 'propio_' + k, ...def }), 'v'), d = { ...pl.defaults, ...datos }, r = { faces: pl.faces, data: d, faceData: [d, d], size: pl.size }; cardHTML(r); await temaListo(); const f = await faceCanvas(r, 0, 1, { recorte: 36 }), m = document.createElement('canvas'); m.width = 600; m.height = 840; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 600, 840); return m.toDataURL('image/jpeg', .84); }, [k, def, datos]);
+    require('fs').writeFileSync(`img/tipo-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+  }
   await b.close();
 })();

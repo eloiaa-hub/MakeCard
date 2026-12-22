@@ -11,7 +11,7 @@ function commit() {
 }
 function undo() { if (!history.length) return; future.push(snapshot()); restore(history.pop()); }
 function redo() { if (!future.length) return; history.push(snapshot()); restore(future.pop()); }
-function restore(s) { P = JSON.parse(s); lastSnap = s; invalidate(); save(); refresh(); }
+function restore(s) { P = JSON.parse(s); registraPropios(); lastSnap = s; invalidate(); save(); refresh(); }
 let saveT;
 function save() {
   if (MAQ) return; // MakeCard guarda plantillas (plantillas.js), no proyectos
@@ -216,7 +216,7 @@ function layerMode(n, data) {
   const cm = String(n.cmyk || '').trim();
   if (cm) return 'mask:' + cm.split(/[ ,;]+/).map(Number).join(',');
   if (n.type === 'text') {
-    const t = fill(n.text, data);
+    const t = fillText(n.text, data);
     if (n.shadow || n.stroke && +n.strokeWidth || /\[c=|\[img:/i.test(t) || /\[(\w+)\]/.test(t) && [...t.matchAll(/\[([\w:-]+)\]/g)].some(m => !GLYPHS[m[1].toLowerCase()] && !SIMBOLOS_TY[m[1].toLowerCase()] && assetByName(m[1]))) return 'rgb';
     return 'maskhex:' + (n.color || '#000000');
   }
@@ -366,10 +366,10 @@ function bajarProyecto() {
 }
 const piezasPropiasDe = json => Object.keys(ASSETS).filter(k => ASSET_INFO[k]?.propia && json.includes(JSON.stringify(k)));
 // Un proyecto de EscCard: todos sus nodos son de un tipo conocido
-const esProyecto = o => !!o && Array.isArray(o.nodes) && Array.isArray(o.links) && o.nodes.every(n => KINDS[n.kind]);
+const esProyecto = o => !!o && Array.isArray(o.nodes) && Array.isArray(o.links) && o.nodes.every(n => KINDS[n.kind] || n.kind === propioLimpio(o.tipos?.[n.kind]?.props?.propio)?.id);
 function loadProjectObj(o) {
   if (!esProyecto(o)) return alert('Este archivo no es un proyecto de EscCard.');
-  leaveCardEdit(); L.lastCard = null; P = o; P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; ensureTipos(); board('mapa'); board('avance'); ensureGroups(true); G.sel = null; G.thumbCache.clear(); invalidate(); commit(); setMode('graph'); lastBackup = snapshot(); AVISO_OCULTO = ''; revisarPlantillas();
+  leaveCardEdit(); L.lastCard = null; P = o; P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; registraPropios(); ensureTipos(); board('mapa'); board('avance'); ensureGroups(true); G.sel = null; G.thumbCache.clear(); invalidate(); commit(); setMode('graph'); lastBackup = snapshot(); AVISO_OCULTO = ''; revisarPlantillas();
 }
 async function openProject() {
   const fromFile = () => pickFiles('.json', false, async ([f]) => { let o; try { o = JSON.parse(await f.text()); } catch (e) {} loadProjectObj(o); });
@@ -436,7 +436,7 @@ async function init() {
   let saved = null;
   try { saved = JSON.parse(await alm.lee(STORE)); } catch (e) {}
   if (esProyecto(saved)) P = saved; else newProject();
-  ensureTipos(); board('mapa'); board('avance'); ensureGroups(true);
+  registraPropios(); ensureTipos(); board('mapa'); board('avance'); ensureGroups(true);
   P.library = P.library || {};
   lastSnap = snapshot();
   setMode('graph');
@@ -516,6 +516,8 @@ async function printHoja(faces) {
 // ---------- 2. Importar cartas de una hoja de cálculo (Excel .xlsx o CSV) ----------
 const IMPORT_TIPOS = Object.fromEntries(Object.entries(CARD_TYPES).map(([k, t]) => [normName(t.label), k])); // «Adversario único», «adversariounico»… → adversario_unico
 Object.assign(IMPORT_TIPOS, { unico: 'adversario_unico', defectopeligro: 'defecto', ficha: 'referencia' });
+// La cabecera puede llevar el nombre del campo de un tipo propio («Alcance máximo», «Alcance máximo en») en vez de su clave
+const campoPorNombre = (kind, cab, k) => { const en = /_en$/.test(k), n = normName(en ? cab.replace(/[\s_]+en$/i, '') : cab), c = propioDe(kind)?.campos.find(c => normName(c.nombre) === n); return c ? c.k + (en ? '_en' : '') : k; };
 const IMPORT_COLS = { titulo: 'titulo', nombre: 'titulo', texto: 'texto', textodereglas: 'texto', reglas: 'texto', rasgos: 'rasgos', ambientacion: 'ambientacion', copias: 'copias', coleccion: '#coleccion', tipo: '#tipo' };
 function parseCSV(txt) {
   txt = txt.replace(/^﻿/, '');
@@ -576,14 +578,14 @@ async function importCartas() {
     const head = rows[0].map(h => String(h).trim()), colDe = h => IMPORT_COLS[normName(h)] || normName(h) && h.trim().toLowerCase().replace(/\s+/g, '_').normalize('NFD').replace(/[̀-ͯ]/g, '');
     // «texto_en», «Texto en»…: la traducción al inglés de esa columna
     const keys = head.map(h => { const m = /^(.+?)[\s_]+en$/i.exec(h), b = m && colDe(m[1]); return b && traducible(b) ? b + '_en' : colDe(h); });
-    if (!keys.includes('#tipo')) return modal('Falta la columna «tipo»', '<p>Pon una columna <b>tipo</b> con: Peligro, Adversario, Adversario único, Amenaza, Objetivo, Lugar, Personaje, Objeto, Acción, Talento, Defecto o Historia.</p>');
+    if (!keys.includes('#tipo')) return modal('Falta la columna «tipo»', '<p>Pon una columna <b>tipo</b> con: Peligro, Adversario, Adversario único, Amenaza, Objetivo, Lugar, Personaje, Objeto, Acción, Talento, Defecto o Historia. También valen los nombres de tus tipos propios.</p>');
     let creadas = 0, cambiadas = 0; const errores = [];
     rows.slice(1).forEach((r, i) => {
       const get = k => String(r[keys.indexOf(k)] ?? '').trim();
-      const kind = IMPORT_TIPOS[normName(get('#tipo'))];
+      const kind = tipoImportado(get('#tipo'));
       if (!kind) { errores.push(`Fila ${i + 2}: tipo «${esc(get('#tipo'))}» desconocido`); return; }
       const data = {}, en = {};
-      keys.forEach((k, j) => { if (!k || k.startsWith('#')) return; const v = String(r[j] ?? '').replace(/\r\n/g, '\n').trim(); if (v !== '') { if (/_en$/.test(k)) en[k.slice(0, -3)] = v; else data[k] = v; } });
+      keys.forEach((k, j) => { if (!k || k.startsWith('#')) return; k = campoPorNombre(kind, head[j], k); const v = String(r[j] ?? '').replace(/\r\n/g, '\n').trim(); if (v !== '') { if (/_en$/.test(k)) en[k.slice(0, -3)] = v; else data[k] = v; } });
       if (!data.titulo) { errores.push(`Fila ${i + 2}: sin título`); return; }
       // misma carta = mismo tipo y título (y, si hay columna «coleccion», la misma colección: así un Excel exportado vuelve a su sitio)
       const mismas = P.nodes.filter(n => n.kind === kind && (n.props.data.titulo || '').trim().toLowerCase() === data.titulo.toLowerCase());
@@ -752,7 +754,7 @@ function buscarCartas(q) {
   allCards().forEach(c => {
     const d = c.props.data || {}, tit = cardTitle(c);
     let donde = sinAcentos(tit).includes(t) ? 'título' : '', trozo = '';
-    if (!donde) for (const [k, v] of [...Object.entries(d), ...Object.entries(c.props.en || {})]) { if (typeof v !== 'string') continue; const i = sinAcentos(v).indexOf(t); if (i >= 0) { donde = (FIELD_LBL[k] || k).toLowerCase(); const a = i > 25 ? v.lastIndexOf(' ', i - 20) + 1 : 0; trozo = (a > 0 ? '…' : '') + v.slice(a, i + t.length + 40).replace(/\s+/g, ' ').replace(/\*\*/g, '') + (i + t.length + 40 < v.length ? '…' : ''); break; } }
+    if (!donde) for (const [k, v] of [...Object.entries(d), ...Object.entries(c.props.en || {})]) { if (typeof v !== 'string') continue; const i = sinAcentos(v).indexOf(t); if (i >= 0) { donde = lblCampo(k, c.kind).toLowerCase(); const a = i > 25 ? v.lastIndexOf(' ', i - 20) + 1 : 0; trozo = (a > 0 ? '…' : '') + v.slice(a, i + t.length + 40).replace(/\s+/g, ' ').replace(/\*\*/g, '') + (i + t.length + 40 < v.length ? '…' : ''); break; } }
     if (donde) out.push({ c, donde, trozo, num: (nb[c.id] || {}).numero });
   });
   return out;

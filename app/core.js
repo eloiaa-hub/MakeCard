@@ -41,6 +41,7 @@ function inline(s) {
 // Rellena un texto línea a línea. «[centro]**{campo}**» en la capa: si el dato tiene varias líneas, todas van centradas y con el mismo estilo
 function fillText(str, data) {
   return String(str ?? '').split('\n').map(l => {
+    const si = /^\[si:(\w+)\](.*)$/.exec(l); if (si) return String(data[si[1]] ?? '').trim() ? fill(si[2], data) : null; // «[si:campo]…»: la línea solo sale si el campo tiene algo
     const m = /^\[centro\](\**)\{(\w+)\}\1$/.exec(l); if (!m) return fill(l, data);
     const v = String(data[m[2]] ?? ''); return v.trim() ? v.split('\n').map(x => x.trim() ? `[centro]${m[1]}${x}${m[1]}` : '').join('\n') : null;
   }).filter(l => l !== null).join('\n');
@@ -59,6 +60,7 @@ function assetByName(name) {
   if (name.startsWith('data:')) return name;
   if (P.library[name]) return P.library[name].src;
   if (ASSETS[name]) return conTema(name, ASSETS[name]);
+  if (name.startsWith('propio_')) { const m = marcoPropio(name); return m && conTema(name, m); } // marco de un tipo propio (tipos.js)
   const all = { ...ASSETS }; for (const k in P.library) all[k] = P.library[k].src;
   const nn = normName(name); // sin mayúsculas, acentos, espacios ni guiones
   const k = Object.keys(all).find(k => normName(k) === nn);

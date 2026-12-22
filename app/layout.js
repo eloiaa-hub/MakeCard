@@ -254,25 +254,25 @@ function fieldsEditor(p, target, onLive) {
     const tag = enIng ? (own ? '' : `<span class="org">${store[k] ? (fijoEN(k, store[k]) ? 'traducido solo' : 'sin traducir') : 'por defecto'}</span>`) : isC && org !== 'propio' ? `<span class="org">${org}</span>` : '';
     if (imgKeys.includes(k)) {
       const autoM = (k === 'marco' || k === 'marco_b') && CARD_TYPES[isC ? target.kind : tpl.tipo]?.[k];
-      if (autoM) { d.innerHTML = `<label>${esc(FIELD_LBL[k] || k)} ${tag}</label><div class="row"><select><option value="" ${own ? '' : 'selected'}>— según la clase (${esc(val)}) —</option>${assetOptions(String(own), false, folderFor(k), k, isC ? target.kind : tpl.tipo)}</select>${val ? `<img class="thumb" src="${assetByName(val) || ''}"/>` : ''}</div>`;
+      if (autoM) { d.innerHTML = `<label>${esc(lblCampo(k, kindE))} ${tag}</label><div class="row"><select><option value="" ${own ? '' : 'selected'}>— según la clase (${esc(val)}) —</option>${assetOptions(String(own), false, folderFor(k), k, isC ? target.kind : tpl.tipo)}</select>${val ? `<img class="thumb" src="${assetByName(val) || ''}"/>` : ''}</div>`;
         d.querySelector('select').onchange = e => { if (e.target.value === '') delete store[k]; else store[k] = e.target.value; invalidate(); commit(); onLive(); refreshAfterData(true); };
         return d; }
-      d.innerHTML = `<label>${esc(FIELD_LBL[k] || k)} ${tag}</label><div class="row"><select>${isC && ICONK.includes(k) ? `<option value="" ${own ? '' : 'selected'}>— el de la ${k === 'icono_set' ? 'Colección' : 'Ficha de escenario'} —</option>` : ''}${isC && ICONK.includes(k) ? assetOptions(String(own), false, folderFor(k), k, isC ? target.kind : tpl.tipo) : (k === 'trasera' ? `<option value="" ${own ? '' : 'selected'}>— por defecto (${esc(CARD_TYPES[kindE]?.trasera || '')}) —</option>` + assetOptions(String(own), false, folderFor(k), k, kindE) : assetOptions(String(val), true, folderFor(k), k, kindE))}</select>` +
+      d.innerHTML = `<label>${esc(lblCampo(k, kindE))} ${tag}</label><div class="row"><select>${isC && ICONK.includes(k) ? `<option value="" ${own ? '' : 'selected'}>— el de la ${k === 'icono_set' ? 'Colección' : 'Ficha de escenario'} —</option>` : ''}${isC && ICONK.includes(k) ? assetOptions(String(own), false, folderFor(k), k, isC ? target.kind : tpl.tipo) : (k === 'trasera' ? `<option value="" ${own ? '' : 'selected'}>— por defecto (${esc(CARD_TYPES[kindE]?.trasera || '')}) —</option>` + assetOptions(String(own), false, folderFor(k), k, kindE) : assetOptions(String(val), true, folderFor(k), k, kindE))}</select>` +
         `${val ? `<img class="thumb" src="${assetByName(val) || ''}"/>` : ''}</div>`;
       d.querySelector('select').onchange = e => { if (e.target.value === '') delete store[k]; else store[k] = e.target.value; invalidate(); commit(); onLive(); refreshAfterData(true); };
     } else if (FIELD_OPTS[k]) { // campos de lista (clase, nivel, ranura…)
       const opts = FIELD_OPTS[k].includes(String(val)) ? FIELD_OPTS[k] : [String(val), ...FIELD_OPTS[k]];
-      d.innerHTML = `<label>${esc(FIELD_LBL[k] || k)} <span class="key">{${k}}</span> ${tag}</label><select style="width:100%">${opts.map(o => `<option value="${esc(o)}" ${String(o) === String(val) ? 'selected' : ''}>${o === '' ? '(ninguno)' : esc(o === 'unico' ? 'Sí (único)' : o)}</option>`).join('')}</select>`;
+      d.innerHTML = `<label>${esc(lblCampo(k, kindE))} <span class="key">{${k}}</span> ${tag}</label><select style="width:100%">${opts.map(o => `<option value="${esc(o)}" ${String(o) === String(val) ? 'selected' : ''}>${o === '' ? '(ninguno)' : esc(o === 'unico' ? 'Sí (único)' : o)}</option>`).join('')}</select>`;
       d.querySelector('select').onchange = e => { store[k] = e.target.value; if (/^(reverso|cara_[ab])$/.test(k)) { syncReversoMaq(target); syncCarasMaq(target); L.sel = null; if (typeof renderLayout === 'function' && MODE === 'layout') renderLayout(); } invalidate(); commit(); onLive(); refreshAfterData(true); };
     } else {
       const long = String(val).length > 40 || /^(texto|ambientacion)/.test(k) || /^(efecto1|efecto2|efecto3|efecto4)/.test(k);
-      d.innerHTML = `<label>${esc(FIELD_LBL[k] || k)} <span class="key">{${k}}</span> ${tag}</label>` +
+      d.innerHTML = `<label>${esc(lblCampo(k, kindE))} <span class="key">{${k}}</span> ${tag}</label>` +
         (enIng && store[k] ? `<div class="esref">${esc(store[k])}</div>` : '') + (long ? `<textarea rows="${/^texto/.test(k) ? 7 : 3}"></textarea>` : `<input type="text" style="width:100%"/>`);
       const inp = d.querySelector('input,textarea'); inp.value = own; inp.placeholder = own ? '' : String(val);
       inp.addEventListener('focus', () => { lastTA = inp; if (!NO_GLYPH_FIELDS.includes(k)) showGlyphStrip(inp, k); });
       inp.addEventListener('blur', () => hideGlyphStrip(inp));
       inp.addEventListener('input', () => { guarda(inp.value); invalidate(); onLive(); });
-      inp.addEventListener('change', () => { if (!enIng && store[k] === '' && !VACIABLE.test(k)) delete store[k]; commit(); refreshAfterData(); });
+      inp.addEventListener('change', () => { if (!enIng && store[k] === '' && !vaciable(k, kindE)) delete store[k]; commit(); refreshAfterData(); });
     }
     return d;
   };
@@ -479,9 +479,9 @@ function editTextInPlace(n) {
     const k = keys[0], store = isC ? c.props.data : ltpl().props.defaults;
     const resolved = lctx(); const fd = faceDataOf(resolved, L.face);
     const enIng = isC && IDIOMA === 'en' && traducible(k, c);
-    get = () => (enIng ? c.props.en?.[k] : store[k]) ?? fd[k] ?? ''; set = v => { if (enIng) ponEN(c, k, v); else if (v === '' && isC) delete store[k]; else store[k] = v; };
+    get = () => (enIng ? c.props.en?.[k] : store[k]) ?? fd[k] ?? ''; set = v => { if (enIng) ponEN(c, k, v); else if (v === '' && isC && !vaciable(k, c.kind)) delete store[k]; else store[k] = v; };
     if (enIng) antes = c.props.en?.[k] || ''; // Esc: vuelve a lo que había, también si no estaba traducido
-    label = `${FIELD_LBL[k] || k} {${k}}${enIng ? ' · en inglés' : ''}${isC ? '' : ' · texto de ejemplo de la plantilla'}`; multi = LONG_FIELD(k); campo = k;
+    label = `${lblCampo(k, isC ? c.kind : ltpl().tipo)} {${k}}${enIng ? ' · en inglés' : ''}${isC ? '' : ' · texto de ejemplo de la plantilla'}`; multi = LONG_FIELD(k); campo = k;
   } else if (keys.length && !editable.length) { status('Este texto es automático (numeración, colección…): no se escribe a mano.'); return; }
   else { get = () => n.text; set = v => { n.text = v; }; label = `Texto de la capa «${n.name}»${isC ? ' (solo esta carta)' : ''}`; multi = true; }
   const orig = get();

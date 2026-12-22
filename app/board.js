@@ -329,13 +329,14 @@ function renderCinta() {
     html = referencias().length ? '' : comp('referencia');
     pista = '+ Añadir: nodos · doble clic: abrir su pestaña · ▶: ver cartas';
   } else {
-    html = TAB === 'personajes' ? invClaseBtns('comp') : TAB === 'defectos' ? DEB_OPC.map(([k, lbl, txt], i) => `<button class="comp" data-debi="${i}" style="--c:${KINDS.defectos.color}" title="${esc(txt)}"><span class="ico">${i === 2 ? '★' : '✖'}</span>${esc(lbl)}</button>`).join('') : TAB === 'otras' ? otrasBtns() : BOARD_KINDS[TAB].map(k => k === 'especial' ? '' : k === 'relato' ? otrasBtns() : comp(k)).join('');
+    html = TAB === 'personajes' ? invClaseBtns('comp') : TAB === 'defectos' ? DEB_OPC.map(([k, lbl, txt], i) => `<button class="comp" data-debi="${i}" style="--c:${KINDS.defectos.color}" title="${esc(txt)}"><span class="ico">${i === 2 ? '★' : '✖'}</span>${esc(lbl)}</button>`).join('') : TAB === 'otras' ? otrasBtns() : BOARD_KINDS[TAB].map(k => k === 'especial' || propioDe(k) ? '' : k === 'relato' ? otrasBtns() : comp(k)).join('');
     pista = TAB === 'otras' ? 'Cartas especiales: el anverso y el reverso se eligen en cada carta' : TAB === 'col' ? 'Cartas de la colección, de cualquier tipo' : TAB === 'mapa' ? 'Añade lugares, defínelos a la derecha y conéctalos con el «+»' : GALERIA[TAB] ? 'Todas las cartas de este grupo, de cualquier colección' : 'Añade Amenazas y Objetivos y encadénalos con el «+»';
   }
   box.innerHTML = html + `<span class="pistaCinta">${pista}</span>`; box.classList.toggle('solo', !html);
 }
 function bindCinta() {
   $('#comps').onclick = e => {
+    if (e.target.closest('[data-tiponuevo]')) { editorTipo(); return; }
     const t = e.target.closest('[data-tipo]'); if (t) { abrirPlantilla(t.dataset.tipo); return; }
     const cx = e.target.closest('[data-cx]'); if (cx) { cardLayoutAction(cx.dataset.cx); return; }
     if (e.target.closest('[data-invmenu]')) { invMenu(); return; }
@@ -464,7 +465,8 @@ function invMenu(deb, clase) {
 function otrasBtns() {
   return `<button class="comp" data-otra="relato" style="--c:${KINDS.relato.color}" title="Texto para contar la historia, por las dos caras"><span class="ico">✎</span>Historia</button>` +
     `<button class="comp" data-otra="texto" style="--c:${KINDS.especial.color}" title="Carta con texto libre en las dos caras"><span class="ico">❖</span>Texto libre</button>` +
-    `<button class="comp" data-otra="elegir" style="--c:${KINDS.especial.color}" title="Elige qué va en el anverso y qué va en el reverso"><span class="ico">⇄</span>Elegir anverso y reverso…</button>`;
+    `<button class="comp" data-otra="elegir" style="--c:${KINDS.especial.color}" title="Elige qué va en el anverso y qué va en el reverso"><span class="ico">⇄</span>Elegir anverso y reverso…</button>` +
+    tiposPropios().map(k => `<button class="comp" data-comp="${k}" style="--c:${KINDS[k].color}" title="${esc(KINDS[k].hint)}"><span class="ico">${COMP_ICO[k]}</span>${esc(KINDS[k].label)}</button>`).join('');
 }
 function otraAdd(a, b) {
   if (TAB !== 'otras' && TAB !== 'col') setTab('otras');
