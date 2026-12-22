@@ -46,7 +46,7 @@ const FAN_W = 104;
 // Miniatura de una copia concreta (lleva su nº y su 1/4…)
 function fanThumb(c, ci, w) {
   const r = resolveCard(c, ci), ck = c.id + ':' + ci;
-  const key = JSON.stringify([r.faces[0], r.data]) + Object.keys(P.library).length + Object.keys(ASSETS).length + ':' + w;
+  const key = JSON.stringify([r.faces[0], r.data]) + Object.keys(P.library).length + Object.keys(ASSETS).length + temaClave() + ':' + w;
   let el = G.thumbCache.get(ck);
   if (el && el.dataset.key === key) return el;
   el = document.createElement('div'); el.className = 'card'; el.dataset.key = key;
@@ -56,7 +56,7 @@ function fanThumb(c, ci, w) {
 }
 function thumbFor(n) {
   const r = resolveCard(n);
-  const key = JSON.stringify([r.faces[0], r.data]) + Object.keys(P.library).length + Object.keys(ASSETS).length;
+  const key = JSON.stringify([r.faces[0], r.data]) + Object.keys(P.library).length + Object.keys(ASSETS).length + temaClave();
   let el = G.thumbCache.get(n.id);
   if (el && el.dataset.key === key) return el;
   el = document.createElement('div'); el.className = 'card'; el.dataset.key = key;

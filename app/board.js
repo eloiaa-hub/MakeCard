@@ -113,7 +113,7 @@ function autoPlace() {
 }
 function boardThumb(n) {
   const r = resolveCard(n), f = Math.min(BD.face[TAB] || 0, r.faces.length - 1);
-  const key = JSON.stringify([r.faces[f], faceDataOf(r, f)]) + Object.keys(ASSETS).length;
+  const key = JSON.stringify([r.faces[f], faceDataOf(r, f)]) + Object.keys(ASSETS).length + temaClave();
   const ck = n.id + ':' + f;
   let el = BD.cache.get(ck);
   if (el && el.dataset.key === key) return el;

@@ -622,3 +622,10 @@ details.fgroup summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .expo button { display: block; text-align: left; padding: 12px 14px; white-space: normal; line-height: 1.35; }
 .expo button b { display: block; font-size: 14px; margin-bottom: 3px; } .expo button small { opacity: .75; }
 body.cargando .barra .grupo, body.cargando .cinta { pointer-events: none; opacity: .6; }
+
+/* temas de las cartas */
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.temas button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; padding: 8px; white-space: normal; line-height: 1.35; height: auto; }
+.temas button.on { outline: 2px solid var(--acento); }
+.temas img { display: block; width: 100%; height: auto; border-radius: 6px; margin-bottom: 8px; }
+.temas b { display: block; font-size: 14px; margin-bottom: 3px; } .temas small { opacity: .75; }

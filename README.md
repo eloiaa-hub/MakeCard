@@ -31,17 +31,20 @@ HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
 | `makecard.html`, `esccard.html` | Los dos programas, que comparten el código de `app/` |
 | `piezas/` | Marcos, iconos e ilustraciones de ejemplo |
 | `plantillas/oficiales/` | Las plantillas que trae el programa |
+| `texturas/` | Madera, pergamino, cuero, metal y piedra para los temas |
 | `fuentes/` | Tipografías y sus licencias |
 | `recursos.json` | Todo lo anterior junto, para la versión web |
 | `iniciar.py`, `exportar_cmyk.py` | Servidor local y exportación en CMYK |
-| `herramientas/` | Lo que genera los iconos, los marcos, los ejemplos y las capturas |
+| `herramientas/` | Lo que genera los iconos, los marcos, las texturas, las escenas de ejemplo y las capturas |
 
 Si cambias algo en `piezas/`, `fuentes/` o `plantillas/oficiales/`, ejecuta `python herramientas/recursos.py` para que se vea en la web.
+
+Los temas visuales están en `app/temas.js`: cada uno es una lista de materiales (textura, color, relieve y brillo) con la que se vuelven a pintar las piezas SVG. Para añadir uno, copia un tema de la lista y cambia sus valores.
 
 Para probar la web en tu ordenador: `python -m http.server 8123` y abre http://localhost:8123.
 
 ## Licencias
 
-- Código, marcos, iconos, plantillas e ilustraciones de ejemplo: [MIT](LICENSE).
+- Código, marcos, iconos, plantillas, texturas e ilustraciones de ejemplo: [MIT](LICENSE). Las texturas y las escenas están calculadas por los scripts de `herramientas/`; no salen de fotos ni de generadores de imágenes.
 - Crimson Pro, Teutonic y Belgrano: [SIL Open Font License 1.1](fuentes/). Crimson Pro lleva una [modificación](fuentes/CAMBIOS-CrimsonPro.txt).
 - opentype.js: [MIT](app/LICENCIA-opentype.js.txt).

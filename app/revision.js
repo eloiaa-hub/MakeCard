@@ -43,7 +43,7 @@ function listaAvisos(porCarta) {
 const CONTROL_DEF = { tinta: 300, ppp: 250 };
 const ajustesControl = () => ({ ...CONTROL_DEF, ...(P.control || {}) });
 const huella = () => JSON.stringify(P, (k, v) => k === 'view' ? undefined : v); // el proyecto sin lo que solo es desplazarse por el lienzo
-const esVector = name => { const f = ASSET_INFO[name]?.archivo; return P.library[name] ? /^data:image\/svg/.test(P.library[name].src) : f ? /\.svg$/i.test(f) : /^data:image\/svg/.test(assetByName(name) || ''); };
+const esVector = name => { const f = ASSET_INFO[name]?.archivo; return P.library[name] ? /^data:image\/svg/.test(P.library[name].src) : f ? /\.svg$/i.test(f) && /^data:image\/svg/.test(assetByName(name) || '') : /^data:image\/svg/.test(assetByName(name) || ''); };
 async function medirImprenta(m, pinta) {
   const cards = allCards(), A = ajustesControl(), d = m.querySelector('#revavance'), b = m.querySelector('[data-medir]');
   if (!cards.length) return;

@@ -14,6 +14,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 def main():
     piezas = [{'nombre': p.stem, 'archivo': p.relative_to(RAIZ).as_posix(), 'carpeta': p.parent.name, 'tipo': 'svg', 'svg': p.read_text(encoding='utf-8').strip()}
               for p in sorted((RAIZ / 'piezas').rglob('*.svg'))]
+    # las fotos no van dentro: solo se apunta dónde están (piezas/Imagenes es lo que añade cada persona)
+    piezas += [{'nombre': p.stem, 'archivo': p.relative_to(RAIZ).as_posix(), 'carpeta': p.parent.name, 'tipo': 'jpg'} for p in sorted((RAIZ / 'piezas' / 'Ejemplo').glob('*.jpg'))]
     repes = {p['nombre'] for p in piezas if sum(q['nombre'] == p['nombre'] for q in piezas) > 1}
     if repes:
         raise SystemExit('Hay piezas con el mismo nombre: ' + ', '.join(sorted(repes)))
