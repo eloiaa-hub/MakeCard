@@ -2,11 +2,12 @@
 //   python -m http.server 8123          (en otra ventana)
 //   node herramientas/capturas.js http://localhost:8123
 const { chromium } = require('playwright');
-const base = process.argv[2] || 'http://localhost:8123';
+//   node herramientas/capturas.js http://localhost:8123 en   (solo las del programa en inglés, en img/en/)
+const base = process.argv[2] || 'http://localhost:8123', en = process.argv[3] === 'en', T = en ? { Personaje: 'Character', Nombre: 'Name', Lugar: 'Location' } : { Personaje: 'Personaje', Nombre: 'Nombre', Lugar: 'Lugar' };
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 2 });
-  const foto = async (p, n) => { await p.waitForFunction('!TM.trabajo'); await p.waitForTimeout(700); return p.screenshot({ path: `img/${n}.jpg`, type: 'jpeg', quality: 82 }); };
-  const abre = async u => { const p = await c.newPage(); p.on('dialog', d => d.accept()); await p.goto(`${base}/${u}`); await p.waitForSelector('body:not(.cargando)'); await p.waitForTimeout(500); return p; };
+  const foto = async (p, n) => { await p.waitForFunction('!TM.trabajo'); await p.waitForTimeout(700); return p.screenshot({ path: `img/${en ? 'en/' : ''}${n}.jpg`, type: 'jpeg', quality: 82 }); };
+  const abre = async u => { const p = await c.newPage(); p.on('dialog', d => d.accept()); await p.goto(`${base}/${u}?idioma=${en ? 'en' : 'es'}`); await p.waitForSelector('body:not(.cargando)'); await p.waitForTimeout(500); return p; };
   const e = await abre('esccard.html');
   await e.click('#btnExample'); await e.waitForTimeout(600); await e.click('#gfit'); await e.waitForTimeout(600); await foto(e, 'esccard-nodos');
   await e.click('#gtabs [data-tab="mapa"]'); await e.waitForTimeout(500); await e.click('.bcard >> nth=0'); await e.waitForTimeout(500); await foto(e, 'esccard-lugares');
@@ -14,9 +15,10 @@ const base = process.argv[2] || 'http://localhost:8123';
   await e.evaluate(() => { document.querySelector('#hoja').style.display = 'none'; });
   await e.click('#gtabs [data-tab="personajes"]'); await e.waitForTimeout(400); await e.dblclick('.bcard >> nth=0'); await e.waitForTimeout(700); await foto(e, 'esccard-carta');
   const m = await abre('makecard.html');
-  await m.locator('#comps .comp', { hasText: 'Personaje' }).click(); await m.waitForTimeout(500);
-  await m.locator('#layers li', { hasText: 'Nombre' }).first().click(); await m.waitForTimeout(400); await foto(m, 'makecard');
-  await m.locator('#comps .comp', { hasText: 'Lugar' }).click(); await m.waitForTimeout(400); await m.click('.orienta button >> nth=1'); await m.waitForTimeout(500); await foto(m, 'makecard-horizontal');
+  await m.locator('#comps .comp', { hasText: T.Personaje }).click(); await m.waitForTimeout(500);
+  await m.locator('#layers li', { hasText: T.Nombre }).first().click(); await m.waitForTimeout(400); await foto(m, 'makecard');
+  await m.locator('#comps .comp', { hasText: T.Lugar }).click(); await m.waitForTimeout(400); await m.click('.orienta button >> nth=1'); await m.waitForTimeout(500); await foto(m, 'makecard-horizontal');
+  if (en) return b.close();
   // muestras para elegir el tema
   const t = await abre('esccard.html'); await t.click('#btnExample');
   for (const k of await t.evaluate('Object.keys(TEMAS)')) {

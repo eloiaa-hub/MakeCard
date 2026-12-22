@@ -41,7 +41,7 @@ Si cambias algo en `piezas/`, `fuentes/` o `plantillas/oficiales/`, ejecuta `pyt
 
 Los tipos de carta propios están en `app/tipos.js`. La definición (nombre, color, composición y campos) va dentro de la plantilla, en `plantilla.propio`, y el marco se dibuja en el navegador a partir de ella.
 
-El programa está escrito en español y sus textos en inglés están en `app/interfaz-en.js`: al añadir o cambiar un texto del programa, añade ahí su traducción. Si falta, ese texto sale en español.
+El programa está escrito en español y sus textos en inglés están en `app/interfaz-en.js`: al añadir o cambiar un texto del programa, añade ahí su traducción. Si falta, ese texto sale en español. La página principal y el manual tienen su versión en inglés en `index-en.html` y `manual-en.html`: al cambiar una, cambia también la otra.
 
 Los temas visuales están en `app/temas.js`: cada uno es una lista de materiales (textura, color, relieve y brillo) con la que se vuelven a pintar las piezas SVG. Para añadir uno, copia un tema de la lista y cambia sus valores.
 

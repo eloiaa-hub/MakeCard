@@ -27,7 +27,7 @@ const INTERFAZ_EN = {
   "Abre EscCard, el creador de escenarios": "Opens EscCard, the scenario creator",
   "Cambia el aspecto de todas las cartas a la vez": "Changes the look of all the cards at once",
   "Tema claro u oscuro": "Light or dark theme",
-  "Manual": "Manual (in Spanish)",
+  "Manual": "Manual",
   "Defectos de todos los tipos: Peligro, Objeto, Acción, Talento y Adversario": "Flaws of every type: Hazard, Item, Action, Talent and Foe",
   "Cartas de jugador: Personaje, Objeto, Acción y Talento": "Player cards: Character, Item, Action and Talent",
   "Cartas de Historia y cartas especiales con cualquier combinación de anverso y reverso": "Story cards and special cards with any combination of front and back",

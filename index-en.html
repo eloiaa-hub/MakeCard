@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MakeCard · Make your own game cards in the browser</title>
+<meta name="description" content="Design game cards and build complete scenarios in the browser. Free and open source (MIT).">
+<link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
+<link rel="alternate" hreflang="es" href="https://eloiaa-hub.github.io/MakeCard/index.html">
+<link rel="alternate" hreflang="en" href="https://eloiaa-hub.github.io/MakeCard/index-en.html">
+<link rel="stylesheet" href="app/pagina.css">
+<style>
+@font-face{font-family:"Crimson Pro";src:url(fuentes/CrimsonPro-Regular.ttf)}
+@font-face{font-family:Teutonic;src:url(fuentes/Teutonic.ttf)}
+@font-face{font-family:Belgrano;src:url(fuentes/Belgrano-Regular.ttf)}
+@font-face{font-family:Iconos;src:url(fuentes/Iconos-Regular.ttf)}
+</style>
+</head>
+<body>
+<header class="envoltura">
+  <nav class="idiomas" aria-label="Language"><a href="index.html" lang="es" onclick="try{localStorage.setItem('makecard.idioma','es')}catch(e){}">ES</a><a href="index-en.html" lang="en" aria-current="page" onclick="try{localStorage.setItem('makecard.idioma','en')}catch(e){}">EN</a></nav>
+  <p class="firma">By Eloi A.A. · Free and open source</p>
+  <h1>MakeCard: <span>make your own game cards</span> in the browser</h1>
+  <p class="entrada">Two programs that work together. With <b>MakeCard</b> you design the templates for your cards. With <b>EscCard</b> you write the cards, build the scenario and export it for printing.</p>
+  <ul class="etiquetas"><li>Nothing to install</li><li>No account</li><li>Your cards stay in your browser</li><li>MIT-licensed code</li></ul>
+  <div class="acciones">
+    <a class="bt prim" href="makecard.html?idioma=en">Open MakeCard</a>
+    <a class="bt azul" href="esccard.html?idioma=en">Open EscCard</a>
+    <a class="bt" href="manual-en.html">Manual</a>
+  </div>
+  <img class="heroimg" src="img/en/esccard-carta.jpg" width="2880" height="1620" alt="EscCard with a Character card open: the layers on the left, the card in the center and its data on the right">
+</header>
+<main class="envoltura">
+  <h2>What you can do</h2>
+  <p class="sub">The program comes with its own frames, icons and templates to get you started. You can swap them for yours.</p>
+  <div class="grupos">
+    <div class="tarjeta"><h3>Design templates with MakeCard</h3><ul>
+      <li>Thirteen card types: Character, Item, Action, Talent, Foe, Hazard, Flaw, Threat, Goal, Scenario card, Location, Story and Others.</li>
+      <li>All of them can be laid out vertically or horizontally, with a front and a back.</li>
+      <li>Text, image, shape and icon layers.</li>
+      <li>Earlier versions of every template.</li></ul></div>
+    <div class="tarjeta"><h3>Build scenarios with EscCard</h3><ul>
+      <li>The whole scenario in a node graph.</li>
+      <li>A map of locations connected with arrows.</li>
+      <li>Automatic numbering by blocks.</li>
+      <li>Import and export the texts in Excel.</li>
+      <li>The program and the card texts, in Spanish and English, with the same layout.</li></ul></div>
+    <div class="tarjeta"><h3>Check, try out and print</h3><ul>
+      <li>Warnings about texts that don't fit, missing assets and repeated numbers.</li>
+      <li>Draw cards on screen to try out the deck.</li>
+      <li>A4 log sheet and campaign guide.</li>
+      <li>Export to PDF and PNG, at 300 or 600 ppi and with bleed.</li>
+      <li>CMYK TIFF and PDF with the <a href="#descargar">downloadable version</a>.</li></ul></div>
+  </div>
+
+  <h2>What it looks like</h2>
+  <p class="sub">All the screenshots show the example that comes with the program, whose cards are written in Spanish.</p>
+  <div class="galeria">
+    <figure><img loading="lazy" src="img/en/makecard.jpg" width="2880" height="1620" alt="MakeCard with the vertical Character template"><figcaption>MakeCard: the Character template, with its layers and measurements.</figcaption></figure>
+    <figure><img loading="lazy" src="img/en/makecard-horizontal.jpg" width="2880" height="1620" alt="MakeCard with the horizontal Location template"><figcaption>The horizontal Location template.</figcaption></figure>
+    <figure><img loading="lazy" src="img/en/esccard-nodos.jpg" width="2880" height="1620" alt="EscCard with the scenario's node graph"><figcaption>EscCard: the scenario as nodes and the numbering by blocks.</figcaption></figure>
+    <figure><img loading="lazy" src="img/en/esccard-lugares.jpg" width="2880" height="1620" alt="EscCard with three connected locations"><figcaption>The map: the connection icons come from the arrows by themselves.</figcaption></figure>
+    <figure><img loading="lazy" src="img/en/esccard-hoja.jpg" width="2880" height="1620" alt="EscCard with all the scenario's cards on one sheet"><figcaption>The sheet with all the scenario's cards.</figcaption></figure>
+  </div>
+
+  <h2 id="personajes">Six characters to start with</h2>
+  <p class="sub">The example project includes these characters. Open it in EscCard with “🃏 Example” and change whatever you like: name, attributes, texts or portrait.</p>
+  <div class="temas seis">
+    <figure><img loading="lazy" src="img/personaje-1.jpg" width="300" height="420" alt="Character card: Nora Vidal, the mapmaker"><figcaption><b>Nora Vidal</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/personaje-2.jpg" width="300" height="420" alt="Character card: Bruno Salas, the archivist"><figcaption><b>Bruno Salas</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/personaje-3.jpg" width="300" height="420" alt="Character card: Amara Oyá, the captain"><figcaption><b>Amara Oyá</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/personaje-4.jpg" width="300" height="420" alt="Character card: Ilan, the elf ranger"><figcaption><b>Ilan</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/personaje-5.jpg" width="300" height="420" alt="Character card: Sela, the sorceress"><figcaption><b>Sela</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/personaje-6.jpg" width="300" height="420" alt="Character card: Grum, the orc cave guide"><figcaption><b>Grum</b></figcaption></figure>
+  </div>
+  <h2 id="ilustraciones">Illustrations to try</h2>
+  <p class="sub">You don't need to upload images to get started. Every card type comes with at least two sample illustrations: choose them in the “Illustration” field.</p>
+  <div class="temas cuatro">
+    <figure><img loading="lazy" src="img/ejemplo-objeto.jpg" width="300" height="420" alt="Item card: a brass compass on a map"><figcaption><b>Item</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/ejemplo-accion.jpg" width="300" height="420" alt="Action card: a door ajar with light behind it"><figcaption><b>Action</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/ejemplo-talento.jpg" width="300" height="420" alt="Talent card: a pawn facing a fallen king"><figcaption><b>Talent</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/ejemplo-adversario.jpg" width="300" height="420" alt="Foe card: a giant spider"><figcaption><b>Foe</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/ejemplo-adversario_unico.jpg" width="300" height="420" alt="Unique foe card: a queen with an ice crown"><figcaption><b>Unique foe</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/ejemplo-defecto.jpg" width="300" height="420" alt="Flaw card: a broken mirror"><figcaption><b>Flaw</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/ejemplo-peligro.jpg" width="300" height="420" alt="Hazard card: tentacles rising from the sea"><figcaption><b>Hazard</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/ejemplo-lugar.jpg" width="300" height="420" alt="Location card: a lighthouse on a rock"><figcaption><b>Location</b></figcaption></figure>
+  </div>
+  <h2 id="tipos">Create your own card types</h2>
+  <p class="sub">A spell, a ship, a building… Set the name, the color and the fields your game needs. MakeCard draws the frame, vertical and horizontal, and EscCard uses it like any other type.</p>
+  <div class="temas tres">
+    <figure><img loading="lazy" src="img/tipo-hechizo.jpg" width="300" height="420" alt="Card of a custom type, Spell, with mana, range and a “When cast” section"><figcaption><b>Spell</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/tipo-vehiculo.jpg" width="300" height="420" alt="Card of a custom type, Vehicle, with speed, hull and passengers"><figcaption><b>Vehicle</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/tipo-edificio.jpg" width="300" height="420" alt="Card of a custom type, Building, with a full-card illustration"><figcaption><b>Building</b></figcaption></figure>
+  </div>
+  <h2 id="temas">One set of cards, five looks</h2>
+  <p class="sub">“🎨 Theme” changes all the cards at once. Texts and measurements stay the same, so you can try them out and go back.</p>
+  <div class="temas">
+    <figure><img loading="lazy" src="img/tema-clasico.jpg" width="300" height="420" alt="Character card with the Classic theme"><figcaption><b>Classic</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/tema-madera.jpg" width="300" height="420" alt="The same card with wood, parchment and brass"><figcaption><b>Wood and parchment</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/tema-cuero.jpg" width="300" height="420" alt="The same card with dark leather and iron"><figcaption><b>Leather and iron</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/tema-piedra.jpg" width="300" height="420" alt="The same card with cracked stone and bronze"><figcaption><b>Stone and bronze</b></figcaption></figure>
+    <figure><img loading="lazy" src="img/tema-acero.jpg" width="300" height="420" alt="The same card with steel and blue light"><figcaption><b>Steel and light</b></figcaption></figure>
+  </div>
+
+  <h2>How it works</h2>
+  <ol class="pasos">
+    <li class="tarjeta"><h3>Choose the templates</h3><p>Use the ones that come with the program, or duplicate one in MakeCard and change it.</p></li>
+    <li class="tarjeta"><h3>Add your assets</h3><p>Upload illustrations, frames and icons with the “⇪ Assets” button.</p></li>
+    <li class="tarjeta"><h3>Write the cards</h3><p>In EscCard, one by one or all at once from an Excel file.</p></li>
+    <li class="tarjeta"><h3>Check and export</h3><p>Run “⚠ Check” and press “⇩ Export”.</p></li>
+  </ol>
+
+  <h2 id="descargar">Downloadable version, with CMYK</h2>
+  <div class="descarga">
+    <p style="margin-top:0">Browsers work in RGB. If your print shop asks for <b>CMYK TIFF or PDF</b>, download the program. It is the same one, but it saves to folders on your computer and needs Python 3.9 or later (<a href="https://www.python.org/downloads/">python.org</a>).</p>
+    <ol>
+      <li>Download the ZIP and unzip it.</li>
+      <li>Open <code>Instalar-librerias</code> just once.</li>
+      <li>Open <code>Iniciar-MakeCard</code> or <code>Iniciar-EscCard</code>.</li>
+    </ol>
+    <p>There are files for Windows (<code>.bat</code>), Mac (<code>.command</code>) and Linux (<code>.sh</code>). The <a href="manual-en.html#descargable">manual</a> explains it step by step.</p>
+    <div class="acciones" style="margin:0"><a class="bt prim" href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Download the ZIP</a><a class="bt" href="https://github.com/eloiaa-hub/MakeCard">See the code on GitHub</a></div>
+  </div>
+
+  <h2 id="tipografias">Fonts</h2>
+  <p class="sub">The fonts that come with the program are free: you can use them in your cards, even to sell them. Each one keeps its own license.</p>
+  <div class="fuentes">
+    <div class="tarjeta"><p class="muestra" style="font-family:'Crimson Pro'">Crimson Pro</p><p>For the texts. By The Crimson Pro Project Authors. Here it has an <a href="fuentes/CAMBIOS-CrimsonPro.txt">added</a> → arrow.</p><p><a href="fuentes/OFL-CrimsonPro.txt">SIL Open Font License 1.1</a></p></div>
+    <div class="tarjeta"><p class="muestra" style="font-family:Teutonic">Teutonic</p><p>For the titles. By Peter Wiegel.</p><p><a href="fuentes/OFL-Teutonic.txt">SIL Open Font License 1.1</a></p></div>
+    <div class="tarjeta"><p class="muestra" style="font-family:Belgrano">Belgrano 1234</p><p>For the figures. By LatinoType.</p><p><a href="fuentes/OFL-Belgrano.txt">SIL Open Font License 1.1</a></p></div>
+    <div class="tarjeta"><p class="muestra" style="font-family:Iconos" aria-label="Icons">&#xE001; &#xE002; &#xE003; &#xE004; &#xE007; &#xE010;</p><p>Icons: drawn for this program.</p><p><a href="fuentes/MIT-Iconos.txt">MIT license</a></p></div>
+  </div>
+
+  <h2 id="glyphr">Make your own font</h2>
+  <div class="grupos">
+    <div class="tarjeta"><h3>Inside the program: “Aa Type”</h3><p>A simple editor to draw your own letters and symbols, import SVG shapes and use them in your cards right away.</p></div>
+    <div class="tarjeta"><h3>Online: Glyphr Studio</h3><p><a href="https://www.glyphrstudio.com/">Glyphr Studio</a> is a free, open source font editor that also runs in the browser, with nothing to install and no account. It is more complete than “Aa Type” and lets you design a whole font.</p><p><a href="https://glyphrstudio.com/help/getting-started/import-export.html">It opens OTF, TTF and WOFF fonts and exports OTF</a>. To use your font here, open it with “Aa Type”. Glyphr Studio is a project independent of MakeCard.</p></div>
+  </div>
+
+  <h2 id="licencias">Licenses</h2>
+  <div class="tarjeta"><ul>
+    <li><b>Code, frames, icons, templates, textures and sample illustrations:</b> <a href="https://github.com/eloiaa-hub/MakeCard/blob/main/LICENSE">MIT license</a>. You can use, change and share them as long as you keep the license notice.</li>
+    <li><b>Fonts:</b> each one's license is in the <a href="#tipografias">Fonts section</a>.</li>
+    <li><b>opentype.js</b>, to read and create fonts: <a href="app/LICENCIA-opentype.js.txt">MIT license</a>.</li>
+    <li><b>Your cards are yours.</b> Make sure you have permission to use the images and fonts you add.</li></ul></div>
+</main>
+<footer><div class="envoltura">MakeCard and EscCard · © 2026 Eloi A.A. · <a href="https://github.com/eloiaa-hub/MakeCard/blob/main/LICENSE">MIT license</a> · <a href="manual-en.html">Manual</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
+</body>
+</html>

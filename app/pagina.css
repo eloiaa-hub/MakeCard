@@ -10,6 +10,10 @@ code,kbd{font:.9em ui-monospace,Consolas,monospace;background:color-mix(in srgb,
 .envoltura{max-width:1120px;margin:0 auto;padding:0 22px}
 header.envoltura{padding-top:44px;padding-bottom:20px}
 .firma{color:var(--suave);font-size:.92rem;margin:0 0 14px}
+.idiomas{float:right;display:flex;margin-left:16px;border:1px solid var(--borde);border-radius:8px;overflow:hidden;background:var(--panel)}
+.idiomas a{padding:5px 13px;font-size:.9rem;font-weight:600;color:var(--suave);text-decoration:none}
+.idiomas a:hover{color:var(--acento)}
+.idiomas a[aria-current]{background:#8f1f36;color:#fff}
 h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.12;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
 h1 span{color:var(--acento)}
 h2{font-size:1.6rem;line-height:1.25;margin:52px 0 8px}

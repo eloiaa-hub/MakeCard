@@ -2,7 +2,9 @@
 // se busca en INTERFAZ_EN (interfaz-en.js) y se cambia. Un texto que no esté allí se queda en español.
 // No se tocan las cartas, la guía, la hoja de registro ni lo que se escribe en los campos: eso es del proyecto (idioma.js).
 const CLAVE_IDIOMA = 'makecard.idioma';
-let INTERFAZ = 'es'; try { if (localStorage.getItem(CLAVE_IDIOMA) === 'en') INTERFAZ = 'en'; } catch (e) {}
+let INTERFAZ = 'es'; try { const pide = new URLSearchParams(location.search).get('idioma'); if (pide === 'es' || pide === 'en') { INTERFAZ = pide; localStorage.setItem(CLAVE_IDIOMA, pide); } else if (localStorage.getItem(CLAVE_IDIOMA) === 'en') INTERFAZ = 'en'; } catch (e) {}
+if (location.search.includes('idioma=')) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} // la página en inglés abre el programa con ?idioma=en; al recargar vale lo último elegido
+const enPagina = p => INTERFAZ === 'en' ? p.replace('.html', '-en.html') : p; // página principal y manual en el idioma del programa
 
 // ---------- traducir un texto ----------
 // En las claves, {0} es cualquier texto, {0n} un número y {0s} un plural («s» o nada)
@@ -80,7 +82,7 @@ function itfRecorre(raiz, fn) {
 }
 const itfMira = new MutationObserver(ms => ms.forEach(m => { if (m.type === 'childList') m.addedNodes.forEach(n => n.isConnected && itfRecorre(n, itfNodo)); else itfNodo(m.target); }));
 function pintaInterfaz() {
-  itfMira.disconnect(); document.documentElement.lang = INTERFAZ;
+  itfMira.disconnect(); document.documentElement.lang = INTERFAZ; document.querySelector('.marca a').href = enPagina('index.html');
   const raices = [document.querySelector('title'), document.body];
   if (INTERFAZ === 'en') {
     raices.forEach(r => itfRecorre(r, itfNodo));
