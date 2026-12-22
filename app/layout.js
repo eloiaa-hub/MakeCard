@@ -116,7 +116,7 @@ function renderPanelL() {
 }
 
 // Subcarpetas de piezas/ y qué campos eligen de cada una
-const PIEZA_CARPETAS = { imagenes: 'Imagenes', marco: 'Marcos', lugares: 'Lugares', escenario: 'Escenario', fichas: 'Fichas' };
+const PIEZA_CARPETAS = { imagenes: 'Imagenes', marco: 'Marcos', lugares: 'Lugares', escenario: 'Escenario', fichas: 'Fichas' }, CARPETA_EJEMPLO = 'Ejemplo';
 function folderFor(k) {
   if (/^(ilustracion|imagen)/.test(k)) return PIEZA_CARPETAS.imagenes;
   if (/^(marco|trasera)/.test(k)) return PIEZA_CARPETAS.marco;
@@ -126,21 +126,27 @@ function folderFor(k) {
   return '';
 }
 const carpetaDe = k => ASSET_INFO[k]?.carpeta || '';
-// piezas que se pueden elegir en un campo (null = todas). Ilustraciones: solo piezas/Imagenes; marcos: los de ese tipo de carta.
+// piezas que se pueden elegir en un campo (null = todas). Ilustraciones: piezas/Imagenes y las de ejemplo; marcos: los de ese tipo de carta.
 // Las piezas propias que se suben a piezas/Marcos con otro nombre también salen
 const MARCO_RE = { peligro: /^peligro_/, adversario: /^adversario_/, adversario_unico: /^adversario_/, lugar: /^lugar_/, amenaza: /^amenaza_/, objetivo: /^objetivo_/, referencia: /^ficha_/,
   objeto: /^objeto_/, accion: /^accion_/, talento: /^talento_/, personaje: /^personaje_/, defecto: /^defecto_/, relato: /^historia_/, especial: /^(historia|texto)_/ };
 const MARCO_PROPIO = new RegExp('^(?!' + [...new Set(Object.values(MARCO_RE).map(r => r.source.replace(/^\^/, '')))].join('|') + '|trasera_)');
+// Las «Ejemplo …», dibujadas en plano, se quedan en la carpeta para los proyectos que ya las usan, pero no se ofrecen
+const EJEMPLO_RE = /^(Retrato|Escena) /;
 function piezasPara(k, kind) {
   const all = Object.keys(ASSETS), en = c => all.filter(n => carpetaDe(n) === c);
-  if (/^(ilustracion|imagen)/.test(k)) return [...en(PIEZA_CARPETAS.imagenes), ...Object.keys(P.library)];
+  if (/^(ilustracion|imagen)/.test(k)) return [...en(PIEZA_CARPETAS.imagenes), ...Object.keys(P.library), ...en(CARPETA_EJEMPLO).filter(n => EJEMPLO_RE.test(n))];
   if (k === 'trasera') return [...en(PIEZA_CARPETAS.marco).filter(n => /^trasera_/.test(n) || MARCO_PROPIO.test(n)), ...Object.keys(P.library)];
   const re = /^marco/.test(k) && MARCO_RE[/^defecto/.test(kind) ? 'defecto' : kind];
   return re ? [...en(PIEZA_CARPETAS.marco).filter(n => re.test(n) || MARCO_PROPIO.test(n)), ...Object.keys(P.library)] : null;
 }
 function assetOptionsSolo(cur, lista, withNone = true) {
   const ks = [...lista].sort(); if (cur && !ks.includes(cur)) ks.unshift(cur);
-  return (withNone ? `<option value="">(ninguno)</option>` : '') + ks.map(k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`).join('');
+  const opt = k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`, deEjemplo = k => carpetaDe(k) === CARPETA_EJEMPLO && !P.library[k];
+  const ej = ks.filter(deEjemplo), mias = ks.filter(k => !deEjemplo(k)), grupo = (t, l) => l.length ? `<optgroup label="${t}">${l.map(opt).join('')}</optgroup>` : '';
+  return (withNone ? `<option value="">(ninguno)</option>` : '') + (ej.length
+    ? grupo('Tus ilustraciones', mias) + grupo('Retratos de ejemplo', ej.filter(k => /^Retrato /.test(k))) + grupo('Escenas de ejemplo', ej.filter(k => !/^Retrato /.test(k)))
+    : mias.map(opt).join(''));
 }
 function assetOptions(cur, withNone = true, folder = '', field = '', kind = '') {
   const solo = field && piezasPara(field, kind); if (solo) return assetOptionsSolo(cur, solo, withNone);
