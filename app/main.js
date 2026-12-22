@@ -324,7 +324,7 @@ async function loadResources() {
   let R;
   const avisa = html => { $('#banner').innerHTML = html; $('#banner').style.display = 'block'; };
   try { R = await conecta(); SERVER = !!R.ok; } catch (e) { SERVER = false; }
-  if (!SERVER) return avisa('⚠ No se han podido cargar las piezas del programa. Si lo has descargado, ábrelo con <b>Iniciar</b>, no con doble clic en el archivo HTML. <a href="manual.html" target="_blank">Manual</a>');
+  if (!SERVER) return avisa(`⚠ No se han podido cargar las piezas del programa. Si lo has descargado, ábrelo con <b>Iniciar</b>, no con doble clic en el archivo HTML. <a href="${enPagina('manual.html')}" target="_blank">Manual</a>`);
   if (!R.librerias) avisa('⚠ Faltan librerías de Python: no se pueden leer los TIFF ni exportar en CMYK. Instálalas con <b>Instalar-librerias</b>.');
   const toURL = async url => { if (url.startsWith('data:')) return { u: url }; const b = await (await pide(url)).blob(); return { b, u: await readURL(b) }; };
   await cargarFuentes(R);
@@ -404,7 +404,7 @@ function bindMain() {
   $('#btnExample').onclick = () => { if (!confirm('¿Cargar el proyecto de ejemplo? Se sustituye el actual.')) return; leaveCardEdit(); const lib = P.library; exampleProject(); P.library = lib; L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab('nodos'); refresh(); };
   $('#btnSave').onclick = saveProject;
   $('#btnLoad').onclick = openProject;
-  $('#btnManual').onclick = () => window.open('manual.html', '_blank');
+  $('#btnManual').onclick = () => window.open(enPagina('manual.html'), '_blank');
   $('#btnTipos').onclick = abrirTipografias;
   $('#btnFuentes').onclick = abrirFuentes;
   $('#btnReload').onclick = async () => { await loadResources(); G.thumbCache.clear(); refresh(); revisarPlantillas(); };
@@ -515,6 +515,7 @@ async function printHoja(faces) {
 
 // ---------- 2. Importar cartas de una hoja de cálculo (Excel .xlsx o CSV) ----------
 const IMPORT_TIPOS = Object.fromEntries(Object.entries(CARD_TYPES).map(([k, t]) => [normName(t.label), k])); // «Adversario único», «adversariounico»… → adversario_unico
+for (const t of Object.values(CARD_TYPES)) if (INTERFAZ_EN[t.label]) IMPORT_TIPOS[normName(INTERFAZ_EN[t.label])] ||= IMPORT_TIPOS[normName(t.label)]; // también en inglés: «Hazard», «Unique foe»…
 Object.assign(IMPORT_TIPOS, { unico: 'adversario_unico', defectopeligro: 'defecto', ficha: 'referencia' });
 // La cabecera puede llevar el nombre del campo de un tipo propio («Alcance máximo», «Alcance máximo en») en vez de su clave
 const campoPorNombre = (kind, cab, k) => { const en = /_en$/.test(k), n = normName(en ? cab.replace(/[\s_]+en$/i, '') : cab), c = propioDe(kind)?.campos.find(c => normName(c.nombre) === n); return c ? c.k + (en ? '_en' : '') : k; };
@@ -578,7 +579,7 @@ async function importCartas() {
     const head = rows[0].map(h => String(h).trim()), colDe = h => IMPORT_COLS[normName(h)] || normName(h) && h.trim().toLowerCase().replace(/\s+/g, '_').normalize('NFD').replace(/[̀-ͯ]/g, '');
     // «texto_en», «Texto en»…: la traducción al inglés de esa columna
     const keys = head.map(h => { const m = /^(.+?)[\s_]+en$/i.exec(h), b = m && colDe(m[1]); return b && traducible(b) ? b + '_en' : colDe(h); });
-    if (!keys.includes('#tipo')) return modal('Falta la columna «tipo»', '<p>Pon una columna <b>tipo</b> con: Peligro, Adversario, Adversario único, Amenaza, Objetivo, Lugar, Personaje, Objeto, Acción, Talento, Defecto o Historia. También valen los nombres de tus tipos propios.</p>');
+    if (!keys.includes('#tipo')) return modal('Falta la columna «tipo»', '<p>Pon una columna <b translate="no">tipo</b> con: Peligro, Adversario, Adversario único, Amenaza, Objetivo, Lugar, Personaje, Objeto, Acción, Talento, Defecto o Historia. También valen los nombres de tus tipos propios.</p>');
     let creadas = 0, cambiadas = 0; const errores = [];
     rows.slice(1).forEach((r, i) => {
       const get = k => String(r[keys.indexOf(k)] ?? '').trim();
@@ -615,7 +616,7 @@ function plantillaCSV() {
 }
 function importMenu() {
   const m = modal('Importar cartas de una hoja de cálculo', `<p>Una carta por fila. La primera fila lleva los nombres de las columnas:</p>
-    <ul><li><b>tipo</b>: Peligro, Adversario, Adversario único, Amenaza, Objetivo, Lugar, Personaje, Objeto, Acción, Talento, Defecto o Historia (obligatorio)</li><li><b>titulo</b> (obligatorio), <b>texto</b>, <b>rasgos</b>, <b>ambientacion</b>, <b>coleccion</b> (se crea si no existe), <b>copias</b></li>
+    <ul><li><b translate="no">tipo</b>: Peligro, Adversario, Adversario único, Amenaza, Objetivo, Lugar, Personaje, Objeto, Acción, Talento, Defecto o Historia (obligatorio)</li><li><b translate="no">titulo</b> (obligatorio), <b translate="no">texto</b>, <b translate="no">rasgos</b>, <b translate="no">ambientacion</b>, <b translate="no">coleccion</b> (se crea si no existe), <b translate="no">copias</b></li>
     <li>Cualquier otro dato con el nombre de su campo: <code>combate</code>, <code>vida</code>, <code>evitar</code>, <code>herida</code>, <code>miedo</code>, <code>victoria</code>, <code>pistas</code>, <code>esfuerzo</code>, <code>limite</code>…</li></ul>
     <p>Si ya existe una carta del mismo tipo y título, se actualizan sus datos en vez de duplicarla. Vale <b>.xlsx</b> (primera hoja) o <b>.csv</b>.</p>
     <div class="row"><button class="primary" data-i>Elegir archivo…</button><button data-p>Descargar plantilla</button></div>
@@ -648,7 +649,7 @@ function revisarCartas() {
     });
     if (MAZO_ESC.includes(c.kind) && !colOf(c)) list.push(['info', 'Sin colección']);
     if (c.kind !== 'referencia' && !refOf(c)) list.push(['grave', 'No cuenta en ninguna Ficha de escenario (su grupo no está enlazado)']);
-    if (new RegExp(`^${CARD_TYPES[c.kind].label.replace(/[()]/g, '\\$&')} \\d+$`).test(cardTitle(c))) list.push(['info', 'Título provisional']);
+    if (new RegExp(`^${CARD_TYPES[c.kind].label.replace(/[()]/g, '\\$&')} \\d+$`).test(enIdioma('es', () => cardTitle(c)))) list.push(['info', 'Título provisional']);
     if (list.length) avisos.push({ c, list });
   });
   tmp.remove();
@@ -774,7 +775,7 @@ function bindBuscar() {
   const pinta = () => {
     list = buscarCartas(inp.value); sel = Math.min(sel, Math.max(0, list.length - 1));
     if (inp.value.trim().length < 2) { res.style.display = 'none'; return; }
-    res.innerHTML = list.length ? list.slice(0, 40).map((x, i) => `<div class="bres${i === sel ? ' on' : ''}" data-id="${x.c.id}"><i class="dot" style="background:${KINDS[x.c.kind].color}"></i><span class="bt"><b>${esc(cardTitle(x.c))}</b> <small>${esc(KINDS[x.c.kind].label)}${x.num ? ' · nº ' + esc(x.num) : ''} · ${esc(x.c.kind === 'referencia' ? 'Escenario' : bloqueDe(x.c))}</small>${x.trozo ? `<span class="btz">${esc(x.donde)}: ${esc(x.trozo)}</span>` : ''}</span><button data-ed="${x.c.id}" title="Editar la carta">✎</button></div>`).join('') + (list.length > 40 ? `<div class="suave">… y ${list.length - 40} más</div>` : '')
+    res.innerHTML = list.length ? list.slice(0, 40).map((x, i) => `<div class="bres${i === sel ? ' on' : ''}" data-id="${x.c.id}"><i class="dot" style="background:${KINDS[x.c.kind].color}"></i><span class="bt"><b>${esc(cardTitle(x.c))}</b> <small>${esc(KINDS[x.c.kind].label)}${x.num ? ' · nº ' + esc(x.num) : ''} · ${esc(x.c.kind === 'referencia' ? 'Escenario' : bloqueDe(x.c))}</small>${x.trozo ? `<span class="btz"><span>${esc(x.donde)}</span>: ${esc(x.trozo)}</span>` : ''}</span><button data-ed="${x.c.id}" title="Editar la carta">✎</button></div>`).join('') + (list.length > 40 ? `<div class="suave">… y ${list.length - 40} más</div>` : '')
       : '<div class="suave">Ninguna carta contiene ese texto.</div>';
     res.style.display = 'block';
   };
