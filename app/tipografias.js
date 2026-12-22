@@ -498,13 +498,13 @@ function tyDraw() {
   if (im) { const r = g.ref, w = r.h * im.naturalWidth / im.naturalHeight, [sx, sy] = tyS(r.x, r.y + r.h); ctx.globalAlpha = r.op; ctx.drawImage(im, sx, sy, w * TY.z, r.h * TY.z); ctx.globalAlpha = 1; }
   // métricas
   ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1;
-  const hl = (y, lbl, col, dash) => { const sy = Math.round(tyS(0, y)[1]) + 0.5; ctx.strokeStyle = col; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.fillText(lbl, 6, sy - 3); };
+  const hl = (y, lbl, col, dash) => { const sy = Math.round(tyS(0, y)[1]) + 0.5; ctx.strokeStyle = col; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.fillText(TR(lbl), 6, sy - 3); };
   hl(T.asc, 'ascendente ' + T.asc, '#9aa3ad', [4, 4]); hl(T.cap, 'mayúsculas ' + T.cap, '#c07a2a', [6, 3]); hl(T.xh, 'altura x ' + T.xh, '#2a8c5a', [6, 3]);
   hl(0, 'línea base', '#c0392b'); hl(-T.desc, 'descendente ' + (-T.desc), '#9aa3ad', [4, 4]);
   const vl = (x, col, w) => { const sx = Math.round(tyS(x, 0)[0]) + 0.5; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke(); ctx.lineWidth = 1; };
   vl(0, '#9aa3ad', 1); vl(ancho, TY.hover === 'ancho' || TY.drag?.type === 'ancho' ? '#1f6fd1' : '#5b8fd6', TY.hover === 'ancho' ? 2.5 : 1.5);
-  ctx.fillStyle = '#5b8fd6'; ctx.fillText('ancho ' + tyR(ancho), tyS(ancho, 0)[0] + 4, H - 8);
-  if (!g) { ctx.fillStyle = C('--suave'); ctx.font = '14px system-ui'; ctx.fillText('Letra vacía: usa la pluma (P), importa un SVG o pega uno con Ctrl+V.', 14, 24); return; }
+  ctx.fillStyle = '#5b8fd6'; ctx.fillText(TR('ancho ' + tyR(ancho)), tyS(ancho, 0)[0] + 4, H - 8);
+  if (!g) { ctx.fillStyle = C('--suave'); ctx.font = '14px system-ui'; ctx.fillText(TR('Letra vacía: usa la pluma (P), importa un SVG o pega uno con Ctrl+V.'), 14, 24); return; }
   // relleno + contorno
   const closed = g.c.filter((_, k) => k !== TY.drawing);
   ctx.beginPath(); tyTrace(ctx, tyFixDir(closed), tyS); ctx.fillStyle = im ? 'rgba(30,35,45,.55)' : (C('--texto') || '#222'); ctx.globalAlpha = im ? 1 : 0.85; ctx.fill('nonzero'); ctx.globalAlpha = 1;
