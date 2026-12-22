@@ -23,6 +23,10 @@ const base = process.argv[2] || 'http://localhost:8123';
     const u = await t.evaluate(async k => { ponTema(k); const c = P.nodes.find(n => n.kind === 'personaje'), m = document.createElement('canvas'); cardHTML(resolveCard(c)); await temaListo(); const f = await faceCanvas(resolveCard(c), 0, 1, { recorte: 36 }); m.width = 300; m.height = 420; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 300, 420); return m.toDataURL('image/jpeg', .86); }, k);
     require('fs').writeFileSync(`img/tema-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
   }
+  // los personajes de ejemplo
+  for (const [i, u] of (await t.evaluate(async () => {
+    ponTema('madera'); const l = []; for (const c of P.nodes.filter(n => n.kind === 'personaje')) { cardHTML(resolveCard(c)); await temaListo(); const f = await faceCanvas(resolveCard(c), 0, 1, { recorte: 36 }), m = document.createElement('canvas'); m.width = 600; m.height = 840; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 600, 840); l.push(m.toDataURL('image/jpeg', .84)); } return l;
+  })).entries()) require('fs').writeFileSync(`img/personaje-${i + 1}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
   // muestras de tipos propios
   await t.evaluate(() => ponTema('madera'));
   const tipos = {

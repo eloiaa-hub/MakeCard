@@ -35,7 +35,7 @@ HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
 | `fuentes/` | Tipografías y sus licencias |
 | `recursos.json` | Todo lo anterior junto, para la versión web |
 | `iniciar.py`, `exportar_cmyk.py` | Servidor local y exportación en CMYK |
-| `herramientas/` | Lo que genera los iconos, los marcos, las texturas, las escenas de ejemplo y las capturas |
+| `herramientas/` | Lo que genera los iconos, los marcos, las texturas, las escenas y los retratos de ejemplo, y las capturas |
 
 Si cambias algo en `piezas/`, `fuentes/` o `plantillas/oficiales/`, ejecuta `python herramientas/recursos.py` para que se vea en la web.
 
@@ -47,6 +47,6 @@ Para probar la web en tu ordenador: `python -m http.server 8123` y abre http://l
 
 ## Licencias
 
-- Código, marcos, iconos, plantillas, texturas e ilustraciones de ejemplo: [MIT](LICENSE). Las texturas y las escenas están calculadas por los scripts de `herramientas/`; no salen de fotos ni de generadores de imágenes.
+- Código, marcos, iconos, plantillas, texturas e ilustraciones de ejemplo: [MIT](LICENSE). Las texturas y las escenas están calculadas por los scripts de `herramientas/`; no salen de fotos ni de generadores de imágenes. Los retratos los modela y los fotografía `herramientas/retratos.py` con [Blender](https://www.blender.org/), también a partir de fórmulas propias. Son personajes inventados.
 - Crimson Pro, Teutonic y Belgrano: [SIL Open Font License 1.1](fuentes/). Crimson Pro lleva una [modificación](fuentes/CAMBIOS-CrimsonPro.txt).
 - opentype.js: [MIT](app/LICENCIA-opentype.js.txt).
