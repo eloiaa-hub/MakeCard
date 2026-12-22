@@ -39,10 +39,11 @@ let TEMA_MAQ = TEMA_NUEVO; try { TEMA_MAQ = localStorage.getItem('makecard.aspec
 const temaDe = () => { const t = MAQ ? TEMA_MAQ : P.tema; return TEMAS[t] ? t : 'clasico'; };
 const temaClave = () => temaDe() + TM.v; // para las miniaturas guardadas: cambian con el tema y al terminar de hacer sus piezas
 
+const temaInfo = n => ASSET_INFO[n] || (n.startsWith('propio_') ? { carpeta: 'Marcos' } : null); // los marcos de los tipos propios no son archivos
 // La pieza con el aspecto del tema. Si aún no está hecha, la pide y mientras tanto devuelve la de siempre
 function conTema(nombre, src) {
-  const t = temaDe(), i = ASSET_INFO[nombre];
-  if (t === 'clasico' || !i || i.propia || !TEMA_CARPETAS.test(i.carpeta) || !src.startsWith('data:image/svg')) return src;
+  const t = temaDe(), i = temaInfo(nombre);
+  if (TP_CLARO || t === 'clasico' || !i || i.propia || !TEMA_CARPETAS.test(i.carpeta) || !src.startsWith('data:image/svg')) return src;
   const k = t + '/' + nombre;
   if (TM.hechas.has(k)) return TM.hechas.get(k);
   if (!TM.cola.has(k)) { TM.cola.set(k, { t, nombre, src }); temaTrabaja(); }
@@ -59,7 +60,7 @@ function temaTrabaja() {
         // las ya hechas se guardan en el navegador; la clave lleva una huella del dibujo y del tema, por si cambian
         const clave = `tema/${k}/${crc32(new TextEncoder().encode(src + JSON.stringify(TEMAS[t]) + TEMA_MOTOR))}`;
         let u = await alm.lee(clave).catch(() => null);
-        if (!u) { u = await pintaTema(src, TEMAS[t], ASSET_INFO[nombre].carpeta === 'Marcos'); alm.pon(clave, u).catch(() => {}); }
+        if (!u) { u = await pintaTema(src, TEMAS[t], temaInfo(nombre).carpeta === 'Marcos'); alm.pon(clave, u).catch(() => {}); }
         TM.hechas.set(k, u);
       } catch (e) { console.warn('tema', nombre, e); TM.hechas.set(k, src); }
       TM.cola.delete(k);

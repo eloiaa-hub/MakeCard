@@ -46,6 +46,7 @@ const HAB_COLOR = { mente: '#235a8c', saber: '#6a3d86', fuerza: '#9b2a26', destr
 const FIELD_OPTS = { reverso: ['Trasera', 'Historia'], clase: Object.keys(CLASES), nivel: ['', '0', '1', '2', '3', '4', '5'], ranura: ['', ...Object.keys(RANURAS)], ranura2: ['', ...Object.keys(RANURAS)], unico: ['', 'unico'] };
 // Campos que se pueden dejar vacíos a propósito (sin nivel, sin iconos, sin ranura…): vacío no vuelve al valor de ejemplo
 const VACIABLE = /^(nivel|iconos|ranura2?|unico)(_b)?$/;
+const vaciable = (k, kind) => VACIABLE.test(k) || !!campoPropio(kind, k); // también los campos de los tipos propios
 const quitaAcentos = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Datos automáticos: cinta del subtítulo y, en las cartas de jugador, marco, círculo de coste, cajas de iconos, ranuras, salud/animo, estrella de único
 function autoInv(card, d, o = 'v') {
@@ -100,6 +101,7 @@ function newGNode(kind, x, y, props = {}) {
     avance: () => ({ nombre: 'Amenaza y Objetivo' }),
     lugares: () => ({ nombre: 'Lugares', orden: [] }),
   }[kind]?.() || { nombre: KINDS[kind].label };
+  if (propioDe(kind)) tipoNode(kind); // el proyecto se queda con una copia del tipo
   if (CARD_TYPES[kind] && tipoPartida(kind) !== kind) base.plantilla = tipoPartida(kind);
   if (kind === 'referencia') Object.assign(base, { copyright: '© 2026 Tu nombre', inicio: 1, cifras: 0, icono: '' });
   return { id: uid(), kind, x, y, props: Object.assign(base, props) };
@@ -109,12 +111,13 @@ function newGNode(kind, x, y, props = {}) {
 // sale de la biblioteca plantillas/ (LIB, plantillas.js). Si faltara el archivo, una plantilla vacía de su tamaño.
 function buildTipo(id) {
   const b = LIB[id]; if (b) return { id: 'tipo_' + id, kind: 'tipo', tipo: b.tipo, origen: { rev: b.rev }, props: clone(b.plantilla) };
+  const pr = propioDe(baseDe(id)); if (pr) return { id: 'tipo_' + id, kind: 'tipo', tipo: pr.id, props: plantillaPropia(pr, id === pr.id ? pr.orienta : pr.orienta === 'v' ? 'h' : 'v') };
   const kind = baseDe(id) || id, h = APAISADAS.has(kind) === (id === kind);
   return { id: 'tipo_' + id, kind: 'tipo', tipo: kind, props: { name: CARD_TYPES[kind]?.label || id, size: { w: h ? 1122 : 822, h: h ? 822 : 1122, bleed: 36 }, faces: [{ name: 'Anverso', nodes: [] }, { name: 'Reverso', nodes: [] }], defaults: { titulo: '', numero: '1', copias: '1' } } };
 }
 function ensureTipos() {
   P.tipos = P.tipos || {};
-  for (const k in CARD_TYPES) if (!P.tipos[k]) P.tipos[k] = buildTipo(k);
+  for (const k in CARD_TYPES) if (!P.tipos[k] && !propioDe(k)) P.tipos[k] = buildTipo(k);
 }
 // La de la otra orientación solo entra en el proyecto cuando alguna carta la usa
 const tipoNode = id => { ensureTipos(); return P.tipos[id] || (esOficial(id) ? P.tipos[id] = buildTipo(id) : undefined); };
@@ -353,7 +356,7 @@ function baseData(card) {
   if (el) { d.escenario = propiosDe(el).titulo || tipoNode('referencia').props.defaults.titulo; if (el.props.copyright) d.copyright = el.props.copyright; if (el.props.icono && !CARD_TYPES[card.kind]?.iconoPropio) d.icono_escenario = el.props.icono; }
   if (!g && el && el.props.icono && GROUP_OF[card.kind]) d.icono_set = el.props.icono; // carta del escenario (sin colección): icono grande = el del escenario
   const own = propiosDe(card); // en el idioma que se ve (idioma.js)
-  for (const [k, v] of Object.entries(own)) if (v != null && (v !== '' || VACIABLE.test(k))) d[k] = v;
+  for (const [k, v] of Object.entries(own)) if (v != null && (v !== '' || vaciable(k, card.kind))) d[k] = v;
   if (card.kind === 'especial') return traduceFijos(card, datosCaras(card, d, own));
   autoInv(card, d, t ? orientacion(t.props) : 'v');
   if (card.kind === 'lugar') {
@@ -458,7 +461,7 @@ function tipoCtx(t) { const d = { ...t.props.defaults }; autoInv({ kind: t.tipo,
 
 const AUTO_FIELDS = [...INV_AUTO, 'numero', 'posicion', 'cara', 'orden', 'coleccion', 'escenario', 'icono_escenario', 'copyright', 'icono_set', ...Array.from({ length: MAX_CON }, (_, i) => 'con' + (i + 1))];
 function originOf(card, k) {
-  if (card.props.data[k] || card.props.data[k] === '' && VACIABLE.test(k)) return 'propio';
+  if (card.props.data[k] || card.props.data[k] === '' && vaciable(k, card.kind)) return 'propio';
   if (['numero', 'posicion'].includes(k) && (NUMCACHE || numbering())[card.id]) return 'Ficha de escenario (automático)';
   if (/^con\d$/.test(k)) return 'Lugares (automático)';
   if (k === 'orden') return 'Amenaza y Objetivo (automático)';
@@ -472,6 +475,7 @@ const cardTitle = c => { const r = resolveCard(c); return r.data.titulo || CARD_
 const cuentaCartas = cs => { const t = cs.reduce((s, c) => s + copiasDe(c), 0); return `${t} carta${t === 1 ? '' : 's'}${t !== cs.length ? ` (${cs.length} distinta${cs.length === 1 ? '' : 's'})` : ''}`; };
 const nodeTitle = n => isCard(n) ? cardTitle(n) : n.kind === 'tipo' ? n.props.name : isGroup(n) ? cuentaCartas(membersOf(n)) : n.props.nombre;
 
+const lblCampo = (k, kind) => campoPropio(kind, k)?.nombre || FIELD_LBL[k] || k;
 const FIELD_LBL = { titulo: 'Título', titulo_b: 'Título (reverso)', tipo: 'Tipo', subtipo: 'Subtipo', rasgos: 'Rasgos', texto: 'Texto de reglas', texto_b: 'Texto (reverso)', ilustracion: 'Ilustración', ilustracion_b: 'Ilustración (reverso)', icono_set: 'Icono de la colección',
   ilustrador: 'Ilustrador', copyright: 'Copyright', posicion: 'Posición en la colección (1/4…)', numero: 'Nº único en el escenario', coleccion: 'Colección', copias: 'Copias',
   marco: 'Marco (pieza con hueco)', marco_b: 'Marco del reverso', ambientacion: 'Texto de ambientación', ambientacion_b: 'Ambientación (reverso)', trasera: 'Reverso (trasera)', reverso: 'Tipo de reverso', combate: 'Combate', vida: 'Vida', evitar: 'Evitar',

@@ -39,6 +39,8 @@ HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
 
 Si cambias algo en `piezas/`, `fuentes/` o `plantillas/oficiales/`, ejecuta `python herramientas/recursos.py` para que se vea en la web.
 
+Los tipos de carta propios están en `app/tipos.js`. La definición (nombre, color, composición y campos) va dentro de la plantilla, en `plantilla.propio`, y el marco se dibuja en el navegador a partir de ella.
+
 Los temas visuales están en `app/temas.js`: cada uno es una lista de materiales (textura, color, relieve y brillo) con la que se vuelven a pintar las piezas SVG. Para añadir uno, copia un tema de la lista y cambia sus valores.
 
 Para probar la web en tu ordenador: `python -m http.server 8123` y abre http://localhost:8123.
