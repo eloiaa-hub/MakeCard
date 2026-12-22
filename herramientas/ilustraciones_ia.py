@@ -51,6 +51,9 @@ TEXTOS = {
  'Objetivo cofre': 'An open wooden treasure chest with iron bands, full of gold coins, golden light coming from inside, on the floor of a dark cave.',
  'Lugar faro': 'A lighthouse with red and white stripes on a rocky sea cliff at dusk, its lamp shining, calm sea.',
  'Lugar cabana': 'A small log cabin with warm lit windows among tall pine trees at night, snow on the roof and light snow falling.',
+ 'Escena costa': 'An old wooden jetty with wet planks leading into a calm bay at sunset, a small white sailboat with a single sail moored beside it, distant hills, golden light on the water, nobody around.',
+ 'Escena noche': 'A tall stone lighthouse with its lamp switched off, completely dark, on a rocky headland at night, and beside it a small stone keeper cottage with one window glowing warm behind a curtain, full moon behind clouds, dark sea.',
+ 'Escena escalera': 'Inside an old lighthouse tower, seen from below: worn stone steps curving up along a round brick wall with an iron handrail, a small arched window letting in a beam of warm light with floating dust, nobody around.',
 }
 OTRA_SEMILLA = {}  # las que no quedaron bien a la primera
 
