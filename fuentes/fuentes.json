@@ -1,0 +1,10 @@
+[
+ {"familia": "Crimson Pro", "licencia": "SIL Open Font License 1.1", "autor": "The Crimson Pro Project Authors (con la flecha → añadida)", "uso": "Textos", "archivo_licencia": "OFL-CrimsonPro.txt", "archivo": "CrimsonPro-Regular.ttf", "peso": 400, "estilo": "normal"},
+ {"familia": "Crimson Pro", "licencia": "SIL Open Font License 1.1", "autor": "The Crimson Pro Project Authors (con la flecha → añadida)", "uso": "Textos", "archivo_licencia": "OFL-CrimsonPro.txt", "archivo": "CrimsonPro-Italic.ttf", "peso": 400, "estilo": "italic"},
+ {"familia": "Crimson Pro", "licencia": "SIL Open Font License 1.1", "autor": "The Crimson Pro Project Authors (con la flecha → añadida)", "uso": "Textos", "archivo_licencia": "OFL-CrimsonPro.txt", "archivo": "CrimsonPro-SemiBold.ttf", "peso": 600, "estilo": "normal"},
+ {"familia": "Crimson Pro", "licencia": "SIL Open Font License 1.1", "autor": "The Crimson Pro Project Authors (con la flecha → añadida)", "uso": "Textos", "archivo_licencia": "OFL-CrimsonPro.txt", "archivo": "CrimsonPro-Bold.ttf", "peso": 700, "estilo": "normal"},
+ {"familia": "Crimson Pro", "licencia": "SIL Open Font License 1.1", "autor": "The Crimson Pro Project Authors (con la flecha → añadida)", "uso": "Textos", "archivo_licencia": "OFL-CrimsonPro.txt", "archivo": "CrimsonPro-BoldItalic.ttf", "peso": 700, "estilo": "italic"},
+ {"familia": "Teutonic", "archivo": "Teutonic.ttf", "peso": 400, "estilo": "normal", "licencia": "SIL Open Font License 1.1", "autor": "Peter Wiegel", "uso": "Títulos y coste", "archivo_licencia": "OFL-Teutonic.txt"},
+ {"familia": "Belgrano", "archivo": "Belgrano-Regular.ttf", "peso": 400, "estilo": "normal", "licencia": "SIL Open Font License 1.1", "autor": "LatinoType", "uso": "Cifras", "archivo_licencia": "OFL-Belgrano.txt"},
+ {"familia": "Iconos", "archivo": "Iconos-Regular.ttf", "peso": 400, "estilo": "normal", "licencia": "MIT", "autor": "MakeCard", "uso": "Iconos de los textos", "archivo_licencia": "MIT-Iconos.txt"}
+]

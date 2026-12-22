@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
+<title>MakeCard · Diseño de plantillas de cartas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style id="fontcss"></style>
+<script>try{const t=localStorage.getItem('makecard.tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="app/carta.css">
+<style id="pagesize">@page { size: 62.6mm 88.8mm; margin: 0 }</style>
+</head>
+<body data-prog="makecard">
+<div id="banner"></div>
+<div id="modal"></div>
+<div id="app">
+  <header class="barra">
+    <div class="marca"><img class="logo" src="app/icono-makecard.svg" alt="" width="24" height="24"><a href="index.html" title="Página de MakeCard"><b class="soloCreador">EscCard</b><b class="soloMaq">MakeCard</b></a><span class="vers">1.0</span></div>
+    <input id="pname" class="nombreProy soloCreador" spellcheck="false" title="Nombre del proyecto (se usa al guardar)">
+    <div class="grupo">
+      <span class="grupo soloCreador">
+      <button id="btnNewP" title="Empezar un proyecto nuevo">🗋 Nuevo</button>
+      <button id="btnLoad" title="Abrir un proyecto">📂 Abrir</button>
+      <button id="btnSave" title="Guardar el proyecto">💾 Guardar</button>
+      <button id="btnBajar" title="Descargar el proyecto como archivo, para guardarlo o pasarlo a otra persona. Se abre con «Abrir»">⇩ Archivo</button>
+      <button id="btnExample" title="Cargar el proyecto de ejemplo">🃏 Ejemplo</button>
+      <span class="sep"></span>
+      </span>
+      <button id="btnUndo" title="Deshacer · Ctrl+Z">↶</button><button id="btnRedo" title="Rehacer · Ctrl+Y">↷</button>
+      <span class="sep"></span>
+      <button id="btnReload" title="Vuelve a leer fuentes, piezas y plantillas">⟳ Recargar</button><button id="btnLib" title="Añadir tus imágenes: ilustraciones, marcos, iconos">⇪ Piezas</button><button id="btnTipos" title="Editor de tipografías: diseña tus propias fuentes y símbolos">Aa Tipos</button><button id="btnFuentes" title="Qué fuentes usan las cartas, quién las ha hecho y con qué licencia">Fuentes</button>
+      <span class="grupo soloCreador">
+      <span class="sep"></span>
+      <span id="idioma" class="fuver" title="Idioma de los textos de las cartas: lo que ves, lo que escribes y lo que se exporta"><button data-i="es" class="on">ES</button><button data-i="en">EN</button></span>
+      <button id="btnHoja" title="Todas las cartas del escenario en una hoja, con su número (y PDF de prueba)">▦ Hoja</button>
+      <button id="btnImport" title="Crear o actualizar cartas desde un Excel o CSV, o exportar los textos a Excel">⇪ Importar</button>
+      <button id="btnRevisar" title="Cartas (textos que no caben, piezas que faltan, números repetidos), textos de juego y control antes de imprenta">⚠ Revisar</button>
+      <button id="btnResumen" title="Cuántas cartas hay de cada tipo y las medias de combate, vida, esfuerzo y pistas">📊 Resumen</button>
+      <button id="btnRobar" title="Baraja el mazo de escenario y roba cartas en pantalla, para probar el escenario sin imprimir">🎴 Robar</button>
+      <span class="sep"></span>
+      <button id="btnPrint" title="Imprimir una prueba">🖨 Prueba</button>
+      <button id="btnPack" class="primario" title="PDF o PNG para imprimir, con o sin sangrado, y TIFF en CMYK con la versión descargable">⇩ Exportar</button>
+      </span>
+      <span class="sep"></span>
+      <button id="btnPlant" class="soloCreador" title="Plantillas que usa este proyecto y si han cambiado en MakeCard">▣ Plantillas</button>
+      <button id="btnMaq" class="soloCreador" title="Abre MakeCard: el diseño de las plantillas, aparte de tus escenarios">MakeCard ↗</button>
+      <button id="btnCreador" class="soloMaq" title="Abre EscCard, el creador de escenarios">EscCard ↗</button>
+      <button id="btnTheme" title="Tema claro u oscuro">🌓</button>
+      <button id="btnManual" title="Manual">? Ayuda</button>
+    </div>
+  </header>
+  <nav class="cinta">
+    <div id="gtabs" class="pestanasCinta soloCreador"><button data-tab="nodos" class="activo">Nodos</button><button data-tab="avance">Amenaza y Objetivo</button><button data-tab="mapa">Lugares</button><button data-tab="peligros">Peligros</button><button data-tab="adversarios">Adversarios</button><button data-tab="defectos" title="Defectos de todos los tipos: Peligro, Objeto, Acción, Talento y Adversario">Defectos</button><button data-tab="personajes" title="Cartas de jugador: Personaje, Objeto, Acción y Talento">Personajes</button><button data-tab="otras" title="Cartas de Historia y cartas especiales con cualquier combinación de anverso y reverso">Historia y otras</button><button data-tab="registro" title="Hoja de registro de campaña: A4 imprimible y editable">📜 Registro</button><button data-tab="guia" title="Guía de campaña: A4 imprimible con introducción, preparación y resoluciones">📖 Guía</button><button data-tab="col" id="tabCol" style="display:none">◈ Colección</button><button data-tab="carta" id="tabCarta" style="display:none">✎ Carta</button><div class="buscar"><input id="buscar" type="search" spellcheck="false" autocomplete="off" placeholder="🔍 Buscar carta (título o texto)…" title="Busca en todas las pestañas por título, rasgos o texto"><div id="buscaRes"></div></div></div>
+    <div id="comps" class="compsCinta"></div>
+    <div id="maqbar" class="soloMaq"></div>
+  </nav>
+  <div id="avisoPl" style="display:none"></div>
+
+  <div id="vgraph" class="view">
+    <div id="gleft">
+    <div id="board" style="display:none">
+      <div id="bworld"></div>
+      <div id="btools"><span class="badd"></span><span class="bface"></span><button id="bfit" title="Ver todas las cartas">⤢</button><button id="bauto" style="display:none" title="Vuelve a colocar las cartas solas, en filas por colección y en el orden de numeración">▤ Recolocar en filas</button><button id="bnumera" style="display:none" title="Numera las cartas según cómo están colocadas: de izquierda a derecha y de arriba abajo, montón a montón. Enseña los cambios antes de aplicarlos">№ Numerar así</button><button id="bdel" class="danger" disabled title="Borra las cartas seleccionadas (Supr). Mayús + clic para seleccionar varias">🗑 Borrar</button><span id="bzoom"></span></div>
+      <div id="bhelp"></div>
+    </div>
+    <div id="registro" style="display:none"></div>
+    <div id="guia" style="display:none"></div>
+    <div id="graph">
+      <div id="gworld"></div>
+      <div id="addmenu"></div>
+      <div id="gtools"><button id="gadd" title="Añadir (o doble clic en el lienzo)">＋ Añadir</button><button id="gnumera" title="Bloques de numeración, avisos y lista de todas las cartas">№ Numeración</button><button id="gfit" title="Ver todos los nodos">⤢</button><label><input type="checkbox" id="gthumbs" checked> Miniaturas</label><span id="gzoom"></span></div>
+    </div>
+    </div>
+    <div id="inspector" class="panel"></div>
+  </div>
+
+  <div id="vlayout" class="view" style="display:none">
+    <div id="left" class="panel">
+      <div class="soloTipo">
+      <div class="field"><label id="ltitleLbl">Nombre de la plantilla</label><input id="ltitle" type="text" style="width:100%"/></div>
+      </div>
+      <h3>Capas</h3>
+      <div class="row">
+        <button data-add="text">+ Texto</button><button data-add="image">+ Imagen</button>
+        <button data-add="shape">+ Forma</button><button data-add="icon">+ Icono</button>
+      </div>
+      <div class="row">
+        <button id="btnUp" title="Subir">▲</button><button id="btnDown" title="Bajar">▼</button>
+        <button id="btnDup">Duplicar</button><button id="btnDel">Borrar</button>
+      </div>
+      <ul id="layers"></ul>
+      <div class="hint">Arriba de la lista = delante. Arrastra para reordenar. 🔒 = no se selecciona en la carta.</div>
+      <div id="lprops" class="soloCarta"></div>
+      <div class="soloTipo"><h3>Tus piezas</h3>
+      <div id="library" class="library"></div></div>
+    </div>
+    <div id="lancho" title="Arrastra para ensanchar o estrechar el panel · Doble clic: ancho normal"></div>
+    <div id="stage">
+      <div id="facebar"><div id="faces"></div><button id="btnCopyFace">Copiar a la otra cara</button><button id="btnBackImg">Usar trasera de imagen</button>
+        <button id="zout">−</button><span id="zoomv"></span><button id="zin">+</button></div>
+      <div id="cardwrap">
+        <div id="card" class="card"></div>
+        <div id="overlay"><div id="trimbox"></div><div id="selbox"><div class="h"></div></div></div>
+      </div>
+    </div>
+    <div id="lright" class="panel">
+      <div class="tabs"><button data-tab="datos">Datos</button><button data-tab="props">Capa</button></div>
+      <div id="lpanel"></div>
+    </div>
+  </div>
+<footer class="estado"><span id="status"></span><span class="crece"></span><span class="suave soloCreador" id="estadoPista">Doble clic: añadir · Arrastra de un enchufe a otro: conectar · Rueda: zoom · Botón derecho o espacio: mover · Supr: borrar</span></footer>
+</div>
+<div id="hoja"></div>
+<div id="robar" style="display:none"></div>
+<div id="printarea"></div>
+<script src="app/opentype.min.js"></script>
+<script src="app/base.js"></script>
+<script src="app/core.js"></script>
+<script src="app/web.js"></script>
+<script src="app/model.js"></script>
+<script src="app/layout.js"></script>
+<script src="app/graph.js"></script>
+<script src="app/board.js"></script>
+<script src="app/tipografias.js"></script>
+<script src="app/fuentes.js"></script>
+<script src="app/registro.js"></script>
+<script src="app/guia.js"></script>
+<script src="app/numeracion.js"></script>
+<script src="app/revision.js"></script>
+<script src="app/resumen.js"></script>
+<script src="app/robar.js"></script>
+<script src="app/idioma.js"></script>
+<script src="app/plantillas.js"></script>
+<script src="app/pdf.js"></script>
+<script src="app/main.js"></script>
+</body>
+</html>

@@ -1,5 +1,47 @@
 # MakeCard
 
-Maquetador de cartas de juego en el navegador, con dos programas: **MakeCard**, para diseñar las plantillas, y **EscCard**, para montar escenarios con ellas.
+Crea tus cartas de juego en el navegador. Son dos programas que trabajan juntos:
 
-El programa está en preparación. El código tiene licencia [MIT](LICENSE).
+- **MakeCard** diseña las plantillas: trece tipos de carta, en vertical y en horizontal.
+- **EscCard** escribe las cartas, monta el escenario y lo exporta en PDF o PNG.
+
+![EscCard con una carta de Personaje abierta](img/esccard-carta.jpg)
+
+**Abrir en el navegador:** https://eloiaa-hub.github.io/MakeCard/
+
+No hay que instalar nada. Tus cartas se guardan en tu navegador.
+
+## Versión descargable
+
+Es el mismo programa, pero guarda en carpetas de tu ordenador, lee TIFF y exporta en CMYK. Necesita Python 3.9 o posterior.
+
+1. [Descarga el ZIP](https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip) y descomprímelo.
+2. Abre `Instalar-librerias` una sola vez (`.bat` en Windows, `.command` en Mac, `.sh` en Linux).
+3. Abre `Iniciar-MakeCard` o `Iniciar-EscCard`.
+
+El resto está en el [manual](https://eloiaa-hub.github.io/MakeCard/manual.html).
+
+## Cómo está hecho
+
+HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
+
+| Ruta | Qué es |
+|---|---|
+| `index.html`, `manual.html` | Página principal y manual |
+| `makecard.html`, `esccard.html` | Los dos programas, que comparten el código de `app/` |
+| `piezas/` | Marcos, iconos e ilustraciones de ejemplo |
+| `plantillas/oficiales/` | Las plantillas que trae el programa |
+| `fuentes/` | Tipografías y sus licencias |
+| `recursos.json` | Todo lo anterior junto, para la versión web |
+| `iniciar.py`, `exportar_cmyk.py` | Servidor local y exportación en CMYK |
+| `herramientas/` | Lo que genera los iconos, los marcos, los ejemplos y las capturas |
+
+Si cambias algo en `piezas/`, `fuentes/` o `plantillas/oficiales/`, ejecuta `python herramientas/recursos.py` para que se vea en la web.
+
+Para probar la web en tu ordenador: `python -m http.server 8123` y abre http://localhost:8123.
+
+## Licencias
+
+- Código, marcos, iconos, plantillas e ilustraciones de ejemplo: [MIT](LICENSE).
+- Crimson Pro, Teutonic y Belgrano: [SIL Open Font License 1.1](fuentes/). Crimson Pro lleva una [modificación](fuentes/CAMBIOS-CrimsonPro.txt).
+- opentype.js: [MIT](app/LICENCIA-opentype.js.txt).

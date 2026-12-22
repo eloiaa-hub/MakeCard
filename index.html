@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MakeCard · Crea tus cartas de juego en el navegador</title>
+<meta name="description" content="Diseña cartas de juego y monta escenarios completos en el navegador. Gratis y con código abierto (MIT).">
+<link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
+<link rel="stylesheet" href="app/pagina.css">
+<style>
+@font-face{font-family:"Crimson Pro";src:url(fuentes/CrimsonPro-Regular.ttf)}
+@font-face{font-family:Teutonic;src:url(fuentes/Teutonic.ttf)}
+@font-face{font-family:Belgrano;src:url(fuentes/Belgrano-Regular.ttf)}
+@font-face{font-family:Iconos;src:url(fuentes/Iconos-Regular.ttf)}
+</style>
+</head>
+<body>
+<header class="envoltura">
+  <p class="firma">Por Eloi A.A. · Gratis y con código abierto</p>
+  <h1>MakeCard: <span>crea tus cartas de juego</span> en el navegador</h1>
+  <p class="entrada">Son dos programas que trabajan juntos. Con <b>MakeCard</b> diseñas las plantillas de tus cartas. Con <b>EscCard</b> escribes las cartas, montas el escenario y lo exportas para imprimir.</p>
+  <ul class="etiquetas"><li>Sin instalar nada</li><li>Sin cuenta</li><li>Tus cartas se quedan en tu navegador</li><li>Código con licencia MIT</li></ul>
+  <div class="acciones">
+    <a class="bt prim" href="makecard.html">Abrir MakeCard</a>
+    <a class="bt azul" href="esccard.html">Abrir EscCard</a>
+    <a class="bt" href="manual.html">Manual</a>
+  </div>
+  <img class="heroimg" src="img/esccard-carta.jpg" width="2880" height="1620" alt="EscCard con una carta de Personaje abierta: las capas a la izquierda, la carta en el centro y sus datos a la derecha">
+</header>
+<main class="envoltura">
+  <h2>Qué puedes hacer</h2>
+  <p class="sub">El programa trae marcos, iconos y plantillas propios para empezar. Puedes cambiarlos por los tuyos.</p>
+  <div class="grupos">
+    <div class="tarjeta"><h3>Diseñar plantillas con MakeCard</h3><ul>
+      <li>Trece tipos de carta: Personaje, Objeto, Acción, Talento, Adversario, Peligro, Defecto, Amenaza, Objetivo, Ficha de escenario, Lugar, Historia y Otras.</li>
+      <li>Todos se pueden maquetar en vertical y en horizontal, con anverso y reverso.</li>
+      <li>Capas de texto, imagen, forma e icono.</li>
+      <li>Versiones anteriores de cada plantilla.</li></ul></div>
+    <div class="tarjeta"><h3>Montar escenarios con EscCard</h3><ul>
+      <li>El escenario entero en un grafo de nodos.</li>
+      <li>Un mapa de lugares conectados con flechas.</li>
+      <li>Numeración automática por bloques.</li>
+      <li>Importar y exportar los textos en Excel.</li>
+      <li>Textos en español y en inglés con la misma maquetación.</li></ul></div>
+    <div class="tarjeta"><h3>Comprobar, probar e imprimir</h3><ul>
+      <li>Avisos de textos que no caben, piezas que faltan y números repetidos.</li>
+      <li>Robar cartas en pantalla para probar el mazo.</li>
+      <li>Hoja de registro y guía de campaña en A4.</li>
+      <li>Exportar en PDF y PNG, a 300 o 600 ppp y con sangrado.</li>
+      <li>TIFF y PDF en CMYK con la <a href="#descargar">versión descargable</a>.</li></ul></div>
+  </div>
+
+  <h2>Así se ve</h2>
+  <p class="sub">Todas las capturas son del ejemplo que trae el programa.</p>
+  <div class="galeria">
+    <figure><img loading="lazy" src="img/makecard.jpg" width="2880" height="1620" alt="MakeCard con la plantilla de Personaje en vertical"><figcaption>MakeCard: la plantilla de Personaje, con sus capas y medidas.</figcaption></figure>
+    <figure><img loading="lazy" src="img/makecard-horizontal.jpg" width="2880" height="1620" alt="MakeCard con la plantilla de Lugar en horizontal"><figcaption>La plantilla de Lugar en horizontal.</figcaption></figure>
+    <figure><img loading="lazy" src="img/esccard-nodos.jpg" width="2880" height="1620" alt="EscCard con el grafo de nodos del escenario"><figcaption>EscCard: el escenario en nodos y la numeración por bloques.</figcaption></figure>
+    <figure><img loading="lazy" src="img/esccard-lugares.jpg" width="2880" height="1620" alt="EscCard con tres lugares conectados"><figcaption>El mapa: los iconos de conexión salen solos de las flechas.</figcaption></figure>
+    <figure><img loading="lazy" src="img/esccard-hoja.jpg" width="2880" height="1620" alt="EscCard con todas las cartas del escenario en una hoja"><figcaption>La hoja con todas las cartas del escenario.</figcaption></figure>
+  </div>
+
+  <h2>Cómo se trabaja</h2>
+  <ol class="pasos">
+    <li class="tarjeta"><h3>Elige las plantillas</h3><p>Usa las que trae el programa o duplica una en MakeCard y cámbiala.</p></li>
+    <li class="tarjeta"><h3>Añade tus piezas</h3><p>Sube ilustraciones, marcos e iconos con el botón «⇪ Piezas».</p></li>
+    <li class="tarjeta"><h3>Escribe las cartas</h3><p>En EscCard, una a una o todas a la vez desde un Excel.</p></li>
+    <li class="tarjeta"><h3>Revisa y exporta</h3><p>Pasa «⚠ Revisar» y pulsa «⇩ Exportar».</p></li>
+  </ol>
+
+  <h2 id="descargar">Versión descargable, con CMYK</h2>
+  <div class="descarga">
+    <p style="margin-top:0">El navegador trabaja en RGB. Si tu imprenta pide <b>TIFF o PDF en CMYK</b>, descarga el programa. Es el mismo, pero guarda en carpetas de tu ordenador y necesita Python 3.9 o posterior (<a href="https://www.python.org/downloads/">python.org</a>).</p>
+    <ol>
+      <li>Descarga el ZIP y descomprímelo.</li>
+      <li>Abre <code>Instalar-librerias</code> una sola vez.</li>
+      <li>Abre <code>Iniciar-MakeCard</code> o <code>Iniciar-EscCard</code>.</li>
+    </ol>
+    <p>Hay archivos para Windows (<code>.bat</code>), Mac (<code>.command</code>) y Linux (<code>.sh</code>). El <a href="manual.html#descargable">manual</a> lo explica paso a paso.</p>
+    <div class="acciones" style="margin:0"><a class="bt prim" href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Descargar el ZIP</a><a class="bt" href="https://github.com/eloiaa-hub/MakeCard">Ver el código en GitHub</a></div>
+  </div>
+
+  <h2 id="tipografias">Tipografías</h2>
+  <p class="sub">Las fuentes que trae el programa son libres: puedes usarlas en tus cartas, también para venderlas. Cada una conserva su licencia.</p>
+  <div class="fuentes">
+    <div class="tarjeta"><p class="muestra" style="font-family:'Crimson Pro'">Crimson Pro</p><p>Para los textos. De The Crimson Pro Project Authors. Aquí lleva una flecha → <a href="fuentes/CAMBIOS-CrimsonPro.txt">añadida</a>.</p><p><a href="fuentes/OFL-CrimsonPro.txt">SIL Open Font License 1.1</a></p></div>
+    <div class="tarjeta"><p class="muestra" style="font-family:Teutonic">Teutonic</p><p>Para los títulos. De Peter Wiegel.</p><p><a href="fuentes/OFL-Teutonic.txt">SIL Open Font License 1.1</a></p></div>
+    <div class="tarjeta"><p class="muestra" style="font-family:Belgrano">Belgrano 1234</p><p>Para las cifras. De LatinoType.</p><p><a href="fuentes/OFL-Belgrano.txt">SIL Open Font License 1.1</a></p></div>
+    <div class="tarjeta"><p class="muestra" style="font-family:Iconos" aria-label="Iconos">&#xE001; &#xE002; &#xE003; &#xE004; &#xE007; &#xE010;</p><p>Iconos: dibujados para este programa.</p><p><a href="fuentes/MIT-Iconos.txt">Licencia MIT</a></p></div>
+  </div>
+
+  <h2 id="glyphr">Haz tu propia tipografía</h2>
+  <div class="grupos">
+    <div class="tarjeta"><h3>Dentro del programa: «Aa Tipos»</h3><p>Un editor sencillo para dibujar letras y símbolos propios, importar formas en SVG y usarlos al momento en tus cartas.</p></div>
+    <div class="tarjeta"><h3>En línea: Glyphr Studio</h3><p><a href="https://www.glyphrstudio.com/">Glyphr Studio</a> es un editor de fuentes gratuito y de código abierto que también funciona en el navegador, sin instalar nada ni crear una cuenta. Es más completo que «Aa Tipos» y sirve para diseñar una fuente entera.</p><p><a href="https://glyphrstudio.com/help/getting-started/import-export.html">Abre fuentes OTF, TTF y WOFF y exporta en OTF</a>. Para usar tu fuente aquí, ábrela con «Aa Tipos». Glyphr Studio es un proyecto independiente de MakeCard.</p></div>
+  </div>
+
+  <h2 id="licencias">Licencias</h2>
+  <div class="tarjeta"><ul>
+    <li><b>Código, marcos, iconos, plantillas e ilustraciones de ejemplo:</b> <a href="https://github.com/eloiaa-hub/MakeCard/blob/main/LICENSE">licencia MIT</a>. Puedes usarlos, cambiarlos y compartirlos si conservas el aviso de licencia.</li>
+    <li><b>Tipografías:</b> la licencia de cada una está en el <a href="#tipografias">apartado anterior</a>.</li>
+    <li><b>opentype.js</b>, para leer y crear fuentes: <a href="app/LICENCIA-opentype.js.txt">licencia MIT</a>.</li>
+    <li><b>Tus cartas son tuyas.</b> Comprueba que tienes permiso para usar las imágenes y las fuentes que añadas.</li></ul></div>
+</main>
+<footer><div class="envoltura">MakeCard y EscCard · © 2026 Eloi A.A. · <a href="https://github.com/eloiaa-hub/MakeCard/blob/main/LICENSE">Licencia MIT</a> · <a href="manual.html">Manual</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
+</body>
+</html>
