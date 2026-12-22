@@ -1,6 +1,7 @@
 // Escenario en dos idiomas. Una sola maquetación: cada carta guarda sus textos en inglés en props.en y todo lo demás es común.
-// IDIOMA es solo lo que se ve y se escribe en este momento; el proyecto se abre siempre en español.
-let IDIOMA = 'es';
+// IDIOMA es el de los textos de las cartas que se ven y se escriben en este momento. En EscCard va con el del programa (INTERFAZ, en interfaz.js);
+// en MakeCard las plantillas solo tienen textos en español y cambia solo el programa.
+let IDIOMA = MAQ ? 'es' : INTERFAZ;
 const IDIOMAS = { es: 'Español', en: 'Inglés' };
 const TRADUCIBLES = new Set(['titulo', 'subtitulo', 'rasgos', 'texto', 'ambientacion', 'historia', 'victoria', 'tipo', 'subtipo', 'etiqueta', 'dificultad', 'efecto1', 'efecto2', 'efecto3', 'efecto4', 'encabezado', 'nota']);
 // Los campos que añade el usuario («+ Campo») también se traducen, salvo si son una pieza
@@ -10,6 +11,7 @@ const FIJOS_EN = { 'peligro': 'Hazard', 'adversario': 'Foe', 'lugar': 'Location'
 function fijoEN(k, v) {
   const b = sinB(k), s = String(v ?? '').trim();
   if (b === 'victoria') { const m = /^Victoria\s+(.+)$/i.exec(s); return m ? 'Victory ' + m[1] : null; }
+  if (b === 'titulo') { const m = /^(.+) (\d+)$/.exec(s), e = m && Object.values(CARD_TYPES).some(t => t.label === m[1]) || m?.[1] === 'Texto libre' ? INTERFAZ_EN[m[1]] : null; return e ? `${e} ${m[2]}` : null; } // título provisional: «Peligro 2»
   if (!['tipo', 'subtipo', 'etiqueta', 'dificultad'].includes(b)) return null;
   const e = FIJOS_EN[s.toLowerCase()]; return e ? (s.length > 1 && s === s.toUpperCase() ? e.toUpperCase() : e) : null;
 }
@@ -25,13 +27,15 @@ function traduceFijos(card, d) {
 // Hace algo en un idioma y vuelve al que estaba
 function enIdioma(i, fn) { const a = IDIOMA; IDIOMA = i; try { return fn(); } finally { IDIOMA = a; } }
 function setIdioma(i) {
-  if (MAQ || !IDIOMAS[i] || i === IDIOMA) return;
+  if (!IDIOMAS[i] || i === INTERFAZ) return;
   if (typeof closeInPlace === 'function') closeInPlace(true); document.activeElement?.blur?.();
-  IDIOMA = i; pintaIdioma(); G.thumbCache.clear(); BD.cache.clear(); invalidate();
+  setInterfaz(i); pintaIdioma();
+  if (MAQ) return status(i === 'en' ? 'Programa en inglés' : 'Programa en español');
+  IDIOMA = i; G.thumbCache.clear(); BD.cache.clear(); invalidate();
   if (MODE === 'layout') renderLayout(); else { renderMain(); renderInspector(); }
-  status(i === 'en' ? 'Textos en inglés: lo que escribas ahora se guarda como traducción' : 'Textos en español');
+  status(i === 'en' ? 'Programa y textos en inglés: lo que escribas ahora se guarda como traducción' : 'Programa y textos en español');
 }
-const pintaIdioma = () => { document.body.dataset.idioma = IDIOMA; document.querySelectorAll('#idioma [data-i]').forEach(b => b.classList.toggle('on', b.dataset.i === IDIOMA)); };
+const pintaIdioma = () => { document.body.dataset.idioma = INTERFAZ; document.querySelectorAll('#idioma [data-i]').forEach(b => b.classList.toggle('on', b.dataset.i === INTERFAZ)); };
 const hayIngles = () => P.nodes.some(n => n.props.en && Object.keys(n.props.en).length);
 // Huella del texto en español que se tradujo, para avisar si luego cambia
 const huellaTxt = s => { let h = 5381; for (const ch of String(s ?? '')) h = (h * 33 ^ ch.codePointAt(0)) >>> 0; return h.toString(36); };

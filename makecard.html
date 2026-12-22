@@ -32,7 +32,6 @@
       <button id="btnReload" title="Vuelve a leer fuentes, piezas y plantillas">⟳ Recargar</button><button id="btnLib" title="Añadir tus imágenes: ilustraciones, marcos, iconos">⇪ Piezas</button><button id="btnTipos" title="Editor de tipografías: diseña tus propias fuentes y símbolos">Aa Tipos</button><button id="btnFuentes" title="Qué fuentes usan las cartas, quién las ha hecho y con qué licencia">Fuentes</button>
       <span class="grupo soloCreador">
       <span class="sep"></span>
-      <span id="idioma" class="fuver" title="Idioma de los textos de las cartas: lo que ves, lo que escribes y lo que se exporta"><button data-i="es" class="on">ES</button><button data-i="en">EN</button></span>
       <button id="btnHoja" title="Todas las cartas del escenario en una hoja, con su número (y PDF de prueba)">▦ Hoja</button>
       <button id="btnImport" title="Crear o actualizar cartas desde un Excel o CSV, o exportar los textos a Excel">⇪ Importar</button>
       <button id="btnRevisar" title="Cartas (textos que no caben, piezas que faltan, números repetidos), textos de juego y control antes de imprenta">⚠ Revisar</button>
@@ -47,6 +46,7 @@
       <button id="btnMaq" class="soloCreador" title="Abre MakeCard: el diseño de las plantillas, aparte de tus escenarios">MakeCard ↗</button>
       <button id="btnCreador" class="soloMaq" title="Abre EscCard, el creador de escenarios">EscCard ↗</button>
       <button id="btnTema" title="Cambia el aspecto de todas las cartas a la vez">🎨 Tema</button>
+      <span id="idioma" class="fuver" title="Idioma del programa y de los textos de las cartas"><button data-i="es" class="on">ES</button><button data-i="en">EN</button></span>
       <button id="btnTheme" title="Tema claro u oscuro">🌓</button>
       <button id="btnManual" title="Manual">? Ayuda</button>
     </div>
@@ -116,6 +116,8 @@
 <div id="robar" style="display:none"></div>
 <div id="printarea"></div>
 <script src="app/opentype.min.js"></script>
+<script src="app/interfaz-en.js"></script>
+<script src="app/interfaz.js"></script>
 <script src="app/base.js"></script>
 <script src="app/core.js"></script>
 <script src="app/web.js"></script>
