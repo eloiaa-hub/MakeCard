@@ -1,0 +1,8 @@
+Crimson Pro - version modificada (diciembre de 2026)
+
+Archivos: CrimsonPro-Regular, Italic, SemiBold, Bold y BoldItalic (.ttf).
+Cambio: se ha añadido la flecha derecha (U+2192), que la fuente original no tiene. Es un dibujo propio.
+Los demás glifos, el espaciado y las ligaduras no cambian.
+
+Original: Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/CrimsonPro)
+Esta versión se distribuye con la misma licencia, SIL Open Font License 1.1 (ver OFL-CrimsonPro.txt).

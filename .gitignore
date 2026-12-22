@@ -1,0 +1,15 @@
+# Lo que crea cada persona al usar la versión descargable
+/.cache/
+/.venv/
+/proyectos/
+/salida/
+/perfiles/
+/listas/
+/plantillas/mias/
+/plantillas/versiones/
+/piezas/OLD/
+/piezas/Imagenes/
+/fuentes/propias/
+__pycache__/
+.DS_Store
+Thumbs.db

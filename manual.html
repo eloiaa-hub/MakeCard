@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de MakeCard y EscCard</title>
+<link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
+<link rel="stylesheet" href="app/pagina.css">
+</head>
+<body>
+<header class="envoltura">
+  <p class="firma"><a href="index.html">← MakeCard</a></p>
+  <h1>Manual de <span>MakeCard y EscCard</span></h1>
+  <div class="acciones"><a class="bt prim" href="makecard.html">Abrir MakeCard</a><a class="bt azul" href="esccard.html">Abrir EscCard</a></div>
+</header>
+<div class="envoltura manual">
+<nav aria-label="Apartados">
+  <a href="#empezar">Empezar</a><a href="#guardar">Guardar tu trabajo</a><a href="#plantillas">Plantillas</a><a href="#capas">Capas</a><a href="#piezas">Piezas</a><a href="#texto">Texto e iconos</a><a href="#escenario">Montar un escenario</a><a href="#numeracion">Numeración</a><a href="#excel">Importar de Excel</a><a href="#idiomas">Dos idiomas</a><a href="#revisar">Revisar y probar</a><a href="#exportar">Exportar</a><a href="#registro">Registro y Guía</a><a href="#fuentes">Tipografías</a><a href="#descargable">Versión descargable</a><a href="#atajos">Atajos</a><a href="#problemas">Problemas frecuentes</a>
+</nav>
+<main>
+<section id="empezar"><h2>Empezar</h2>
+  <p><b>MakeCard</b> es para diseñar las plantillas, es decir, el aspecto de cada tipo de carta. <b>EscCard</b> es para escribir las cartas y montar el escenario con esas plantillas. Se pasa de uno a otro con el botón de la barra de arriba.</p>
+  <p>La forma más rápida de verlo es abrir EscCard y pulsar <b>🃏 Ejemplo</b>: carga un escenario pequeño con cartas de varios tipos.</p>
+  <h3>Los tipos de carta</h3>
+  <div class="tabla"><table>
+    <tr><th>Tipo</th><th>Para qué sirve</th></tr>
+    <tr><td>Personaje</td><td>Quién eres en la partida: atributos, salud, ánimo y su capacidad.</td></tr>
+    <tr><td>Objeto, Acción, Talento</td><td>Las cartas del mazo de un jugador, con clase, coste e iconos.</td></tr>
+    <tr><td>Defecto</td><td>Cartas malas del mazo de un jugador. Pueden ser de tipo Peligro, Objeto, Acción, Talento o Adversario.</td></tr>
+    <tr><td>Adversario, Peligro</td><td>El mazo del escenario. El adversario único lleva estrella y subtítulo.</td></tr>
+    <tr><td>Amenaza, Objetivo</td><td>Lo que avanza en contra y a favor de los jugadores. Son horizontales por defecto.</td></tr>
+    <tr><td>Lugar</td><td>Los sitios del mapa, con cara sin revelar y revelada.</td></tr>
+    <tr><td>Ficha de escenario</td><td>El resumen del escenario y sus cuatro fichas especiales.</td></tr>
+    <tr><td>Historia</td><td>Una carta de texto para contar algo.</td></tr>
+    <tr><td>Otras</td><td>Cartas a medida, con anverso y reverso a elegir.</td></tr>
+  </table></div>
+</section>
+<section id="guardar"><h2>Guardar tu trabajo</h2>
+  <p>En la página web, los proyectos, las piezas y las plantillas se guardan <b>en tu navegador</b>. No se envían a ningún sitio. Eso también quiere decir que no los verás en otro navegador ni en otro ordenador, y que se pierden si borras los datos del sitio.</p>
+  <ul>
+    <li><b>💾 Guardar</b> guarda el proyecto con el nombre de la barra de arriba. <b>📂 Abrir</b> enseña los guardados y las copias de seguridad, que se hacen solas mientras trabajas.</li>
+    <li><b>⇩ Archivo</b> descarga el proyecto con las piezas que hayas subido. Úsalo como copia de seguridad o para pasárselo a otra persona. Se abre con «📂 Abrir».</li>
+    <li>En MakeCard, <b>⇩ Archivo</b> descarga la plantilla y <b>⇪ Cargar</b> la abre.</li>
+  </ul>
+  <p class="nota">Descarga el archivo cada cierto tiempo. Es la única copia que no depende del navegador.</p>
+</section>
+<section id="plantillas"><h2>Plantillas</h2>
+  <p>En MakeCard, la cinta de arriba tiene las plantillas oficiales y después las tuyas. Las oficiales llevan un candado para que siempre tengas una buena de la que partir.</p>
+  <ul>
+    <li><b>⧉ Duplicar</b> crea una plantilla tuya a partir de la que ves. Es lo recomendable.</li>
+    <li><b>🔓 Desbloquear…</b> permite cambiar la oficial.</li>
+    <li><b>↶ Versiones</b> recupera cómo estaba antes de cada guardado.</li>
+    <li><b>▯ Vertical</b> y <b>▭ Horizontal</b> cambian la orientación. Todos los tipos tienen las dos.</li>
+  </ul>
+  <p>En EscCard, el panel derecho de cada carta permite elegir su plantilla y su orientación, y usarla en todas las cartas de ese tipo. Cada proyecto guarda su propia copia de las plantillas. Si luego cambias una en MakeCard, EscCard te avisa y tú decides si la actualizas, en <b>▣ Plantillas</b>.</p>
+</section>
+<section id="capas"><h2>Capas</h2>
+  <p>Una carta es una pila de capas de texto, imagen, forma o icono. La de arriba de la lista está delante. El editor es igual en los dos programas, pero lo que cambias en una carta de EscCard solo afecta a esa carta: las capas cambiadas llevan un punto naranja y <b>↺ Resetear a la plantilla</b> lo deshace.</p>
+  <ul>
+    <li>Arrastra una capa para moverla y el cuadrado amarillo para cambiar su tamaño.</li>
+    <li>La línea discontinua azul es el corte. Lo que queda fuera es el sangrado.</li>
+    <li><code>{campo}</code> en un texto o una imagen usa un dato de la carta, por ejemplo <code>{titulo}</code> o <code>{ilustracion}</code>.</li>
+    <li><b>Autoajuste</b> reduce el texto hasta que cabe, con un mínimo que eliges. Si no cabe ni así, la caja se marca en rojo.</li>
+    <li><b>Hueco circular</b> hace que el texto rodee un círculo. Se escribe en píxeles de la carta: centro x, centro y, radio.</li>
+    <li><b>Tinta CMYK</b> fija la tinta exacta, por ejemplo <code>0,0,0,100</code>. Solo cuenta en la exportación CMYK.</li>
+  </ul>
+  <p>En EscCard, haz doble clic en un texto de la carta para escribir ahí mismo.</p>
+</section>
+<section id="piezas"><h2>Piezas</h2>
+  <p>Las piezas son las imágenes: ilustraciones, marcos, iconos y traseras. Añade las tuyas con <b>⇪ Piezas</b>. Valen PNG, JPG, WebP y SVG, y también TIFF con la versión descargable.</p>
+  <ul>
+    <li>El lienzo de una carta con sangrado mide 822 × 1122 píxeles a 300 ppp. En horizontal, al revés.</li>
+    <li>Cada pieza se reconoce por su nombre: no uses el mismo nombre para dos distintas.</li>
+    <li>Comprueba que tienes permiso para usar las imágenes que subas.</li>
+  </ul>
+</section>
+<section id="texto"><h2>Texto e iconos</h2>
+  <div class="tabla"><table>
+    <tr><th>Escribes</th><th>Sale</th></tr>
+    <tr><td><code>**Revelación**</code></td><td><b>Revelación</b></td></tr>
+    <tr><td><code>*texto*</code></td><td><i>texto</i></td></tr>
+    <tr><td><code>[accion]</code></td><td>El icono, en la misma línea</td></tr>
+    <tr><td><code>[img:Nombre]</code></td><td>Una pieza pequeña dentro del texto</td></tr>
+    <tr><td><code>&gt; Una frase</code></td><td>Texto de ambientación, en cursiva</td></tr>
+    <tr><td><code>-- Un punto</code></td><td>Una lista con viñetas</td></tr>
+    <tr><td><code>[f=Teutonic]texto[/f]</code></td><td>Otra fuente</td></tr>
+    <tr><td><code>[c=#7a2a1c]texto[/c]</code></td><td>Otro color</td></tr>
+    <tr><td><code>[t=1.2]texto[/t]</code></td><td>Otro tamaño, aquí un 20 % mayor</td></tr>
+  </table></div>
+  <p>Los iconos son: <code>mente</code>, <code>saber</code>, <code>fuerza</code>, <code>destreza</code>, <code>comodin</code>, <code>porjugador</code>, <code>accion</code>, <code>reaccion</code>, <code>libre</code>, <code>unico</code>, <code>defecto</code>, <code>fallo</code>, <code>exito</code>, <code>sol</code>, <code>ojo</code>, <code>llave</code>, <code>corona</code>, <code>guerrero</code>, <code>erudito</code>, <code>picaro</code>, <code>mago</code>, <code>explorador</code>, <code>neutral</code>, <code>salud</code>, <code>animo</code>, <code>dano</code> y <code>miedo</code>. Los tienes todos en «Iconos y formato», para insertarlos con un clic.</p>
+</section>
+<section id="escenario"><h2>Montar un escenario</h2>
+  <p>Cada pestaña de EscCard reúne un grupo de cartas. Añádelas con los botones de la cinta y rellena sus datos en el panel derecho. Con doble clic, o con ✎, la carta se abre en grande.</p>
+  <ul>
+    <li><b>Nodos</b> es la vista general: la Ficha de escenario, los grupos de cartas y las colecciones. Una colección es un conjunto de cartas con su propio icono y su numeración 1/4, 2/4…</li>
+    <li><b>Amenaza y Objetivo:</b> une cada carta con la siguiente con una flecha. El número 1a, 1b, 2a… sigue las flechas.</li>
+    <li><b>Lugares:</b> colócalos como en la mesa y arrastra el <b>+</b> de uno hasta otro para conectarlos. Haz clic en una flecha para dejarla en un solo sentido o borrarla. Los iconos de conexión se ponen solos. <b>🗺 PDF del mapa</b> crea una hoja de ayuda.</li>
+    <li>En las demás pestañas puedes mover las cartas y agruparlas como quieras. <b>▤ Recolocar en filas</b> las ordena.</li>
+    <li><b>▦ Hoja</b> enseña todas las cartas a la vez.</li>
+  </ul>
+</section>
+<section id="numeracion"><h2>Numeración</h2>
+  <p>Con <b>№ Numeración</b>, en la pestaña Nodos, cada grupo y cada colección es un bloque de números seguidos.</p>
+  <ul>
+    <li>Arrastra los bloques, o usa ▲▼, para cambiar el orden. Los números se corren solos.</li>
+    <li>Escribe un número en «empieza en» para fijar el inicio de un bloque.</li>
+    <li><b>№ Numerar así</b>, en las pestañas de cartas, numera según cómo las has colocado y antes te enseña qué cambia.</li>
+  </ul>
+</section>
+<section id="excel"><h2>Importar de Excel</h2>
+  <p><b>⇪ Importar</b> lee un <code>.xlsx</code> o un <code>.csv</code> con una carta por fila. Las columnas <code>tipo</code> y <code>titulo</code> son obligatorias. Pulsa «Descargar plantilla» para partir de un archivo de ejemplo.</p>
+  <p>Si ya hay una carta del mismo tipo y título, se actualiza en lugar de duplicarse. Así puedes exportar los textos, corregirlos en Excel e importarlos otra vez.</p>
+</section>
+<section id="idiomas"><h2>Dos idiomas</h2>
+  <p>Los botones <b>ES</b> y <b>EN</b> cambian lo que ves, lo que escribes y lo que se exporta. La maquetación, las imágenes y los números son los mismos. Los textos fijos, como «Lugar» o «Victoria 1.», se traducen solos. Los tuyos los escribes tú, con el original siempre a la vista.</p>
+  <p>En <b>⚠ Revisar</b>, la hoja de inglés dice qué falta por traducir.</p>
+</section>
+<section id="revisar"><h2>Revisar y probar</h2>
+  <ul>
+    <li><b>⚠ Revisar</b> avisa de textos que no caben, piezas que faltan, números repetidos, iconos mal escritos y palabras distintas de las de tu lista de términos.</li>
+    <li><b>📊 Resumen</b> cuenta las cartas de cada tipo y las medias de sus valores.</li>
+    <li><b>🎴 Robar</b> baraja el mazo de Adversarios y Peligros y roba en pantalla, para probar el escenario sin imprimir.</li>
+  </ul>
+</section>
+<section id="exportar"><h2>Exportar</h2>
+  <p>Pulsa <b>⇩ Exportar</b>, elige todo el escenario o una colección, y la resolución.</p>
+  <div class="tabla"><table>
+    <tr><th>Formato</th><th>Qué sale</th><th>Dónde</th></tr>
+    <tr><td>PDF</td><td>Una página por cara, en RGB</td><td>Web y descargable</td></tr>
+    <tr><td>PNG</td><td>Una imagen por cara, en un ZIP</td><td>Web y descargable</td></tr>
+    <tr><td>CMYK</td><td>Un TIFF por cara y un PDF</td><td>Solo descargable</td></tr>
+  </table></div>
+  <p>«Con sangrado» añade 3 mm por lado, que es lo que suelen pedir las imprentas. Para una prueba en casa, abre <b>▦ Hoja</b> y pulsa <b>🖨 PDF de prueba</b>: salen 9 cartas por A4 a tamaño real, con línea de corte. Imprime al 100 %, sin ajustar a la página.</p>
+</section>
+<section id="registro"><h2>Registro y Guía</h2>
+  <p><b>📜 Registro</b> es una hoja A4 para apuntar la campaña: personajes, escenarios, diario y bolsa de fichas. Puedes mover las secciones, cambiar su tamaño y escribir en ella, o imprimirla en blanco.</p>
+  <p><b>📖 Guía</b> es para el texto de la campaña. Lo reparte solo en páginas A4 con el mismo estilo.</p>
+</section>
+<section id="fuentes"><h2>Tipografías</h2>
+  <p>El botón <b>Fuentes</b> dice qué fuentes usan las cartas, quién las ha hecho y su licencia. Las que trae el programa son libres.</p>
+  <p>Con <b>Aa Tipos</b> puedes dibujar tus propias letras y símbolos, importar formas en SVG o abrir una fuente que ya tengas. Al guardarla aparece en la lista de fuentes de las capas. Un símbolo propio se escribe en los textos como <code>[nombre]</code>.</p>
+  <p>Para diseñar una fuente entera, prueba <a href="https://www.glyphrstudio.com/">Glyphr Studio</a>, un editor gratuito y de código abierto que funciona en el navegador. Exporta la fuente en OTF y ábrela aquí con «Aa Tipos», botón «Abrir fuente». En la versión descargable también puedes copiarla en la carpeta <code>fuentes/</code> y pulsar <b>⟳ Recargar</b>.</p>
+  <p>Modifica solo fuentes cuya licencia lo permita.</p>
+</section>
+<section id="descargable"><h2>Versión descargable</h2>
+  <p>Es el mismo programa, pero guarda en carpetas de tu ordenador, lee TIFF y exporta en CMYK. Necesita <a href="https://www.python.org/downloads/">Python 3.9 o posterior</a>.</p>
+  <ol>
+    <li><a href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Descarga el ZIP</a> y descomprímelo en una carpeta.</li>
+    <li>Instala Python. En Windows, marca «Add python.exe to PATH» al instalarlo.</li>
+    <li>Abre <code>Instalar-librerias</code> una sola vez. Usa el archivo <code>.bat</code> en Windows, <code>.command</code> en Mac y <code>.sh</code> en Linux.</li>
+    <li>Abre <code>Iniciar-MakeCard</code> o <code>Iniciar-EscCard</code>. Deja abierta la ventana negra mientras trabajas.</li>
+  </ol>
+  <h3>Carpetas</h3>
+  <div class="tabla"><table>
+    <tr><td><code>piezas/</code></td><td>Imágenes. Puedes crear subcarpetas. Si un PNG y un TIFF se llaman igual, el CMYK usa el TIFF.</td></tr>
+    <tr><td><code>fuentes/</code></td><td>Tipografías <code>.ttf</code> y <code>.otf</code>.</td></tr>
+    <tr><td><code>plantillas/</code></td><td>Las oficiales, las tuyas y sus versiones.</td></tr>
+    <tr><td><code>proyectos/</code></td><td>Tus proyectos y sus copias de seguridad.</td></tr>
+    <tr><td><code>perfiles/</code></td><td>El perfil de color <code>.icc</code> de tu imprenta.</td></tr>
+    <tr><td><code>salida/</code></td><td>Lo que exportas en CMYK.</td></tr>
+  </table></div>
+  <p class="nota">Antes de exportar en CMYK, copia en <code>perfiles/</code> el perfil <code>.icc</code> que te dé la imprenta. Si no hay ninguno, el programa usa el que lleven tus TIFF y, si tampoco lo llevan, hace una conversión aproximada.</p>
+</section>
+<section id="atajos"><h2>Atajos</h2>
+  <div class="tabla"><table>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> · <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Deshacer · Rehacer</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Duplicar la carta, la colección o la capa elegida</td></tr>
+    <tr><td><kbd>Supr</kbd></td><td>Borrar lo elegido</td></tr>
+    <tr><td>Flechas</td><td>Mover la capa 1 píxel; con <kbd>Mayús</kbd>, 10</td></tr>
+    <tr><td><kbd>Mayús</kbd> + clic o arrastrar</td><td>Elegir varias cartas</td></tr>
+    <tr><td>Rueda del ratón</td><td>Acercar y alejar el lienzo</td></tr>
+    <tr><td>Botón derecho, o <kbd>Espacio</kbd> y arrastrar</td><td>Mover el lienzo</td></tr>
+  </table></div>
+  <p>En Mac, usa <kbd>Cmd</kbd> en lugar de <kbd>Ctrl</kbd>.</p>
+</section>
+<section id="problemas"><h2>Problemas frecuentes</h2>
+  <h3>No encuentro mis proyectos</h3><p>Están en el navegador donde los guardaste. Comprueba que usas el mismo, y que no es una ventana privada. Si tienes el archivo descargado, ábrelo con «📂 Abrir».</p>
+  <h3>La versión descargada se abre sin piezas</h3><p>Ábrela con <code>Iniciar</code>, no con doble clic en el archivo HTML.</p>
+  <h3>Mac no deja abrir los archivos .command</h3><p>Ábrelo una vez y, si Mac lo bloquea, ve a Ajustes del Sistema, Privacidad y seguridad, y pulsa «Abrir igualmente».</p>
+  <h3>Los colores del CMYK no son los de la pantalla</h3><p>La tinta no llega a todos los colores de la pantalla. Usa el perfil de tu imprenta y pide una prueba antes de imprimir la tirada.</p>
+  <h3>He encontrado un fallo</h3><p>Cuéntalo en <a href="https://github.com/eloiaa-hub/MakeCard/issues">GitHub</a>.</p>
+</section>
+</main>
+</div>
+<footer><div class="envoltura">MakeCard y EscCard · © 2026 Eloi A.A. · <a href="index.html#licencias">Licencias</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
+</body>
+</html>
