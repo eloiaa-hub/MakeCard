@@ -131,25 +131,31 @@ const carpetaDe = k => ASSET_INFO[k]?.carpeta || '';
 const MARCO_RE = { peligro: /^peligro_/, adversario: /^adversario_/, adversario_unico: /^adversario_/, lugar: /^lugar_/, amenaza: /^amenaza_/, objetivo: /^objetivo_/, referencia: /^ficha_/,
   objeto: /^objeto_/, accion: /^accion_/, talento: /^talento_/, personaje: /^personaje_/, defecto: /^defecto_/, relato: /^historia_/, especial: /^(historia|texto)_/ };
 const MARCO_PROPIO = new RegExp('^(?!' + [...new Set(Object.values(MARCO_RE).map(r => r.source.replace(/^\^/, '')))].join('|') + '|trasera_)');
-// Las «Ejemplo …», dibujadas en plano, se quedan en la carpeta para los proyectos que ya las usan, pero no se ofrecen
-const EJEMPLO_RE = /^(Retrato|Escena) /;
+// Las «Ejemplo …», dibujadas en plano, y «Escena retrato» se quedan en la carpeta para los proyectos que ya las usan, pero no se ofrecen
+const EJEMPLO_VIEJO = /^(Ejemplo |Escena retrato$)/;
+// Las de ejemplo se llaman «<Tipo> …»: qué comienzos van bien con cada tipo de carta. Las acabadas en « IA» están hechas con IA
+const EJEMPLO_DE = { personaje: /^Retrato /, objeto: /^Objeto /, accion: /^Accion /, talento: /^Talento /, adversario: /^Adversario /, adversario_unico: /^(Unico|Adversario) /, peligro: /^Peligro /, amenaza: /^Amenaza /, objetivo: /^Objetivo /, lugar: /^(Lugar|Escena) /,
+  defecto: /^Defecto /, defecto_objeto: /^(Defecto|Objeto) /, defecto_accion: /^(Defecto|Accion) /, defecto_talento: /^(Defecto|Talento) /, defecto_adversario: /^(Defecto|Adversario) / };
+// Los archivos van sin tildes; en la lista sí se ponen
+const TILDES = { Accion: 'Acción', Unico: 'Adversario único', cartografa: 'cartógrafa', brujula: 'brújula', arana: 'araña', escalon: 'escalón', tentaculos: 'tentáculos', cabana: 'cabaña', capitan: 'capitán' };
+const nombreEjemplo = k => k.split(' ').map(p => TILDES[p] || p).join(' ');
 function piezasPara(k, kind) {
   const all = Object.keys(ASSETS), en = c => all.filter(n => carpetaDe(n) === c);
-  if (/^(ilustracion|imagen)/.test(k)) return [...en(PIEZA_CARPETAS.imagenes), ...Object.keys(P.library), ...en(CARPETA_EJEMPLO).filter(n => EJEMPLO_RE.test(n))];
+  if (/^(ilustracion|imagen)/.test(k)) return [...en(PIEZA_CARPETAS.imagenes), ...Object.keys(P.library), ...en(CARPETA_EJEMPLO).filter(n => !EJEMPLO_VIEJO.test(n))];
   if (k === 'trasera') return [...en(PIEZA_CARPETAS.marco).filter(n => /^trasera_/.test(n) || MARCO_PROPIO.test(n)), ...Object.keys(P.library)];
   const re = /^marco/.test(k) && MARCO_RE[/^defecto/.test(kind) ? 'defecto' : kind];
   return re ? [...en(PIEZA_CARPETAS.marco).filter(n => re.test(n) || MARCO_PROPIO.test(n)), ...Object.keys(P.library)] : null;
 }
-function assetOptionsSolo(cur, lista, withNone = true) {
+function assetOptionsSolo(cur, lista, withNone = true, kind = '') {
   const ks = [...lista].sort(); if (cur && !ks.includes(cur)) ks.unshift(cur);
-  const opt = k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`, deEjemplo = k => carpetaDe(k) === CARPETA_EJEMPLO && !P.library[k];
-  const ej = ks.filter(deEjemplo), mias = ks.filter(k => !deEjemplo(k)), grupo = (t, l) => l.length ? `<optgroup label="${t}">${l.map(opt).join('')}</optgroup>` : '';
+  const opt = k => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(deEjemplo(k) ? nombreEjemplo(k) : k)}</option>`, deEjemplo = k => carpetaDe(k) === CARPETA_EJEMPLO && !P.library[k];
+  const suyas = EJEMPLO_DE[kind], ej = ks.filter(deEjemplo), mias = ks.filter(k => !deEjemplo(k)), grupo = (t, l) => l.length ? `<optgroup label="${t}">${l.map(opt).join('')}</optgroup>` : '';
   return (withNone ? `<option value="">(ninguno)</option>` : '') + (ej.length
-    ? grupo('Tus ilustraciones', mias) + grupo('Retratos de ejemplo', ej.filter(k => /^Retrato /.test(k))) + grupo('Escenas de ejemplo', ej.filter(k => !/^Retrato /.test(k)))
+    ? grupo('Tus ilustraciones', mias) + grupo('Ejemplos para esta carta', ej.filter(k => suyas?.test(k))) + grupo(suyas ? 'Más ejemplos' : 'Ejemplos', ej.filter(k => !suyas?.test(k)))
     : mias.map(opt).join(''));
 }
 function assetOptions(cur, withNone = true, folder = '', field = '', kind = '') {
-  const solo = field && piezasPara(field, kind); if (solo) return assetOptionsSolo(cur, solo, withNone);
+  const solo = field && piezasPara(field, kind); if (solo) return assetOptionsSolo(cur, solo, withNone, kind);
   const opt = k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`;
   const lib = Object.keys(P.library), all = Object.keys(ASSETS).sort();
   const mine = folder ? all.filter(k => normName(carpetaDe(k)) === normName(folder)) : [];
