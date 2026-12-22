@@ -48,5 +48,6 @@ Para probar la web en tu ordenador: `python -m http.server 8123` y abre http://l
 ## Licencias
 
 - Código, marcos, iconos, plantillas, texturas e ilustraciones de ejemplo: [MIT](LICENSE). Las texturas y las escenas están calculadas por los scripts de `herramientas/`; no salen de fotos ni de generadores de imágenes. Los retratos y las ilustraciones de cada tipo de carta están modelados en 3D por `herramientas/retratos.py` y `herramientas/ilustraciones.py` con [Blender](https://www.blender.org/), también a partir de fórmulas propias. Son personajes inventados.
+- Las ilustraciones realistas, las que acaban en « IA», están hechas con inteligencia artificial: el modelo [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), con licencia Apache 2.0, y las descripciones de `herramientas/ilustraciones_ia.py`. Los personajes son inventados.
 - Crimson Pro, Teutonic y Belgrano: [SIL Open Font License 1.1](fuentes/). Crimson Pro lleva una [modificación](fuentes/CAMBIOS-CrimsonPro.txt).
 - opentype.js: [MIT](app/LICENCIA-opentype.js.txt).
