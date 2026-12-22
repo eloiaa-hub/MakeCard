@@ -27,6 +27,11 @@ const base = process.argv[2] || 'http://localhost:8123';
   for (const [i, u] of (await t.evaluate(async () => {
     ponTema('madera'); const l = []; for (const c of P.nodes.filter(n => n.kind === 'personaje')) { cardHTML(resolveCard(c)); await temaListo(); const f = await faceCanvas(resolveCard(c), 0, 1, { recorte: 36 }), m = document.createElement('canvas'); m.width = 600; m.height = 840; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 600, 840); l.push(m.toDataURL('image/jpeg', .84)); } return l;
   })).entries()) require('fs').writeFileSync(`img/personaje-${i + 1}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+  // una carta de cada tipo con su ilustración de ejemplo
+  for (const [k, u] of await t.evaluate(async () => {
+    const E = { objeto: ['Brújula de latón', 'Objeto brujula'], accion: ['Una luz tras la puerta', 'Accion puerta'], talento: ['Peón contra rey', 'Talento ajedrez'], adversario: ['Araña de la cueva', 'Adversario arana'], adversario_unico: ['Reina del hielo', 'Unico reina'], defecto: ['Espejo roto', 'Defecto espejo'], peligro: ['Desde el fondo', 'Peligro tentaculos'], lugar: ['Isla del faro', 'Lugar faro'] }, l = [];
+    for (const [k, [titulo, ilustracion]] of Object.entries(E)) { const c = newGNode(k, 0, 0, { data: { titulo, ilustracion } }); cardHTML(resolveCard(c)); await temaListo(); const f = await faceCanvas(resolveCard(c), k === 'lugar' ? 1 : 0, 1, { recorte: 36 }), m = document.createElement('canvas'); m.width = 600; m.height = 840; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 600, 840); l.push([k, m.toDataURL('image/jpeg', .84)]); } return l;
+  })) require('fs').writeFileSync(`img/ejemplo-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
   // muestras de tipos propios
   await t.evaluate(() => ponTema('madera'));
   const tipos = {

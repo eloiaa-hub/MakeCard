@@ -509,6 +509,19 @@ def personaje(d, rng):
             partes.append(viste(tubo('aro', np.stack([c[0] + .265 * np.cos(w), c[1] + .05 * np.abs(np.cos(w)) * (np.cos(w) * s > 0), c[2] + .25 * np.sin(w)], 1), .016), oro))
             partes.append(viste(tubo('patilla', [(s * .61, -1.01, .12), (s * .86, -.6, .13), (s * .95, .1, .12)], .013), oro))
         partes.append(viste(tubo('puente', [(-.09, -1.07, .1), (-.04, -1.12, .14), (.04, -1.12, .14), (.09, -1.07, .1)], .014), oro))
+    if d.get('corona'):
+        plata, hielo = material('plata', '#c4ccd6', .2, metal=1), material('punta', d['corona'], .08, barniz=1, emite=.35)
+        w = np.linspace(0, 2 * np.pi, 120)
+        aro = lambda a: np.stack([.93 * np.cos(a), .1 + 1.0 * np.sin(a), .74 + .1 * np.sin(a)], -1)
+        partes.append(viste(tubo('corona', aro(w), .05), plata))
+        for i in range(17):
+            a = i * 2 * np.pi / 17 - math.pi / 2
+            alto = (.75 if i % 2 == 0 else .42) * (1.25 - .45 * abs(math.sin((a + math.pi / 2) / 2)))
+            p = aro(a)
+            fuera = V(math.cos(a), math.sin(a), 0) * .16
+            o = viste(tubo('punta', [p, p + V(0, 0, alto * .35) + fuera * .4, p + V(0, 0, alto) + fuera], [.075, .085, .004], 6), hielo)
+            o.data.shade_flat()
+            partes.append(o)
     if d.get('cuernos'):
         for s in (-1, 1):
             t = np.linspace(0, 1, 70)
@@ -740,6 +753,23 @@ def fondo(tipo, rng):
         luz((-2.8, 1.9, .3), 110, '#ff9a4a', .4)
         luz((3, 1.9, -.6), 80, '#ffb65a', .4)
         return
+    if tipo.startswith('escena '):  # una de las escenas de escenas.py, desenfocada
+        im = Image.open(SALIDA / f'Escena {tipo[7:]}.jpg').convert('RGB').filter(ImageFilter.GaussianBlur(7))
+        plano_imagen(im, 7, 13, 13, .2, .7)
+        return
+    if tipo == 'hielo':
+        im = Image.new('RGB', (600, 600))
+        g = ImageDraw.Draw(im)
+        for y in range(600):
+            t = y / 600
+            g.line([(0, y), (600, y)], tuple(int(a + (b - a) * t) for a, b in zip((22, 40, 84), (96, 140, 176))))
+        plano_imagen(im, 7, 15, 15, emite=.8)
+        hielo = material('hielo', '#7fb8d8', .12, barniz=.6, relieve=.3, escala=5, emite=.12)
+        for i in range(26):
+            x, z = rng.choice([-1, 1]) * rng.uniform(1.4, 4.4), rng.choice([-3.6, 3.4])
+            q = rng.uniform(1.6, 4)
+            viste(tubo('carámbano', [(x, 3 + rng.uniform(0, 2), z), (x + rng.normal(0, .15), 3.5, z + (q if z < 0 else -q))], [rng.uniform(.2, .42), .01], 7), hielo).data.shade_flat()
+        return
     if tipo == 'noche':
         im = Image.new('RGB', (900, 900))
         g = ImageDraw.Draw(im)
@@ -809,6 +839,11 @@ def escena(k, rapido, salida, semilla=7):
     c.shift_y = .02
     bpy.context.collection.objects.link(o)
     s.camera = o
+    fotografia(d['nombre'], rapido, salida)
+
+
+def fotografia(nombre, rapido, salida):
+    s = bpy.context.scene
     s.render.engine = 'CYCLES'
     s.cycles.device = 'CPU'
     s.cycles.samples = 32 if rapido else 90
@@ -818,7 +853,7 @@ def escena(k, rapido, salida, semilla=7):
     s.view_settings.view_transform = 'AgX'
     s.view_settings.look = 'AgX - Medium High Contrast'
     s.view_settings.exposure = .0
-    tmp = Path(salida) / f'{d["nombre"]}.png'
+    tmp = Path(salida) / f'{nombre}.png'
     s.render.image_settings.file_format = 'PNG'
     s.render.filepath = str(tmp)
     bpy.ops.render.render(write_still=True)
