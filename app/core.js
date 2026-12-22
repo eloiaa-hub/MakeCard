@@ -58,11 +58,11 @@ function assetByName(name) {
   if (!name) return null;
   if (name.startsWith('data:')) return name;
   if (P.library[name]) return P.library[name].src;
-  if (ASSETS[name]) return ASSETS[name];
+  if (ASSETS[name]) return conTema(name, ASSETS[name]);
   const all = { ...ASSETS }; for (const k in P.library) all[k] = P.library[k].src;
   const nn = normName(name); // sin mayúsculas, acentos, espacios ni guiones
   const k = Object.keys(all).find(k => normName(k) === nn);
-  return k ? all[k] : null;
+  return !k ? null : P.library[k] ? all[k] : conTema(k, all[k]);
 }
 
 // ---------- render de nodos ----------
@@ -213,6 +213,7 @@ async function faceCanvas(c, f = 0, scale = 1, { nodos: onlyNodes = null, fondo 
   const cc = onlyNodes ? { faces: [{ nodes: onlyNodes }], data: faceDataOf(c, f), size: c.size } : c;
   const S = sizeOf(c);
   host.innerHTML = `<div class="card" style="width:${S.w}px;height:${S.h}px">${cardHTML(cc, onlyNodes ? 0 : f)}</div>`;
+  if (TM.trabajo) { await temaListo(); host.firstChild.innerHTML = cardHTML(cc, onlyNodes ? 0 : f); } // con las piezas del tema ya hechas
   document.body.appendChild(host);
   await document.fonts.ready;
   autofit(host.firstChild);

@@ -197,7 +197,8 @@ const allCards = () => {
   P.nodes.filter(n => isCard(n) && !ordered.includes(n)).forEach(c => ordered.push(c));
   return ordered.filter(isCard);
 };
-function printAll() {
+async function printAll() {
+  await temaPrepara(allCards());
   const pa = $('#printarea'); pa.innerHTML = '';
   copyList(allCards()).forEach(([c, ci]) => { const r = resolveCard(c, ci); r.faces.forEach((fc, f) => { if (!fc.nodes.length) return; const d = document.createElement('div'); d.className = 'pc'; const S = sizeOf(r); d.style.cssText = `width:${S.w / 300 * 25.4}mm;height:${S.h / 300 * 25.4}mm`; d.innerHTML = `<div class="card" style="width:${S.w}px;height:${S.h}px;transform:scale(${(96 / 300).toFixed(5)})">${cardHTML(r, f)}</div>`; pa.appendChild(d); }); });
   const c0 = allCards()[0], S0 = sizeOf(c0 && resolveCard(c0)); $('#pagesize').textContent = `@page { size: ${S0.w / 300 * 25.4}mm ${S0.h / 300 * 25.4}mm; margin: 0 }`;
@@ -227,6 +228,7 @@ async function printPackage(sel, op = {}) {
   const scale = op.escala || 1, dpi = 300 * scale;
   const files = [], previews = new Set(), warnings = [];
   const manifest = { app: 'makecard', version: 2, dpi, base: { w: DEF_SIZE.w, h: DEF_SIZE.h, dpi: 300 }, cards: [] };
+  await temaPrepara(sel || allCards());
   const cards = sel || allCards(), lista = op.una ? cards.map(c => [c, 0]) : copyList(cards); let li = 0, done = 0;
   for (const [c, ci] of lista) {
     const r = resolveCard(c, ci), base = fileBase(c, ci);
@@ -271,6 +273,7 @@ async function printPackage(sel, op = {}) {
   for (const name of previews) {
     const src = assetByName(name); let blob = await (await pide(src)).blob();
     if (/svg/.test(blob.type)) blob = await rasterize(src, 2000); // el script no lee SVG: se rasteriza aquí
+    else if (/webp/.test(blob.type)) blob = await rasterize(src); // piezas del tema, a su tamaño
     const ext = /jpe?g/.test(blob.type) ? 'jpg' : 'png';
     files.push({ name: `previas/${name}.${ext}`, data: blob });
   }
@@ -385,7 +388,7 @@ async function rasterize(src, max) {
   const im = new Image(); await new Promise((ok, ko) => { im.onload = ok; im.onerror = ko; im.src = src; });
   let w0 = im.naturalWidth, h0 = im.naturalHeight;
   try { const txt = await (await pide(src)).text(); const vb = /viewBox="\s*[\d.\-]+[ ,]+[\d.\-]+[ ,]+([\d.]+)[ ,]+([\d.]+)/.exec(txt); if (vb) { w0 = +vb[1]; h0 = +vb[2]; } } catch (e) {}
-  w0 = w0 || 300; h0 = h0 || 300; const k = max / Math.max(w0, h0);
+  w0 = w0 || 300; h0 = h0 || 300; const k = max ? max / Math.max(w0, h0) : 1;
   const cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
   cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
   return new Promise(r => cv.toBlob(r, 'image/png'));
@@ -427,7 +430,7 @@ function bindMain() {
   });
 }
 async function init() {
-  bindMain(); bindGraph(); bindLayout(); bindRegistro(); bindGuia(); bindRobar(); bindIdioma(); bindMaq();
+  bindMain(); bindTema(); bindGraph(); bindLayout(); bindRegistro(); bindGuia(); bindRobar(); bindIdioma(); bindMaq();
   await loadResources();
   if (MAQ) { abrirBiblioteca(); document.fonts.ready.then(() => refresh()); return; }
   let saved = null;
@@ -488,7 +491,8 @@ function renderHoja() {
   grid.ondblclick = e => { const c = e.target.closest('.hcard'); if (c) { box.style.display = 'none'; openCardEditor(c.dataset.id); } };
 }
 // 9 cartas por A4 a tamaño real (63,5 × 88,9 mm aprox.); las horizontales se giran para caber en su hueco
-function printHoja(faces) {
+async function printHoja(faces) {
+  await temaPrepara(alcanceCards(HOJA.alcance));
   const pa = $('#printarea'); pa.innerHTML = ''; pa.className = 'hojaPrint';
   const nb = numbering(); let page = null, n = 0;
   copyList(alcanceCards(HOJA.alcance)).forEach(([c, ci]) => {
@@ -838,6 +842,7 @@ function mapaFlechas(g, box, gap, ancho, color) {
       return `<path d="M${a[0]},${a[1]} L${b[0]},${b[1]}" stroke="${color}" stroke-width="${ancho}" fill="none" marker-end="url(#mpa)"${e.both !== false ? ' marker-start="url(#mpa)"' : ''}/>`; }).join('');
 }
 async function printMapa(ls, cara, nombres) {
+  await temaPrepara(ls);
   const pa = $('#printarea'); pa.innerHTML = ''; pa.className = 'mapaPrint';
   const g = mapaGeo(ls), PX = 96 / 25.4, titulo = (referencias()[0] && cardTitle(referencias()[0])) || P.nombre || 'Escenario';
   // ---- Página 1: A4 apaisado, cartas + flechas ----

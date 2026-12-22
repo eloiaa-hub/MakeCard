@@ -30,7 +30,7 @@ const WEB_GET = {
     const mias = new Set(propias.map(p => p.nombre));
     const tys = (await alm.todo('tipografia/')).map(([n, t]) => ({ familia: t.familia, archivo: n + '.otf', url: 'fuentes/propias/' + encodeURIComponent(n) + '.otf', peso: t.peso, estilo: t.estilo, propia: true }));
     return { ok: true, librerias: true, fuentes: [...RECURSOS.fuentes.map(f => ({ ...f, url: 'fuentes/' + f.archivo })), ...tys],
-      piezas: [...RECURSOS.piezas.filter(p => !mias.has(p.nombre)).map(p => ({ ...p, previa: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.svg) })), ...propias] };
+      piezas: [...RECURSOS.piezas.filter(p => !mias.has(p.nombre)).map(p => ({ ...p, previa: p.svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.svg) : p.archivo.split('/').map(encodeURIComponent).join('/') })), ...propias] };
   },
   async plantillas() {
     const tocadas = Object.fromEntries(await alm.todo('plantilla/'));

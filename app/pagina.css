@@ -30,6 +30,8 @@ h3{font-size:1.08rem;margin:0 0 8px}
 .tarjeta li{margin:5px 0}
 .tarjeta p:last-child{margin-bottom:0}
 .galeria{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.temas{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(45%,170px),1fr))}
+.temas img{border-radius:10px;box-shadow:var(--sombra);width:100%}
 figure{margin:0}
 figcaption{color:var(--suave);font-size:.92rem;margin-top:8px}
 .fuentes{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
