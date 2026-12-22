@@ -324,7 +324,7 @@ async function loadResources() {
   let R;
   const avisa = html => { $('#banner').innerHTML = html; $('#banner').style.display = 'block'; };
   try { R = await conecta(); SERVER = !!R.ok; } catch (e) { SERVER = false; }
-  if (!SERVER) return avisa('⚠ No se han podido cargar las piezas del programa. Si lo has descargado, ábrelo con <b>Iniciar</b>, no con doble clic en el archivo HTML. <a href="manual.html" target="_blank">Manual</a>');
+  if (!SERVER) return avisa(`⚠ No se han podido cargar las piezas del programa. Si lo has descargado, ábrelo con <b>Iniciar</b>, no con doble clic en el archivo HTML. <a href="${enPagina('manual.html')}" target="_blank">Manual</a>`);
   if (!R.librerias) avisa('⚠ Faltan librerías de Python: no se pueden leer los TIFF ni exportar en CMYK. Instálalas con <b>Instalar-librerias</b>.');
   const toURL = async url => { if (url.startsWith('data:')) return { u: url }; const b = await (await pide(url)).blob(); return { b, u: await readURL(b) }; };
   await cargarFuentes(R);
@@ -404,7 +404,7 @@ function bindMain() {
   $('#btnExample').onclick = () => { if (!confirm('¿Cargar el proyecto de ejemplo? Se sustituye el actual.')) return; leaveCardEdit(); const lib = P.library; exampleProject(); P.library = lib; L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab('nodos'); refresh(); };
   $('#btnSave').onclick = saveProject;
   $('#btnLoad').onclick = openProject;
-  $('#btnManual').onclick = () => window.open('manual.html', '_blank');
+  $('#btnManual').onclick = () => window.open(enPagina('manual.html'), '_blank');
   $('#btnTipos').onclick = abrirTipografias;
   $('#btnFuentes').onclick = abrirFuentes;
   $('#btnReload').onclick = async () => { await loadResources(); G.thumbCache.clear(); refresh(); revisarPlantillas(); };

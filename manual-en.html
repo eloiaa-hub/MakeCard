@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MakeCard and EscCard manual</title>
+<link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
+<link rel="alternate" hreflang="es" href="https://eloiaa-hub.github.io/MakeCard/manual.html">
+<link rel="alternate" hreflang="en" href="https://eloiaa-hub.github.io/MakeCard/manual-en.html">
+<link rel="stylesheet" href="app/pagina.css">
+</head>
+<body>
+<header class="envoltura">
+  <nav class="idiomas" aria-label="Language"><a href="manual.html" lang="es" onclick="try{localStorage.setItem('makecard.idioma','es')}catch(e){}">ES</a><a href="manual-en.html" lang="en" aria-current="page" onclick="try{localStorage.setItem('makecard.idioma','en')}catch(e){}">EN</a></nav>
+  <p class="firma"><a href="index-en.html">← MakeCard</a></p>
+  <h1><span>MakeCard and EscCard</span> manual</h1>
+  <div class="acciones"><a class="bt prim" href="makecard.html?idioma=en">Open MakeCard</a><a class="bt azul" href="esccard.html?idioma=en">Open EscCard</a></div>
+</header>
+<div class="envoltura manual">
+<nav aria-label="Sections">
+  <a href="#empezar">Getting started</a><a href="#guardar">Saving your work</a><a href="#plantillas">Templates</a><a href="#tipos">Custom types</a><a href="#temas">Themes</a><a href="#capas">Layers</a><a href="#piezas">Assets</a><a href="#texto">Text and icons</a><a href="#escenario">Building a scenario</a><a href="#numeracion">Numbering</a><a href="#excel">Importing from Excel</a><a href="#idiomas">Two languages</a><a href="#revisar">Checking and trying out</a><a href="#exportar">Exporting</a><a href="#registro">Log and Guide</a><a href="#fuentes">Fonts</a><a href="#descargable">Downloadable version</a><a href="#atajos">Shortcuts</a><a href="#problemas">Common problems</a>
+</nav>
+<main>
+<section id="empezar"><h2>Getting started</h2>
+  <p><b>MakeCard</b> is for designing the templates, that is, the look of each card type. <b>EscCard</b> is for writing the cards and building the scenario with those templates. You go from one to the other with the button in the top bar.</p>
+  <p>The quickest way to see it is to open EscCard and press <b>🃏 Example</b>: it loads a small scenario with cards of several types. Its cards are written in Spanish.</p>
+  <h3>Card types</h3>
+  <div class="tabla"><table>
+    <tr><th>Type</th><th>What it is for</th></tr>
+    <tr><td>Character</td><td>Who you are in the game: attributes, health, spirit and an ability.</td></tr>
+    <tr><td>Item, Action, Talent</td><td>The cards in a player's deck, with class, cost and icons.</td></tr>
+    <tr><td>Flaw</td><td>Bad cards in a player's deck. They can be of type Hazard, Item, Action, Talent or Foe.</td></tr>
+    <tr><td>Foe, Hazard</td><td>The scenario deck. The unique foe has a star and a subtitle.</td></tr>
+    <tr><td>Threat, Goal</td><td>What advances against the players and in their favor. They are horizontal by default.</td></tr>
+    <tr><td>Location</td><td>The places on the map, with an unrevealed side and a revealed one.</td></tr>
+    <tr><td>Scenario card</td><td>The summary of the scenario and its four special tokens.</td></tr>
+    <tr><td>Story</td><td>A text card to tell something.</td></tr>
+    <tr><td>Others</td><td>Made-to-measure cards, with a front and back of your choice.</td></tr>
+  </table></div>
+</section>
+<section id="guardar"><h2>Saving your work</h2>
+  <p>On the website, projects, assets and templates are saved <b>in your browser</b>. They aren't sent anywhere. That also means you won't see them in another browser or on another computer, and that they are lost if you clear the site's data.</p>
+  <ul>
+    <li><b>💾 Save</b> saves the project under the name in the top bar. <b>📂 Open</b> shows the saved ones and the backups, which are made automatically while you work.</li>
+    <li><b>⇩ File</b> downloads the project with the assets you have uploaded. Use it as a backup or to pass it to someone else. Open it with “📂 Open”.</li>
+    <li>In MakeCard, <b>⇩ File</b> downloads the template and <b>⇪ Load</b> opens it.</li>
+  </ul>
+  <p class="nota">Download the file every so often. It is the only copy that doesn't depend on the browser.</p>
+</section>
+<section id="plantillas"><h2>Templates</h2>
+  <p>In MakeCard, the ribbon at the top has the official templates and your own. The official ones are locked so that you always have a good one to start from.</p>
+  <ul>
+    <li><b>⧉ Duplicate</b> creates your own template from the one you are looking at. This is the recommended way.</li>
+    <li><b>🔓 Unlock…</b> lets you change the official one.</li>
+    <li><b>↶ Versions</b> brings back how it was before each save.</li>
+    <li><b>▯ Vertical</b> and <b>▭ Horizontal</b> change the orientation. Every type has both.</li>
+  </ul>
+  <p>In EscCard, the panel on the right of each card lets you choose its template and orientation, and use it on all the cards of that type. Each project keeps its own copy of the templates. If you later change one in MakeCard, EscCard lets you know and you decide whether to update it, in <b>▣ Templates</b>.</p>
+</section>
+<section id="tipos"><h2>Custom card types</h2>
+  <p>If your game needs a card that isn't on the list, create its type. In MakeCard, press <b>✚ New type…</b>, write the name, choose the color and add the fields. The program draws the frame, vertical and horizontal, and places the texts.</p>
+  <ul>
+    <li><b>Figure on a plate:</b> a number with its color and, if you like, an icon. Without an icon, the plate shows the name. Six fit.</li>
+    <li><b>Line with its name:</b> a short piece of data before the rules text, such as “Range: 3”.</li>
+    <li><b>Text paragraph:</b> a section after the rules text.</li>
+    <li>If you leave a line or a paragraph empty on a card, it doesn't appear. An empty figure leaves the plate without a number.</li>
+    <li>There are four layouts: illustration above, illustration below, full-card illustration and text only. You can then move any layer, as in the other templates.</li>
+    <li>In EscCard, your types appear in the <b>Story and others</b> tab and in the collections. You can also import them from Excel: put the name of the type in the <code>tipo</code> column and add one column per field, with its name.</li>
+    <li><b>✚ Change the type…</b> changes the name, color, layout or fields. Scenarios that already use it let you know, and you decide whether to accept the change.</li>
+    <li>The project carries a copy of the type, so it opens the same way on another computer. To pass on just the type, use <b>⇩ File</b> and <b>⇪ Load</b>.</li>
+  </ul>
+</section>
+<section id="temas"><h2>Themes</h2>
+  <p>The theme is the look of all the cards: classic, wood and parchment, leather and iron, stone and bronze, or steel and light. Press <b>🎨 Theme</b> and choose one. Texts, measurements and templates don't change.</p>
+  <ul>
+    <li>In EscCard, each project keeps its theme. Projects made before there were themes open with the classic one, as they were.</li>
+    <li>In MakeCard, the theme only changes how you see the templates.</li>
+    <li>The first time you use a theme, the program takes a few seconds to prepare the assets. After that it keeps them in your browser.</li>
+    <li>The theme only changes the program's own assets. The images you add stay as they are.</li>
+    <li>Cards are exported with the theme you see, in CMYK too. The textures are made at 300 ppi: at 600 ppi the texts get sharper, but the frames don't.</li>
+  </ul>
+</section>
+<section id="capas"><h2>Layers</h2>
+  <p>A card is a stack of text, image, shape or icon layers. The one at the top of the list is in front. The editor is the same in both programs, but what you change on a card in EscCard only affects that card: changed layers have an orange dot, and <b>↺ Reset to template</b> undoes it.</p>
+  <ul>
+    <li>Drag a layer to move it, and the yellow square to change its size.</li>
+    <li>The dashed blue line is the cut. Whatever is outside it is the bleed.</li>
+    <li><code>{campo}</code> in a text or an image uses a piece of the card's data, for example <code>{titulo}</code> or <code>{ilustracion}</code>. The field names are in Spanish; each one is shown next to its label.</li>
+    <li><b>Auto-fit</b> shrinks the text until it fits, down to a minimum you choose. If it still doesn't fit, the box is marked in red.</li>
+    <li><b>Circular gap</b> makes the text flow around a circle. It is written in card pixels: center x, center y, radius.</li>
+    <li><b>CMYK ink</b> sets the exact ink, for example <code>0,0,0,100</code>. It only counts in the CMYK export.</li>
+  </ul>
+  <p>In EscCard, double-click a text on the card to write right there.</p>
+</section>
+<section id="piezas"><h2>Assets</h2>
+  <p>Assets are the images: illustrations, frames, icons and card backs. Add yours with <b>⇪ Assets</b>. PNG, JPG, WebP and SVG work, and TIFF too with the downloadable version.</p>
+  <ul>
+    <li>In each card's <b>Illustration</b> field you can choose yours or the ones that come with the program. There are at least two for each card type, and the ones for that type come first.</li>
+    <li>The canvas of a card with bleed measures 822 × 1122 pixels at 300 ppi. Horizontally, the other way round.</li>
+    <li>Each asset is recognized by its name: don't use the same name for two different ones.</li>
+    <li>Make sure you have permission to use the images you upload.</li>
+  </ul>
+</section>
+<section id="texto"><h2>Text and icons</h2>
+  <div class="tabla"><table>
+    <tr><th>You write</th><th>You get</th></tr>
+    <tr><td><code>**Revelation**</code></td><td><b>Revelation</b></td></tr>
+    <tr><td><code>*text*</code></td><td><i>text</i></td></tr>
+    <tr><td><code>[accion]</code></td><td>The icon, on the same line</td></tr>
+    <tr><td><code>[img:Name]</code></td><td>A small asset inside the text</td></tr>
+    <tr><td><code>&gt; A sentence</code></td><td>Flavor text, in italics</td></tr>
+    <tr><td><code>-- A point</code></td><td>A bulleted list</td></tr>
+    <tr><td><code>[f=Teutonic]text[/f]</code></td><td>Another font</td></tr>
+    <tr><td><code>[c=#7a2a1c]text[/c]</code></td><td>Another color</td></tr>
+    <tr><td><code>[t=1.2]text[/t]</code></td><td>Another size, here 20 % larger</td></tr>
+  </table></div>
+  <p>Icons are written with their Spanish names: <code>mente</code> (mind), <code>saber</code> (lore), <code>fuerza</code> (strength), <code>destreza</code> (agility), <code>comodin</code> (wild), <code>porjugador</code> (per player), <code>accion</code> (action), <code>reaccion</code> (reaction), <code>libre</code> (free), <code>unico</code> (unique), <code>defecto</code> (flaw), <code>fallo</code> (failure), <code>exito</code> (success), <code>sol</code> (sun), <code>ojo</code> (eye), <code>llave</code> (key), <code>corona</code> (crown), <code>guerrero</code> (warrior), <code>erudito</code> (scholar), <code>picaro</code> (rogue), <code>mago</code> (mage), <code>explorador</code> (explorer), <code>neutral</code>, <code>salud</code> (health), <code>animo</code> (spirit), <code>dano</code> (damage) and <code>miedo</code> (fear). They are all in “Icons and formatting”, to insert with a click.</p>
+</section>
+<section id="escenario"><h2>Building a scenario</h2>
+  <p>Each tab in EscCard gathers a group of cards. Add them with the buttons on the ribbon and fill in their data in the panel on the right. Double-click, or press ✎, to open the card large.</p>
+  <ul>
+    <li><b>Nodes</b> is the overview: the Scenario card, the card groups and the collections. A collection is a set of cards with its own icon and its own numbering 1/4, 2/4…</li>
+    <li><b>Threat and Goal:</b> join each card to the next one with an arrow. The number 1a, 1b, 2a… follows the arrows.</li>
+    <li><b>Locations:</b> place them as on the table and drag the <b>+</b> of one to another to connect them. Click an arrow to make it one-way or delete it. The connection icons appear by themselves. <b>🗺 Map PDF</b> creates a help sheet.</li>
+    <li>In the other tabs you can move the cards and group them however you like. <b>▤ Arrange in rows</b> tidies them up.</li>
+    <li><b>▦ Sheet</b> shows all the cards at once.</li>
+  </ul>
+</section>
+<section id="numeracion"><h2>Numbering</h2>
+  <p>With <b>№ Numbering</b>, in the Nodes tab, each group and each collection is a block of consecutive numbers.</p>
+  <ul>
+    <li>Drag the blocks, or use ▲▼, to change the order. The numbers shift by themselves.</li>
+    <li>Type a number in “starts at” to fix the start of a block.</li>
+    <li><b>№ Number like this</b>, in the card tabs, numbers the cards by how you have placed them and shows you first what changes.</li>
+  </ul>
+</section>
+<section id="excel"><h2>Importing from Excel</h2>
+  <p><b>⇪ Import</b> reads an <code>.xlsx</code> or <code>.csv</code> file with one card per row. The columns <code>tipo</code> (type) and <code>titulo</code> (title) are required. Column names are in Spanish, but the card types can be written in English: Hazard, Foe, Location… Press “Download template” to start from a sample file.</p>
+  <p>If there is already a card with the same type and title, it is updated instead of duplicated. So you can export the texts, correct them in Excel and import them again.</p>
+</section>
+<section id="idiomas"><h2>Two languages</h2>
+  <p>The <b>ES</b> and <b>EN</b> buttons change the language of the program and, in EscCard, also the card texts you see, write and export. The program opens in the last language you chose. The layout, images and numbers are the same. Fixed texts, such as “Location” or “Victory 1.”, are translated automatically. You write your own, always with the Spanish original in view.</p>
+  <p>In <b>⚠ Check</b>, the English page tells you what is left to translate.</p>
+</section>
+<section id="revisar"><h2>Checking and trying out</h2>
+  <ul>
+    <li><b>⚠ Check</b> warns you about texts that don't fit, missing assets, repeated numbers, misspelled icons and words that differ from your list of terms. The game texts page checks the Spanish texts.</li>
+    <li><b>📊 Summary</b> counts the cards of each type and the averages of their values.</li>
+    <li><b>🎴 Draw</b> shuffles the deck of Foes and Hazards and draws on screen, to try the scenario without printing.</li>
+  </ul>
+</section>
+<section id="exportar"><h2>Exporting</h2>
+  <p>Press <b>⇩ Export</b>, then choose the whole scenario or a collection, and the resolution.</p>
+  <div class="tabla"><table>
+    <tr><th>Format</th><th>What you get</th><th>Where</th></tr>
+    <tr><td>PDF</td><td>One page per side, in RGB</td><td>Web and downloadable</td></tr>
+    <tr><td>PNG</td><td>One image per side, in a ZIP</td><td>Web and downloadable</td></tr>
+    <tr><td>CMYK</td><td>One TIFF per side and a PDF</td><td>Downloadable only</td></tr>
+  </table></div>
+  <p>“With bleed” adds 3 mm per side, which is what print shops usually ask for. For a proof at home, open <b>▦ Sheet</b> and press <b>🖨 Proof PDF</b>: you get 9 cards per A4 sheet at actual size, with a cut line. Print at 100 %, without fitting to the page.</p>
+</section>
+<section id="registro"><h2>Log and Guide</h2>
+  <p><b>📜 Log</b> is an A4 sheet to keep track of the campaign: characters, scenarios, journal and token bag. You can move the sections, change their size and write on it, or print it blank. Its headings start out in Spanish; you can change them in the panel on the right.</p>
+  <p><b>📖 Guide</b> is for the campaign text. It spreads the text over A4 pages in the same style by itself.</p>
+</section>
+<section id="fuentes"><h2>Fonts</h2>
+  <p>The <b>Fonts</b> button tells you which fonts the cards use, who made them and their license. The ones that come with the program are free.</p>
+  <p>With <b>Aa Type</b> you can draw your own letters and symbols, import SVG shapes or open a font you already have. When you save it, it appears in the font list of the layers. A symbol of your own is written in texts as <code>[name]</code>.</p>
+  <p>To design a whole font, try <a href="https://www.glyphrstudio.com/">Glyphr Studio</a>, a free, open source editor that runs in the browser. Export the font as OTF and open it here with “Aa Type”, button “Open font”. In the downloadable version you can also copy it to the <code>fuentes/</code> folder and press <b>⟳ Reload</b>.</p>
+  <p>Only modify fonts whose license allows it.</p>
+</section>
+<section id="descargable"><h2>Downloadable version</h2>
+  <p>It is the same program, but it saves to folders on your computer, reads TIFF and exports in CMYK. It needs <a href="https://www.python.org/downloads/">Python 3.9 or later</a>.</p>
+  <ol>
+    <li><a href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Download the ZIP</a> and unzip it into a folder.</li>
+    <li>Install Python. On Windows, tick “Add python.exe to PATH” when installing it.</li>
+    <li>Open <code>Instalar-librerias</code> just once. It installs the libraries. Use the <code>.bat</code> file on Windows, <code>.command</code> on Mac and <code>.sh</code> on Linux.</li>
+    <li>Open <code>Iniciar-MakeCard</code> or <code>Iniciar-EscCard</code>. Leave the black window open while you work.</li>
+  </ol>
+  <h3>Folders</h3>
+  <div class="tabla"><table>
+    <tr><td><code>piezas/</code></td><td>Images. You can create subfolders. If a PNG and a TIFF have the same name, CMYK uses the TIFF.</td></tr>
+    <tr><td><code>fuentes/</code></td><td><code>.ttf</code> and <code>.otf</code> fonts.</td></tr>
+    <tr><td><code>plantillas/</code></td><td>The official templates, yours and their versions.</td></tr>
+    <tr><td><code>proyectos/</code></td><td>Your projects and their backups.</td></tr>
+    <tr><td><code>perfiles/</code></td><td>Your print shop's <code>.icc</code> color profile.</td></tr>
+    <tr><td><code>salida/</code></td><td>What you export in CMYK.</td></tr>
+  </table></div>
+  <p class="nota">Before exporting in CMYK, copy the <code>.icc</code> profile your print shop gives you into <code>perfiles/</code>. If there isn't one, the program uses the one in your TIFFs and, if they don't have one either, makes an approximate conversion.</p>
+</section>
+<section id="atajos"><h2>Shortcuts</h2>
+  <div class="tabla"><table>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> · <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo · Redo</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Duplicate the selected card, collection or layer</td></tr>
+    <tr><td><kbd>Del</kbd></td><td>Delete the selection</td></tr>
+    <tr><td>Arrow keys</td><td>Move the layer 1 pixel; with <kbd>Shift</kbd>, 10</td></tr>
+    <tr><td><kbd>Shift</kbd> + click or drag</td><td>Select several cards</td></tr>
+    <tr><td>Mouse wheel</td><td>Zoom the canvas in and out</td></tr>
+    <tr><td>Right button, or <kbd>Space</kbd> and drag</td><td>Move the canvas</td></tr>
+  </table></div>
+  <p>On Mac, use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>.</p>
+</section>
+<section id="problemas"><h2>Common problems</h2>
+  <h3>I can't find my projects</h3><p>They are in the browser where you saved them. Check that you are using the same one, and that it isn't a private window. If you have the downloaded file, open it with “📂 Open”.</p>
+  <h3>The downloaded version opens without assets</h3><p>Open it with <code>Iniciar-MakeCard</code> or <code>Iniciar-EscCard</code>, not by double-clicking the HTML file.</p>
+  <h3>Mac won't open the .command files</h3><p>Open it once and, if Mac blocks it, go to System Settings, Privacy &amp; Security, and press “Open Anyway”.</p>
+  <h3>The CMYK colors aren't the ones on screen</h3><p>Ink can't reach every color on the screen. Use your print shop's profile and ask for a proof before printing the full run.</p>
+  <h3>I found a bug</h3><p>Report it on <a href="https://github.com/eloiaa-hub/MakeCard/issues">GitHub</a>, in English or Spanish.</p>
+</section>
+</main>
+</div>
+<footer><div class="envoltura">MakeCard and EscCard · © 2026 Eloi A.A. · <a href="index-en.html#licencias">Licenses</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
+</body>
+</html>

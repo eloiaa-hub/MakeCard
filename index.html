@@ -6,6 +6,8 @@
 <title>MakeCard · Crea tus cartas de juego en el navegador</title>
 <meta name="description" content="Diseña cartas de juego y monta escenarios completos en el navegador. Gratis y con código abierto (MIT).">
 <link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
+<link rel="alternate" hreflang="es" href="https://eloiaa-hub.github.io/MakeCard/index.html">
+<link rel="alternate" hreflang="en" href="https://eloiaa-hub.github.io/MakeCard/index-en.html">
 <link rel="stylesheet" href="app/pagina.css">
 <style>
 @font-face{font-family:"Crimson Pro";src:url(fuentes/CrimsonPro-Regular.ttf)}
@@ -16,6 +18,7 @@
 </head>
 <body>
 <header class="envoltura">
+  <nav class="idiomas" aria-label="Idioma"><a href="index.html" lang="es" aria-current="page" onclick="try{localStorage.setItem('makecard.idioma','es')}catch(e){}">ES</a><a href="index-en.html" lang="en" onclick="try{localStorage.setItem('makecard.idioma','en')}catch(e){}">EN</a></nav>
   <p class="firma">Por Eloi A.A. · Gratis y con código abierto</p>
   <h1>MakeCard: <span>crea tus cartas de juego</span> en el navegador</h1>
   <p class="entrada">Son dos programas que trabajan juntos. Con <b>MakeCard</b> diseñas las plantillas de tus cartas. Con <b>EscCard</b> escribes las cartas, montas el escenario y lo exportas para imprimir.</p>
