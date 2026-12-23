@@ -109,7 +109,7 @@ function ordenEnPestana(cards, tab) {
 function ordenColocado(b, tab) {
   const cards = cardsOfBloque(b); let ids = cards.map(c => c.id), hay = false;
   if (b.kind === 'coleccion' && (!tab || tab === 'col')) { const o = ordenEnPestana(cards, 'col'); if (o) return o; if (tab) return null; }
-  const porTipo = new Map(); cards.forEach(c => { const t = KINDS[GROUP_OF[c.kind]].tab; if (t !== 'avance' && (!tab || t === tab)) porTipo.set(t, [...(porTipo.get(t) || []), c]); });
+  const porTipo = new Map(); cards.forEach(c => { const t = KINDS[grupoKind(c)].tab; if (t !== 'avance' && (!tab || t === tab)) porTipo.set(t, [...(porTipo.get(t) || []), c]); });
   porTipo.forEach((cs, t) => { const o = ordenEnPestana(cs, t); if (o) { hay = true; ids = enSuSitio(ids, o); } });
   return hay ? ids : null;
 }
