@@ -129,12 +129,12 @@ const carpetaDe = k => ASSET_INFO[k]?.carpeta || '';
 // piezas que se pueden elegir en un campo (null = todas). Ilustraciones: piezas/Imagenes y las de ejemplo; marcos: los de ese tipo de carta.
 // Las piezas propias que se suben a piezas/Marcos con otro nombre también salen
 const MARCO_RE = { peligro: /^peligro_/, adversario: /^adversario_/, adversario_unico: /^adversario_/, lugar: /^lugar_/, amenaza: /^amenaza_/, objetivo: /^objetivo_/, referencia: /^ficha_/,
-  objeto: /^objeto_/, accion: /^accion_/, talento: /^talento_/, personaje: /^personaje_/, defecto: /^defecto_/, relato: /^historia_/, especial: /^(historia|texto)_/ };
+  objeto: /^objeto_/, apoyo_historia: /^apoyo_historia_/, accion: /^accion_/, talento: /^talento_/, personaje: /^personaje_/, defecto: /^defecto_/, relato: /^historia_/, especial: /^(historia|texto)_/ };
 const MARCO_PROPIO = new RegExp('^(?!' + [...new Set(Object.values(MARCO_RE).map(r => r.source.replace(/^\^/, '')))].join('|') + '|trasera_)');
 // Las «Ejemplo …», dibujadas en plano, y «Escena retrato» se quedan en la carpeta para los proyectos que ya las usan, pero no se ofrecen
 const EJEMPLO_VIEJO = /^(Ejemplo |Escena retrato$)/;
 // Las de ejemplo se llaman «<Tipo> …»: qué comienzos van bien con cada tipo de carta. Las acabadas en « IA» están hechas con IA
-const EJEMPLO_DE = { personaje: /^Retrato /, objeto: /^Objeto /, accion: /^Accion /, talento: /^Talento /, adversario: /^Adversario /, adversario_unico: /^(Unico|Adversario) /, peligro: /^Peligro /, amenaza: /^Amenaza /, objetivo: /^Objetivo /, lugar: /^(Lugar|Escena) /,
+const EJEMPLO_DE = { personaje: /^Retrato /, objeto: /^Objeto /, apoyo_historia: /^(Retrato|Objeto) /, accion: /^Accion /, talento: /^Talento /, adversario: /^Adversario /, adversario_unico: /^(Unico|Adversario) /, peligro: /^Peligro /, amenaza: /^Amenaza /, objetivo: /^Objetivo /, lugar: /^(Lugar|Escena) /,
   defecto: /^Defecto /, defecto_objeto: /^(Defecto|Objeto) /, defecto_accion: /^(Defecto|Accion) /, defecto_talento: /^(Defecto|Talento) /, defecto_adversario: /^(Defecto|Adversario) / };
 // Los archivos van sin tildes; en la lista sí se ponen
 const TILDES = { Accion: 'Acción', Unico: 'Adversario único', cartografa: 'cartógrafa', brujula: 'brújula', arana: 'araña', escalon: 'escalón', tentaculos: 'tentáculos', cabana: 'cabaña', capitan: 'capitán' };
@@ -242,7 +242,7 @@ function fieldsEditor(p, target, onLive) {
   const ICONK = ['icono_escenario', 'icono_set'].filter(k => imgKeys.includes(k));
   const kindE = isC ? target.kind : tpl.tipo;
   // el marco (pieza con hueco) solo se cambia en la pestaña Personaje; el reverso (trasera) en todas las cartas que lo usan
-  const hidden = new Set([...AUTO_FIELDS, ...ICONK, ...(imgKeys.includes('trasera') ? [] : ['trasera']), ...(INV_KINDS.includes(kindE) ? [] : ['marco', 'marco_b']), 'reverso']);
+  const hidden = new Set([...AUTO_FIELDS, ...ICONK, ...(imgKeys.includes('trasera') ? [] : ['trasera']), ...(INV_KINDS.includes(kindE) ? [] : kindE === 'apoyo_historia' ? ['marco_b'] : ['marco', 'marco_b']), 'reverso']);
   const seen = new Set();
   const esp = isC && target.kind === 'especial'; // «Otras»: anverso y reverso a elegir
   if (esp) { ['cara_a', 'cara_b', ...[...INV_AUTO, 'marco'].map(k => k + '_b')].forEach(k => hidden.add(k)); for (let i = 1; i <= MAX_CON; i++) hidden.delete('con' + i); }
@@ -250,7 +250,7 @@ function fieldsEditor(p, target, onLive) {
     const ks = fieldsIn(f.nodes).filter(k => !seen.has(k) && !hidden.has(k)); ks.forEach(k => seen.add(k));
     return { name: i === 0 ? f.name : f.name, keys: ks };
   });
-  if (isC && usaTrasera(tipoDe(target)) && groups[1]) groups[1].keys.unshift('reverso'); // Trasera o Historia
+  if (groups[1] && (isC ? usaTrasera(tipoDe(target)) : conReversos(kindE))) groups[1].keys.unshift('reverso'); // Trasera o Historia; en un Apoyo Historia, cualquiera de REVERSOS
   if (esp) ['a', 'b'].forEach((s, i) => { const oc = camposOcultos(caraDe(target, s)).map(k => campoCara(k, s)); oc.forEach(k => seen.add(k)); groups[i].keys.unshift('cara_' + s, ...oc); });
   else { const oc = camposInv(kindE).filter(k => !seen.has(k)); oc.forEach(k => seen.add(k)); if (groups[0]) groups[0].keys.unshift(...oc); } // cartas de personaje: clase, nivel, iconos, ranuras…
   const extra = esp ? [] : Object.keys(store).filter(k => !seen.has(k) && !hidden.has(k));
@@ -261,7 +261,7 @@ function fieldsEditor(p, target, onLive) {
   const field = k => {
     const d = document.createElement('div'); d.className = 'field';
     const enIng = isC && IDIOMA === 'en' && traducible(k, target), guarda = v => { if (enIng) ponEN(target, k, v); else store[k] = v; };
-    const own = (enIng ? target.props.en?.[k] : store[k]) ?? '', val = resolved[k] || (k === 'reverso' ? 'Trasera' : (resolved[k] ?? ''));
+    const own = (enIng ? target.props.en?.[k] : store[k]) ?? '', val = k === 'reverso' ? (isC ? reversoDe(target) : resolved[k] || opcReverso(kindE)[0]) : resolved[k] || (resolved[k] ?? '');
     const org = isC ? originOf(target, k) : '';
     const tag = enIng ? (own ? '' : `<span class="org">${store[k] ? (fijoEN(k, store[k]) ? 'traducido solo' : 'sin traducir') : 'por defecto'}</span>`) : isC && org !== 'propio' ? `<span class="org">${org}</span>` : '';
     if (imgKeys.includes(k)) {
@@ -271,11 +271,15 @@ function fieldsEditor(p, target, onLive) {
         return d; }
       d.innerHTML = `<label>${esc(lblCampo(k, kindE))} ${tag}</label><div class="row"><select>${isC && ICONK.includes(k) ? `<option value="" ${own ? '' : 'selected'}>— el de la ${k === 'icono_set' ? 'Colección' : 'Ficha de escenario'} —</option>` : ''}${isC && ICONK.includes(k) ? assetOptions(String(own), false, folderFor(k), k, isC ? target.kind : tpl.tipo) : (k === 'trasera' ? `<option value="" ${own ? '' : 'selected'}>— por defecto (${esc(CARD_TYPES[kindE]?.trasera || '')}) —</option>` + assetOptions(String(own), false, folderFor(k), k, kindE) : assetOptions(String(val), true, folderFor(k), k, kindE))}</select>` +
         `${val ? `<img class="thumb" src="${assetByName(val) || ''}"/>` : ''}</div>`;
-      d.querySelector('select').onchange = e => { if (e.target.value === '') delete store[k]; else store[k] = e.target.value; invalidate(); commit(); onLive(); refreshAfterData(true); };
+      d.querySelector('select').onchange = e => { if (e.target.value === '') delete store[k]; else store[k] = e.target.value; if (k === 'trasera' && conReversos(kindE)) delete store.reverso; invalidate(); commit(); onLive(); refreshAfterData(true); };
     } else if (FIELD_OPTS[k]) { // campos de lista (clase, nivel, ranura…)
-      const opts = FIELD_OPTS[k].includes(String(val)) ? FIELD_OPTS[k] : [String(val), ...FIELD_OPTS[k]];
+      const lista = k === 'reverso' ? opcReverso(kindE) : FIELD_OPTS[k], opts = lista.includes(String(val)) ? lista : [String(val), ...lista];
       d.innerHTML = `<label>${esc(lblCampo(k, kindE))} <span class="key">{${k}}</span> ${tag}</label><select style="width:100%">${opts.map(o => `<option value="${esc(o)}" ${String(o) === String(val) ? 'selected' : ''}>${o === '' ? '(ninguno)' : esc(o === 'unico' ? 'Sí (único)' : o)}</option>`).join('')}</select>`;
-      d.querySelector('select').onchange = e => { store[k] = e.target.value; if (/^(reverso|cara_[ab])$/.test(k)) { syncReversoMaq(target); syncCarasMaq(target); L.sel = null; if (typeof renderLayout === 'function' && MODE === 'layout') renderLayout(); } invalidate(); commit(); onLive(); refreshAfterData(true); };
+      if (k === 'reverso' && conReversos(kindE)) {
+        d.insertAdjacentHTML('beforeend', `<div class="hint">${esc(REVERSOS[val]?.txt || '')}</div>${isC ? '' : '<div class="row"><button data-reversos>▤ Ver los cinco reversos</button></div>'}`);
+        const b = d.querySelector('[data-reversos]'); if (b) b.onclick = () => verReversos(target);
+      }
+      d.querySelector('select').onchange = e => { if (k === 'reverso') ponReverso(store, e.target.value, kindE, orientacion(tpl.props)); else store[k] = e.target.value; if (/^(reverso|cara_[ab])$/.test(k)) { syncReversoMaq(target); syncCarasMaq(target); L.sel = null; if (typeof renderLayout === 'function' && MODE === 'layout') renderLayout(); } invalidate(); commit(); onLive(); refreshAfterData(true); };
     } else {
       const long = String(val).length > 40 || /^(texto|ambientacion)/.test(k) || /^(efecto1|efecto2|efecto3|efecto4)/.test(k);
       d.innerHTML = `<label>${esc(lblCampo(k, kindE))} <span class="key">{${k}}</span> ${tag}</label>` +
