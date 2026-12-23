@@ -29,6 +29,8 @@ function inline(s) {
   s = s.replace(/\[c=(#[0-9a-fA-F]{3,6})\](.*?)\[\/c\]/g, '<span style="color:$1">$2</span>');
   s = s.replace(/\[t=([\d.]+)\](.*?)\[\/t\]/g, '<span style="font-size:$1em">$2</span>');
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+  // [img:nombre de pieza] con espacios y tildes · [col:nombre] = icono de esa colección · [col:escenario] o [col:scenario] = icono del escenario
+  s = s.replace(/\[(img|col):([^\]]+)\]/gi, (m, t, k) => { const n = k.trim().replace(/&(amp|lt|gt|quot|#39);/g, (x, y) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[y]), a = assetByName(t.toLowerCase() === 'col' ? iconoDeColeccion(n) : n); return a ? `<img class="inl${t.toLowerCase() === 'col' ? ' icol' : ''}" src="${a}"/>` : m; });
   s = s.replace(/\[([\w:\-]+)\]/g, (m, k) => {
     const key = k.toLowerCase();
     if (GLYPHS[key]) return `<span class="ahi">${GLYPHS[key]}</span>`;
@@ -56,6 +58,10 @@ function richText(str) {
     if (l.startsWith('-- ')) return `<p class="bullet">${inline(l.slice(3))}</p>`;
     return `<p>${inline(l) || '&#160;'}</p>`;
   }).join('');
+}
+function iconoDeColeccion(n) {
+  const c = normName(n), col = P.nodes.find(x => x.kind === 'coleccion' && normName(x.props.nombre || '') === c); if (col) return col.props.icono;
+  const r = referencias(); return (r.find(x => normName(cardTitle(x)) === c) || (c === 'escenario' || c === 'scenario' ? r[0] : null))?.props.icono;
 }
 function assetByName(name) {
   if (!name) return null;
