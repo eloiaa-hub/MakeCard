@@ -50,12 +50,14 @@ function fillText(str, data) {
     const v = String(data[m[2]] ?? ''); return v.trim() ? v.split('\n').map(x => x.trim() ? `[centro]${m[1]}${x}${m[1]}` : '').join('\n') : null;
   }).filter(l => l !== null).join('\n');
 }
+// La viñeta es un trazo dentro del texto: como máscara CSS, Firefox la guardaba en el PDF como una imagen de pocos píxeles
+const BOLO = '<svg class="bolo" viewBox="0 0 10 10"><path d="M5 .4 9.6 5 5 9.6 .4 5Z"/></svg>';
 function richText(str) {
   return str.split('\n').map(l => {
     if (l.startsWith('[centro]')) return `<p class="centro">${inline(l.slice(8).trim()) || '&#160;'}</p>`; // párrafo centrado
     if (/^>\s*$/.test(l)) return '';                       // ambientación vacía
     if (l.startsWith('>')) return `<p class="flavor">${inline(l.slice(1).trim())}</p>`;
-    if (l.startsWith('-- ')) return `<p class="bullet">${inline(l.slice(3))}</p>`;
+    if (l.startsWith('-- ')) return `<p class="bullet">${BOLO}${inline(l.slice(3))}</p>`;
     return `<p>${inline(l) || '&#160;'}</p>`;
   }).join('');
 }

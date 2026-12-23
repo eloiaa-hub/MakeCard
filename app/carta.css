@@ -8,7 +8,7 @@
 .card .txt p.flavor { font-style: italic; text-align: center; margin-top: .5em; }
 /* viñeta de las líneas «-- »: un rombo propio, apoyado en la línea base; --sang = donde empieza el texto */
 :is(.card .txt, .gpag) p.bullet { --bolo: .46em; --sang: .82em; padding-left: var(--sang); text-indent: calc(-1 * var(--sang)); }
-:is(.card .txt, .gpag) p.bullet::before { content: ''; display: inline-block; width: var(--bolo); height: var(--bolo); vertical-align: .06em; margin-right: calc(var(--sang) - var(--bolo)); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .4 9.6 5 5 9.6 .4 5Z'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .4 9.6 5 5 9.6 .4 5Z'/%3E%3C/svg%3E") center/contain no-repeat; }
+:is(.card .txt, .gpag) p.bullet > .bolo { display: inline-block; width: var(--bolo); height: var(--bolo); vertical-align: .06em; margin-right: calc(var(--sang) - var(--bolo)); fill: currentColor; }
 .card .txt p.centro { text-align: center; }
 .card .txt.rombo p.centro { font-size: 0.96em; }
 .card .txt.rombo p.centro + p.bullet { margin-top: 0.6em !important; }

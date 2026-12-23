@@ -225,10 +225,26 @@ function renderGuiaPanel(p) {
     if (b.dataset.sa === 'del' && (!s.texto || confirm(`¿Quitar la sección «${s.titulo || GUIA_TIPOS[s.tipo]}» con su texto?`))) { L.splice(i, 1); return luego(true); }
   });
 }
+// Las cartas del mapa salen muy pequeñas: sus imágenes se reducen a unos 400 ppp de lo que miden en la hoja (si no, el PDF pesa el doble)
+async function guiaAligera(html) {
+  const t = document.createElement('template'); t.innerHTML = html; const hechas = new Map();
+  for (const mapa of t.content.querySelectorAll('.gmapa')) for (const im of mapa.querySelectorAll('.mcard img')) {
+    const k = parseFloat(mapa.style.getPropertyValue('--k')) || 1, max = Math.round(Math.max(200, parseFloat(im.closest('.mcard').style.height) * k / 96 * 400 * 1.2)), src = im.getAttribute('src'), clave = max + src;
+    if (!hechas.has(clave)) hechas.set(clave, await guiaReduce(src, max));
+    im.src = hechas.get(clave);
+  }
+  return t.innerHTML;
+}
+async function guiaReduce(src, max) {
+  try {
+    const im = new Image(); im.src = src; await im.decode(); const w = im.naturalWidth, h = im.naturalHeight, k = max / Math.max(w, h); if (!w || k >= .8) return src;
+    const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = Math.round(w * k); cv.height = Math.round(h * k); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, cv.width, cv.height); return cv.toDataURL('image/png');
+  } catch (e) { return src; }
+}
 async function imprimeGuia() {
   const G = guia(); clearTimeout(GU.t); commit(); await document.fonts.ready; await temaPrepara(G.secciones.filter(s => s.tipo === 'mapa' && !s.oculta).flatMap(guiaLugares));
   status('Preparando el PDF de la guía…'); GU.horno = await guiaHorno(G); let h; try { h = guiaPaginas(G, false).map((pg, i) => guiaPagHTML(G, pg, i)).join(''); } finally { GU.horno = null; }
-  await imprimeA4(h, 'Preparando el PDF de la guía…');
+  await imprimeA4(await guiaAligera(h), 'Preparando el PDF de la guía…');
 }
 
 // ---------- hoja con el mapa de lugares ----------
