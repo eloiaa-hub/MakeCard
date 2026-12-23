@@ -602,20 +602,52 @@ details.fgroup summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .avisoEN { background: var(--acento); color: #fff; border-radius: 6px; padding: 6px 10px; margin: 8px 0; font-size: 12.5px; }
 .esref { font-size: 12px; opacity: .75; white-space: pre-wrap; border-left: 3px solid var(--borde); padding: 1px 0 1px 7px; margin: 2px 0 4px; max-height: 130px; overflow: auto; }
 
-/* Guía de campaña (A4). Todas las líneas miden lo mismo (--gl): por ahí se corta el texto al pasar de columna o de página */
+/* Guía de campaña (A4). Lo que lleva :where(:not(.card *)) no toca las cartas del mapa. Todas las líneas miden lo mismo (--gl): por ahí se corta el texto al pasar de columna o de página */
 .gpag { --gl: calc(var(--gc) * 1.28); font-size: var(--gc); line-height: var(--gl); color: #2b2925; }
 .gpag.gmide { position: absolute; left: -9999px; top: 0; visibility: hidden; }
 .gpag .gb { display: flow-root; } .gpag .gcol { position: absolute; overflow: hidden; } .gpag .gcol .gb { position: absolute; left: 0; width: 100%; } #guia .gcol .gb { cursor: text; }
-.gpag p { margin: 0; padding: 0 0 calc(var(--gc) * .42); } .gpag .ahi, .gpag .simb { line-height: 0; font-style: normal; font-weight: normal; } .gpag .ahi { font-family: 'Iconos'; } .gpag .inl { height: 1em; vertical-align: -.15em; margin: -.2em 0; }
+.gpag p:where(:not(.card *)) { margin: 0; padding: 0 0 calc(var(--gc) * .42); } .gpag .ahi:where(:not(.card *)), .gpag .simb:where(:not(.card *)) { line-height: 0; font-style: normal; font-weight: normal; } .gpag .ahi:where(:not(.card *)) { font-family: 'Iconos'; } .gpag .inl:where(:not(.card *)) { height: 1em; vertical-align: -.15em; margin: -.2em 0; }
 .gpag h1, .gpag h2, .gpag h3 { margin: 0; font-family: var(--gt); font-weight: 400; } .gpag h1 { font-size: 30pt; line-height: 1.1; text-align: center; }
 .gpag .gsub { text-align: center; font: italic 14pt/1.3 var(--gf, inherit); font-family: inherit; } .gpag .gcab { padding-bottom: 5mm; } .gpag .gcab::after { content: ''; display: block; height: .8mm; border: solid #2b2925; border-width: .35mm 0 .15mm; margin-top: 2.5mm; }
 .gpag h2 { font-size: calc(var(--gc) * 1.75); line-height: 1.15; padding: 2.5mm 0 1.6mm; } .gpag h2.gesc { font-size: 24pt; text-align: center; padding-bottom: 3mm; } .gpag h3 { font-size: calc(var(--gc) * 1.25); line-height: 1.2; padding: 1.2mm 0 .8mm; }
-.gpag .gnarra, .gpag p.flavor { font-style: italic; } .gpag .gnarra, .gpag p.flavor { border-left: 1.1mm double #6b6458; } .gpag .gnarra { padding-left: 3mm; } .gpag p.flavor { padding-left: 3mm; text-align: left; } .gpag .gnarra p.flavor { border: 0; padding-left: 0; }
+.gpag .gnarra, .gpag p.flavor:where(:not(.card *)) { font-style: italic; } .gpag .gnarra, .gpag p.flavor:where(:not(.card *)) { border-left: 1.1mm double #6b6458; } .gpag .gnarra { padding-left: 3mm; } .gpag p.flavor:where(:not(.card *)) { padding-left: 3mm; text-align: left; } .gpag .gnarra p.flavor { border: 0; padding-left: 0; }
 .gpag .gcaja { border: .35mm solid #6b6458; outline: .15mm solid #6b6458; outline-offset: -1.1mm; background: rgba(255, 255, 255, .28); padding: 2.2mm 4mm 1.6mm; margin: 2mm 0; } .gpag .gcaja h2 { padding-top: 0; }
 .gpag .gaviso { font-family: var(--gt); font-size: calc(var(--gc) * 1.35); line-height: 1.25; text-align: center; border: solid #7a2a1c; border-width: .4mm 0; color: #7a2a1c; padding: 2mm 4mm; margin: 4mm 0; }
 .gpag .gconj { display: flex; flex-wrap: wrap; gap: 1mm 6mm; padding: 0 0 2.5mm; } .gpag .gconj span { display: inline-flex; align-items: center; gap: 1.6mm; font-weight: 600; } .gpag .gconj img { height: 6mm; }
-.gpag .gimg { display: block; margin: 2mm auto; max-width: 100%; object-fit: contain; } .gpag .gnum { position: absolute; left: 0; width: 100%; text-align: center; font-size: 9pt; } .gpag .gvacio { opacity: .45; font-style: italic; }
+.gpag .gimg { display: block; margin: 2mm auto; max-width: 100%; object-fit: contain; } .gpag .gvacio { opacity: .45; font-style: italic; }
 #guiapan .field label { display: block; } #guiapan textarea { width: 100%; }
+/* mapa de lugares en la guía */
+.gmapa { position: absolute; transform-origin: 50% 50%; } .gmapa .mflechas { position: absolute; left: 0; top: 0; overflow: visible; }
+.gmapa .mcard { position: absolute; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px #0003; } .gmapa .mcard .card { transform-origin: 0 0; }
+.gmtit { position: absolute; text-align: center; pointer-events: none; } .gmtit h2 { padding-top: 0; }
+#guia .gmapa { cursor: move; touch-action: none; user-select: none; } #guia .gmapa .mcard { pointer-events: none; }
+#guia .gmapa.on { outline: calc(2px / var(--k)) dashed var(--acento); } .gmasa { display: none; }
+#guia .gmapa.on .gmasa { display: block; position: absolute; width: calc(14px / var(--k)); height: calc(14px / var(--k)); margin: calc(-7px / var(--k)); background: #fff; border: calc(2px / var(--k)) solid var(--acento); border-radius: 50%; box-sizing: border-box; cursor: nwse-resize; }
+.gmasa.nw { left: 0; top: 0; } .gmasa.ne { right: 0; top: 0; } .gmasa.sw { left: 0; bottom: 0; } .gmasa.se { right: 0; bottom: 0; } #guia .gmapa.on .gmasa:is(.ne, .sw) { cursor: nesw-resize; }
+/* hoja cerrada: sin esto Chrome parte el mapa entre páginas y encoge todo el PDF */
+.rpage.gpag { contain: strict; overflow: clip; break-inside: avoid; }
+/* salto de página delante de un título de la guía */
+.gpag :is(h2, h3, .gaviso) { position: relative; }
+.gsalto { position: absolute; right: 1mm; bottom: 1mm; padding: .6mm 2mm; font: 600 9px/1.3 system-ui, sans-serif; color: var(--acento); background: #fff; border: 1px solid var(--acento); border-radius: 4px; cursor: pointer; opacity: 0; }
+.gsalto.on { color: #fff; background: var(--acento); } .gsalto.on, .gsalto:focus-visible, :is(h2, h3, .gaviso):hover > .gsalto { opacity: 1; }
+#guiapan .gsmarca { font-size: 11px; color: var(--acento); white-space: nowrap; }
+/* lugares que salen en el mapa de la guía */
+#guiapan .gmlug { margin: 4px 0; } #guiapan .gmlug .rchk { display: block; }
+/* aspecto de la guía */
+.gpag .gnum { position: absolute; display: flex; align-items: center; justify-content: center; gap: 1.2mm; line-height: 1; }
+.gpag .gnum b { flex: none; width: var(--nd); height: var(--nd); display: flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 600; box-shadow: inset 0 0 0 .3mm #7d7362, inset 0 0 0 .75mm #fff6, inset 0 0 0 .95mm #7d736299; }
+.gpag .gnum i { flex: 1; height: .7mm; border: solid #7d736299; border-width: .15mm 0; }
+.gpag h1, .gpag h2 { color: var(--gct); } .gpag .gcab::after { border-color: var(--gct); }
+.gpag.glin h2:not(.gcaja h2, .gmtit h2)::after { content: ''; display: block; height: .7mm; margin-top: .8mm; border: solid var(--gct); border-width: .3mm 0 .12mm; opacity: .75; }
+.gpag .inl.icol { height: 1.55em; vertical-align: -.02em; margin: -.4em .1em; }
+.gimgcaja { position: absolute; } .gimgcaja .glados, .gimgcaja img { width: 100%; height: 100%; display: block; } #guia .gimgcaja { cursor: move; touch-action: none; user-select: none; }
+.gmarco { position: absolute; pointer-events: none; box-sizing: border-box; } .gmarco.vacia { border: .4mm dashed var(--acento); background: repeating-linear-gradient(45deg, #0001 0 3mm, transparent 3mm 6mm); pointer-events: auto; cursor: move; } .gmarco.vacia.redonda { border-radius: 50%; }
+.gmarco i { display: none; } .gmarco.on { pointer-events: auto; cursor: move; outline: 2px dashed var(--acento); touch-action: none; }
+.gmarco.on i { display: block; position: absolute; width: 13px; height: 13px; margin: -7px; background: #fff; border: 2px solid var(--acento); border-radius: 50%; box-sizing: border-box; }
+.gmarco i[data-asa*=n] { top: 0; } .gmarco i[data-asa*=s] { top: 100%; } .gmarco i:is([data-asa=e], [data-asa=w]) { top: 50%; } .gmarco i[data-asa$=e] { left: 100%; } .gmarco i[data-asa$=w] { left: 0; } .gmarco i:is([data-asa=n], [data-asa=s]) { left: 50%; }
+.gmarco i:is([data-asa=nw], [data-asa=se]) { cursor: nwse-resize; } .gmarco i:is([data-asa=ne], [data-asa=sw]) { cursor: nesw-resize; } .gmarco i:is([data-asa=n], [data-asa=s]) { cursor: ns-resize; } .gmarco i:is([data-asa=e], [data-asa=w]) { cursor: ew-resize; }
+#guiapan .gran { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; } #guiapan .gran label { flex: 0 0 150px; } #guiapan .gran input { flex: 1; min-width: 0; } #guiapan .gran output { width: 42px; text-align: right; }
+.gimgcaja .glados, .gimgcaja img { -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 
 /* ---------- MakeCard: exportar y orientación ---------- */
 .expo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0 14px; }
