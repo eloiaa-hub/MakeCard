@@ -258,10 +258,10 @@ async function accionMaq(a) {
   }
 }
 // Plantilla en un archivo, para compartirla o llevarla a otro ordenador
-function bajarPlantilla(id) {
+async function bajarPlantilla(id) {
   const t = P.tipos[id], pl = { app: 'makecard', formato: 1, id, tipo: t.tipo, oficial: deCasa(id), plantilla: t.props, piezas: {} };
   if (esPropia(id)) { const k = t.tipo; Object.assign(pl, { id: k, plantilla: tipoNode(k).props, otra: tipoNode(otraPl(k)).props }); } // un tipo propio se lleva entero
-  piezasPropiasDe(JSON.stringify([pl.plantilla, pl.otra])).forEach(k => { pl.piezas[k] = { src: ASSETS[k], carpeta: carpetaDe(k) }; });
+  for (const k of piezasPropiasDe(JSON.stringify([pl.plantilla, pl.otra]))) pl.piezas[k] = { src: await datosDe(ASSETS[k]), carpeta: carpetaDe(k) };
   download(new Blob([JSON.stringify(pl)], { type: 'application/json' }), slug(t.props.name) + '.plantilla.json');
 }
 async function cargarPlantilla(txt) {

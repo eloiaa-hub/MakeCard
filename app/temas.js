@@ -61,7 +61,7 @@ function temaTrabaja() {
         const clave = `tema/${k}/${crc32(new TextEncoder().encode(src + JSON.stringify(TEMAS[t]) + TEMA_MOTOR))}`;
         let u = await alm.lee(clave).catch(() => null);
         if (!u) { u = await pintaTema(src, TEMAS[t], temaInfo(nombre).carpeta === 'Marcos'); alm.pon(clave, u).catch(() => {}); }
-        TM.hechas.set(k, u);
+        TM.hechas.set(k, await direccionDe(await (await fetch(u)).blob()));
       } catch (e) { console.warn('tema', nombre, e); TM.hechas.set(k, src); }
       TM.cola.delete(k);
       if (TM.cola.size) status(`Preparando el tema «${TEMAS[t].nombre}»… faltan ${TM.cola.size} piezas`);
