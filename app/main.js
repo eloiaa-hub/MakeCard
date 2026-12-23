@@ -56,12 +56,23 @@ async function subirPiezas(files) {
     m.style.display = 'none'; await loadResources(); refresh(); if (mal) modal('No se han añadido todas', `<p>${esc(mal)}</p>`);
   };
 }
-function renderLibrary(box, forLayout) {
-  const keys = Object.keys(P.library).sort(), fk = Object.keys(ASSETS).sort();
+function listaPiezasHTML(keys, fk, forLayout) {
   const item = (k, src, del) => `<div class="libitem" data-k="${esc(k)}" title="${esc(k)}${forLayout ? ' · clic: añadir como capa' : ''}"><img src="${src}" loading="lazy"/><span>${esc(k)}</span>${del ? `<b data-del="${esc(k)}" title="Quitar">✕</b>` : ''}</div>`;
   const folders = [...new Set(fk.map(carpetaDe))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
-  box.innerHTML = (fk.length ? folders.map(f => { const ks = fk.filter(k => carpetaDe(k) === f); return `<div class="libh">${f ? esc(f) : 'piezas/ (sin carpeta)'} (${ks.length})</div>` + ks.map(k => item(k, ASSETS[k], WEB && ASSET_INFO[k].propia)).join(''); }).join('') : '<div class="hint">No hay piezas.</div>') +
+  return (fk.length ? folders.map(f => { const ks = fk.filter(k => carpetaDe(k) === f); return `<div class="libh">${f ? esc(f) : 'piezas/ (sin carpeta)'} (${ks.length})</div>` + ks.map(k => item(k, ASSETS[k], WEB && ASSET_INFO[k].propia)).join(''); }).join('') : '<div class="hint">No hay piezas.</div>') +
     (keys.length ? `<div class="libh">Subidas a este proyecto (${keys.length})</div>` + keys.map(k => item(k, P.library[k].src, true)).join('') : '');
+}
+// La lista solo se vuelve a hacer si han cambiado las piezas; si no, se pone la que ya estaba
+const LISTA_PIEZAS = {};
+function renderLibrary(box, forLayout) {
+  const keys = Object.keys(P.library).sort(), fk = Object.keys(ASSETS).sort();
+  const clave = JSON.stringify([WEB, fk.map(k => [k, ASSETS[k].length, ASSETS[k].slice(-60)]), keys.map(k => [k, P.library[k].src.length, P.library[k].src.slice(-60)])]);
+  let lista = LISTA_PIEZAS[!!forLayout];
+  if (lista?.clave !== clave) {
+    lista = LISTA_PIEZAS[!!forLayout] = { clave, el: document.createElement('div') }; lista.el.className = 'libgrupo';
+    lista.el.innerHTML = listaPiezasHTML(keys, fk, forLayout);
+  }
+  if (lista.el.parentNode !== box) box.replaceChildren(lista.el);
   box.onclick = e => {
     const del = e.target.dataset.del;
     if (del && ASSETS[del]) { if (confirm(`¿Quitar «${del}» de este navegador? Las plantillas que la usen se quedarán sin ella.`)) pide('api/pieza-borrar?nombre=' + encodeURIComponent(del), { method: 'POST' }).then(loadResources).then(refresh); return; }
@@ -326,24 +337,26 @@ async function loadResources() {
   try { R = await conecta(); SERVER = !!R.ok; } catch (e) { SERVER = false; }
   if (!SERVER) return avisa(`⚠ No se han podido cargar las piezas del programa. Si lo has descargado, ábrelo con <b>Iniciar</b>, no con doble clic en el archivo HTML. <a href="${enPagina('manual.html')}" target="_blank">Manual</a>`);
   if (!R.librerias) avisa('⚠ Faltan librerías de Python: no se pueden leer los TIFF ni exportar en CMYK. Instálalas con <b>Instalar-librerias</b>.');
-  const toURL = async url => { if (url.startsWith('data:')) return { u: url }; const b = await (await pide(url)).blob(); return { b, u: await readURL(b) }; };
+  const toURL = async url => url.startsWith('data:image/svg') ? url : direccionDe(await (await pide(url)).blob());
   await cargarFuentes(R);
   // piezas (vistas previas)
   // si una pieza está repetida (suelta y en una subcarpeta), gana la de la subcarpeta
   const enSub = new Set(R.piezas.filter(p => p.carpeta).map(p => p.nombre));
-  const list = R.piezas.filter(p => p.carpeta || !enSub.has(p.nombre)); let i = 0; ASSETS = {}; ASSET_INFO = {};
+  const list = R.piezas.filter(p => p.carpeta || !enSub.has(p.nombre)); let i = 0; const antes = Object.values(ASSETS); ASSETS = {}; ASSET_INFO = {};
   const work = async () => {
     while (i < list.length) {
       const p = list[i++];
       status(`Cargando piezas… ${i}/${list.length}`);
       try {
-        const { u } = await toURL(p.previa);
+        const u = await toURL(p.previa);
         const im = new Image(); await new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = u; });
         ASSETS[p.nombre] = u; ASSET_INFO[p.nombre] = { w: im.naturalWidth, h: im.naturalHeight, archivo: p.archivo, carpeta: p.carpeta || '', propia: !!p.propia };
       } catch (e) { console.warn('pieza', p, e); }
     }
   };
   await Promise.all([work(), work(), work(), work()]);
+  G.thumbCache.clear(); BD.cache.clear(); INCRUSTADAS.clear();
+  setTimeout(() => antes.forEach(u => URL.revokeObjectURL(u)), 5000); // las anteriores se sueltan cuando ya se ha redibujado
   await tyCargarSimbolos();
   if (!MAQ || !Object.keys(P.tipos || {}).length) await cargarPlantillas(); // MakeCard ya abierto no las relee: podría haber cambios sin guardar
   await document.fonts.ready;
@@ -358,9 +371,9 @@ async function saveProject() {
   refresh(); status(r.ok ? 'Guardado en ' + r.archivo : 'Error al guardar: ' + (r.error || ''));
 }
 // Archivo para llevar a otro ordenador: con las piezas propias que usa dentro
-function bajarProyecto() {
+async function bajarProyecto() {
   const s = JSON.stringify(P), o = JSON.parse(s);
-  piezasPropiasDe(s).forEach(k => { o.library[k] ||= { src: ASSETS[k], w: ASSET_INFO[k].w, h: ASSET_INFO[k].h }; });
+  for (const k of piezasPropiasDe(s)) o.library[k] ||= { src: await datosDe(ASSETS[k]), w: ASSET_INFO[k].w, h: ASSET_INFO[k].h };
   download(new Blob([JSON.stringify(o)], { type: 'application/json' }), (slug(P.nombre) || 'proyecto') + '.makecard.json');
   status('Proyecto descargado');
 }
@@ -407,7 +420,7 @@ function bindMain() {
   $('#btnManual').onclick = () => window.open(enPagina('manual.html'), '_blank');
   $('#btnTipos').onclick = abrirTipografias;
   $('#btnFuentes').onclick = abrirFuentes;
-  $('#btnReload').onclick = async () => { await loadResources(); G.thumbCache.clear(); refresh(); revisarPlantillas(); };
+  $('#btnReload').onclick = async () => { await loadResources(); refresh(); revisarPlantillas(); };
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
   $('#btnPrint').onclick = printAll; $('#btnPack').onclick = () => exportarMenu();
   $('#btnHoja').onclick = openHoja; $('#btnImport').onclick = importMenu; $('#btnRevisar').onclick = () => revisar(); $('#btnResumen').onclick = () => abrirResumen(); bindBuscar();

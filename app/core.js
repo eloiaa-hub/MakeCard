@@ -1,5 +1,7 @@
 // Núcleo: utilidades, texto enriquecido y render de capas.
-// Piezas (ASSETS: nombre -> dataURI) y fuentes (FONT_CSS) se cargan desde las carpetas al arrancar (main.js).
+// Piezas (ASSETS: nombre -> dirección). La dirección es corta (blob:) y la imagen está una sola vez en memoria: con dataURI, cada <img>
+// llevaría dentro la imagen entera y con muchas piezas el programa se queda parado. Los SVG sí van en dataURI: pesan poco y los temas leen su dibujo.
+// Las piezas y las fuentes (FONT_CSS) se cargan desde las carpetas al arrancar (main.js).
 let ASSETS = {}, ASSET_INFO = {}, FONT_CSS = '', CARD_CSS = '', SERVER = false;
 // Un mismo código para los dos programas: «EscCard» (esccard.html) y «MakeCard» (makecard.html)
 const MAQ = document.body?.dataset?.prog === 'makecard';
@@ -207,6 +209,19 @@ function autofit(root) {
   });
 }
 
+const direccionDe = async b => /svg/.test(b.type) ? readURL(b) : URL.createObjectURL(b);
+const datosDe = async u => u.startsWith('blob:') ? readURL(await (await fetch(u)).blob()) : u; // la imagen entera, para lo que sale del programa
+// Un SVG usado como imagen no puede leer direcciones blob: al dibujar una cara, sus piezas se meten dentro.
+const INCRUSTADAS = new Map(); // las últimas usadas, para no releer el mismo marco en cada carta
+async function incrustaPiezas(html) {
+  const re = new RegExp('blob:' + location.origin + '/[0-9a-f-]{36}', 'g'), datos = {};
+  for (const u of new Set(html.match(re))) {
+    datos[u] = INCRUSTADAS.get(u) || await datosDe(u);
+    INCRUSTADAS.delete(u); INCRUSTADAS.set(u, datos[u]);
+  }
+  while (INCRUSTADAS.size > 12) INCRUSTADAS.delete(INCRUSTADAS.keys().next().value);
+  return html.replace(re, u => datos[u]);
+}
 // Dibuja una cara (o una lista de capas) en un canvas. op: { nodos, fondo (color; vacío = transparente), recorte (px que se quitan por lado) }
 async function facePNG(c, f = 0, scale = 1, onlyNodes = null) { const cv = await faceCanvas(c, f, scale, { nodos: onlyNodes }); return new Promise(r => cv.toBlob(r, 'image/png')); }
 async function faceCanvas(c, f = 0, scale = 1, { nodos: onlyNodes = null, fondo = '', recorte = 0 } = {}) {
@@ -221,8 +236,9 @@ async function faceCanvas(c, f = 0, scale = 1, { nodos: onlyNodes = null, fondo 
   autofit(host.firstChild);
   host.querySelectorAll('.node').forEach(e => e.style.pointerEvents = '');
   host.querySelectorAll('[data-over]').forEach(e => delete e.dataset.over);
-  const xhtml = new XMLSerializer().serializeToString(host.firstChild);
+  const serie = new XMLSerializer().serializeToString(host.firstChild);
   host.remove();
+  const xhtml = await incrustaPiezas(serie);
   const W = Math.round(S.w * scale), H = Math.round(S.h * scale);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${S.w}" height="${S.h}" transform="scale(${scale})">` +
     `<div xmlns="http://www.w3.org/1999/xhtml"><style>${fuCss(xhtml)}\n${CARD_CSS}</style>${xhtml}</div></foreignObject></svg>`;
