@@ -75,18 +75,21 @@ const KINDS = {
   lugares: { label: 'Lugares', color: '#2f6e4a', out: 'carta', group: true, tab: 'mapa', hint: 'Todos los Lugares. Se crean, se definen y se conectan en la pestaña «Lugares».' },
   peligros: { label: 'Peligros', color: '#5b3c6e', out: 'carta', group: true, tab: 'peligros', hint: 'Todos los Peligros, de cualquier colección. Se crean y se ven juntos en la pestaña «Peligros».' },
   adversarios: { label: 'Adversarios', color: '#6e3c3c', out: 'carta', group: true, tab: 'adversarios', hint: 'Todos los Adversarios y Adversarios únicos. Se crean y se ven juntos en la pestaña «Adversarios».' },
+  apoyos: { label: 'Apoyos', color: '#2f5a8a', out: 'carta', group: true, tab: 'apoyos', hint: 'Personajes no jugadores y objetos que se encuentran y se usan durante el escenario. Se crean en la pestaña «Apoyos».' },
   defectos: { label: 'Defectos', color: '#4a4a52', out: 'carta', group: true, tab: 'defectos', hint: 'Todos los Defectos: Peligro, Objeto, Acción, Talento y Adversario. Se crean y se ven juntos en la pestaña «Defectos».' },
   personajes: { label: 'Personajes', color: '#7a2f4a', out: 'carta', group: true, tab: 'personajes', hint: 'Cartas de jugador: Personaje, Objeto, Acción y Talento (los defectos van en la pestaña «Defectos»). Se crean en la pestaña «Personajes».' },
   especiales: { label: 'Historia y otras', color: '#2f6a6e', out: 'carta', group: true, tab: 'otras', hint: 'Cartas de Historia y cartas especiales con cualquier combinación de anverso y reverso. Se crean en la pestaña «Historia y otras».' },
 };
-const TAB_LBL = { nodos: 'Nodos', avance: 'Amenaza y Objetivo', mapa: 'Lugares', peligros: 'Peligros', adversarios: 'Adversarios', defectos: 'Defectos', personajes: 'Personajes', otras: 'Historia y otras' };
+const TAB_LBL = { nodos: 'Nodos', avance: 'Amenaza y Objetivo', mapa: 'Lugares', peligros: 'Peligros', adversarios: 'Adversarios', apoyos: 'Apoyos', defectos: 'Defectos', personajes: 'Personajes', otras: 'Historia y otras' };
 // Grupos básicos (a la derecha de la Ficha de escenario) y qué cartas acepta cada grupo de enganche
-const GROUP_KINDS = ['avance', 'lugares', 'peligros', 'adversarios', 'defectos', 'personajes', 'especiales'];
+const GROUP_KINDS = ['avance', 'lugares', 'peligros', 'adversarios', 'apoyos', 'defectos', 'personajes', 'especiales'];
 const GROUP_ACCEPTS = {};
 const GROUP_FOR = {};
 const isLinkGroup = n => false;
 // Cartas que viven en una pestaña (no salen en el grafo general; las representa su nodo de grupo)
 const GROUP_OF = { amenaza: 'avance', objetivo: 'avance', lugar: 'lugares', peligro: 'peligros', adversario: 'adversarios', adversario_unico: 'adversarios', defecto: 'defectos', objeto: 'personajes', accion: 'personajes', talento: 'personajes', personaje: 'personajes', defecto_objeto: 'defectos', defecto_accion: 'defectos', defecto_talento: 'defectos', defecto_adversario: 'defectos', relato: 'especiales', especial: 'especiales' };
+// Un Objeto es de jugador (pestaña «Personajes») o del escenario (props.deEscenario, pestaña «Apoyos»). Grupo de una carta concreta:
+const grupoKind = c => c.kind === 'objeto' && c.props?.deEscenario ? 'apoyos' : GROUP_OF[c.kind];
 const isGroup = n => !!(n && KINDS[n.kind]?.group);
 const PORT_LBL = { coleccion: 'Colección', cartas: 'Cartas', colecciones: 'Colecciones' };
 // Símbolos de lugar (piezas de la carpeta piezas/)
@@ -220,7 +223,7 @@ const parentOf = g => { const l = g && linksFrom(g.id).find(l => l.port === 'car
 const groupNode = kind => { const gs = groupsOf(kind); return gs.find(g => parentOf(g)?.kind === 'referencia') || gs.find(g => !parentOf(g)) || gs[0]; };
 // Grupo al que pertenece una carta de pestaña (props.grupo; si no, el principal de su tipo)
 function grupoDe(card) {
-  const k = GROUP_OF[card.kind]; if (!k) return null;
+  const k = grupoKind(card); if (!k) return null;
   const g = card.props.grupo && gnode(card.props.grupo);
   return g && g.kind === k ? g : groupNode(k);
 }
@@ -238,7 +241,7 @@ function refOfCol(col) {
 }
 // Mete la carta en la colección: en su nodo de grupo de ese tipo (se crea si no existe); sin colección = grupo principal
 function setCardColeccion(card, colId) {
-  const k = GROUP_OF[card.kind]; if (!k) { P.links = P.links.filter(l => !(l.to === card.id && l.port === 'coleccion')); if (colId) addLink(colId, card.id, 'coleccion'); return; }
+  const k = grupoKind(card); if (!k) { P.links = P.links.filter(l => !(l.to === card.id && l.port === 'coleccion')); if (colId) addLink(colId, card.id, 'coleccion'); return; }
   if (!colId) { delete card.props.grupo; return; }
   const col = gnode(colId); if (!col) return;
   let g = groupsOf(k).find(x => parentOf(x) === col);
@@ -249,6 +252,25 @@ function setCardColeccion(card, colId) {
   card.props.grupo = g.id;
 }
 const referencias = () => P.nodes.filter(n => n.kind === 'referencia');
+// Pone el grupo nuevo «g» justo antes de «v» en la numeración, para que ningún número cambie al pasar cartas de uno a otro,
+// y su nodo debajo de los demás grupos
+function junto(g, v) {
+  const lg = linksFrom(g.id).find(l => l.port === 'cartas'), lv = linksFrom(v.id).find(l => l.port === 'cartas' && l.to === lg?.to);
+  if (lv) {
+    const o = lv.order ?? 0; linksTo(lg.to, 'cartas').forEach(l => { if (l !== lg && (l.order ?? 0) >= o) l.order = (l.order ?? 0) + 1; }); lg.order = o;
+    const bl = gnode(lg.to).props.bloques, i = bl ? bl.indexOf(v.id) : -1; if (i >= 0) bl.splice(i, 0, g.id);
+  }
+  const gs = P.nodes.filter(n => isGroup(n) && n !== g && parentOf(n)?.kind !== 'coleccion');
+  g.x = v.x; g.y = Math.max(...gs.map(n => n.y + 110 + 20 * Math.min(9, membersOf(n).length)));
+}
+// Pasa una carta de Objeto a la pestaña «Apoyos» (si) o a «Personajes», sin sacarla de su colección
+function ponApoyo(card, si) {
+  if (card.kind !== 'objeto' || !!card.props.deEscenario === si) return false;
+  const col = colOf(card), tab = KINDS[grupoKind(card)].tab;
+  if (si) card.props.deEscenario = true; else delete card.props.deEscenario;
+  delete card.props.grupo; ensureGroups(); if (col) setCardColeccion(card, col.id);
+  delete board(tab).pos[card.id]; delete board(tab).fija?.[card.id]; return true;
+}
 // Crea los nodos de grupo que falten, a la derecha de la Ficha de escenario, y los enlaza a ella si solo hay una.
 // todos = también Peligros, Adversarios y Otros (proyecto nuevo); si no, solo Amenaza y Objetivo y Lugares.
 function ensureGroups(todos) {
@@ -256,8 +278,10 @@ function ensureGroups(todos) {
   GROUP_KINDS.forEach(k => {
     let g = groupNode(k);
     if (g && parentOf(g)?.kind === 'coleccion') g = null; // el principal no puede ser el de una colección
-    if (!g) { const i = GROUP_KINDS.indexOf(k); g = newGNode(k, r ? r.x + 340 : 400, (r ? r.y - 120 : 0) + [0, 170, 340, 560, 780, 1000, 1220][i]); P.nodes.push(g); }
+    const vecino = !g && k === 'apoyos' && groupNode('personajes'); // proyecto anterior a la pestaña «Apoyos»
+    if (!g) { const i = GROUP_KINDS.indexOf(k); g = newGNode(k, r ? r.x + 340 : 400, (r ? r.y - 120 : 0) + [0, 170, 340, 560, 780, 1000, 1220, 1440][i]); P.nodes.push(g); }
     if (refs.length === 1 && !linksFrom(g.id).some(l => l.port === 'cartas')) addLink(g.id, refs[0].id, 'cartas');
+    if (vecino) junto(g, vecino);
   });
 }
 // Cartas de un grupo, en orden: amenazas y objetivos siguiendo las flechas; lugares en el orden de su lista
@@ -268,7 +292,7 @@ function membersOf(g) {
     return [...by('amenaza'), ...by('objetivo')];
   }
   if (g.kind !== 'avance') { // lugares, peligros, adversarios, defectos: en el orden de su lista
-    const ls = P.nodes.filter(n => GROUP_OF[n.kind] === g.kind && grupoDe(n) === g), ord = g.props.orden || [];
+    const ls = P.nodes.filter(n => grupoKind(n) === g.kind && grupoDe(n) === g), ord = g.props.orden || [];
     return [...ord.map(id => ls.find(l => l.id === id)).filter(Boolean), ...ls.filter(l => !ord.includes(l.id))];
   }
   if (isLinkGroup(g)) return linksTo(g.id, 'cartas').map(l => gnode(l.from)).filter(isCard);

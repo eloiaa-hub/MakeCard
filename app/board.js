@@ -4,9 +4,11 @@ let TAB = 'nodos';
 const BD = { sel: null, multi: new Set(), selEdge: null, face: { mapa: 1, avance: 0 }, cache: new Map(), drag: null, space: false };
 const INV_KINDS = ['personaje', 'objeto', 'accion', 'talento'];
 const DEB_KINDS = ['defecto', 'defecto_objeto', 'defecto_accion', 'defecto_talento', 'defecto_adversario'];
-const BOARD_KINDS = { mapa: ['lugar'], avance: ['amenaza', 'objetivo'], peligros: ['peligro'], adversarios: ['adversario', 'adversario_unico'], defectos: DEB_KINDS, personajes: INV_KINDS, otras: ['relato', 'especial'], col: ['amenaza', 'objetivo', 'lugar', 'peligro', 'adversario', 'adversario_unico', 'defecto', 'personaje', 'objeto', 'accion', 'talento', 'defecto_objeto', 'defecto_accion', 'defecto_talento', 'defecto_adversario', 'relato', 'especial'] };
+const BOARD_KINDS = { mapa: ['lugar'], avance: ['amenaza', 'objetivo'], peligros: ['peligro'], adversarios: ['adversario', 'adversario_unico'], apoyos: ['objeto'], defectos: DEB_KINDS, personajes: INV_KINDS, otras: ['relato', 'especial'], col: ['amenaza', 'objetivo', 'lugar', 'peligro', 'adversario', 'adversario_unico', 'defecto', 'personaje', 'objeto', 'accion', 'talento', 'defecto_objeto', 'defecto_accion', 'defecto_talento', 'defecto_adversario', 'relato', 'especial'] };
 // Pestañas de solo reunir cartas (sin flechas): se ordenan solas, en filas por colección
-const GALERIA = { peligros: 'peligros', adversarios: 'adversarios', defectos: 'defectos', personajes: 'personajes', otras: 'especiales', col: 'col' };
+const GALERIA = { peligros: 'peligros', adversarios: 'adversarios', apoyos: 'apoyos', defectos: 'defectos', personajes: 'personajes', otras: 'especiales', col: 'col' };
+// ¿Esta carta sale en esta pestaña?
+const enPestana = (n, t) => !!(n && BOARD_KINDS[t]?.includes(n.kind) && (t === 'col' || KINDS[grupoKind(n)].tab === t));
 // Pestaña de una Colección: todas sus cartas, de cualquier tipo (una fila por tipo)
 function openColTab(id) { BD.col = id; BD.grupo = null; setTab('col'); }
 // Doble clic en un nodo de grupo: su pestaña, solo con las cartas de ese nodo
@@ -15,7 +17,7 @@ const grupoFiltro = () => { const g = BD.grupo && gnode(BD.grupo); return g && K
 // Nombre del bloque de una carta: «Escenario» o el de su colección
 const bloqueDe = c => { const col = colOf(c); return col ? col.props.nombre || 'Colección' : 'Escenario'; };
 // Marco al que pertenece una carta en el tablero: su bloque o, en la pestaña de una colección, su tipo
-const zonaDe = c => TAB === 'col' ? KINDS[GROUP_OF[c.kind]].label : bloqueDe(c);
+const zonaDe = c => TAB === 'col' ? KINDS[grupoKind(c)].label : bloqueDe(c);
 const galeriaGrupo = () => TAB === 'col' ? null : groupNode(GALERIA[TAB]);
 const BW = { portrait: 230, landscape: 320 }; // ancho de las cartas en el tablero
 
@@ -32,14 +34,14 @@ function markTabs() {
 function setTab(t) {
   if (t === 'carta') return L.lastCard && openCardEditor(L.lastCard);
   leaveCardEdit();
-  if (TAB !== t) BD.multi = new Set(BD.sel && BOARD_KINDS[t]?.includes(gnode(BD.sel)?.kind) ? [BD.sel] : []);
+  if (TAB !== t) BD.multi = new Set(BD.sel && enPestana(gnode(BD.sel), t) ? [BD.sel] : []);
   TAB = t; BD.selEdge = null;
   if (MODE !== 'graph') { MODE = 'graph'; $('#vgraph').style.display = ''; $('#vlayout').style.display = 'none'; }
   markTabs();
   $('#graph').style.display = t === 'nodos' ? '' : 'none';
   $('#board').style.display = t === 'nodos' || t === 'registro' || t === 'guia' ? 'none' : '';
   $('#registro').style.display = t === 'registro' ? '' : 'none'; $('#guia').style.display = t === 'guia' ? '' : 'none';
-  if (G.sel && t !== 'nodos' && !BOARD_KINDS[t]?.includes(gnode(G.sel)?.kind)) G.sel = null;
+  if (G.sel && t !== 'nodos' && !enPestana(gnode(G.sel), t)) G.sel = null;
   renderMain(); renderInspector();
 }
 function bindTabs() {
@@ -49,11 +51,11 @@ function bindTabs() {
 
 // ---------- tablero ----------
 const bview = () => { const b = board(TAB); b.view = b.view || { x: 30, y: 30, z: 0.75 }; return b.view; };
-function cardsOfBoard() { const gf = grupoFiltro(); return P.nodes.filter(n => BOARD_KINDS[TAB]?.includes(n.kind) && (TAB !== 'col' || colOf(n)?.id === BD.col) && (!gf || grupoDe(n) === gf)); }
+function cardsOfBoard() { const gf = grupoFiltro(); return P.nodes.filter(n => enPestana(n, TAB) && (TAB !== 'col' || colOf(n)?.id === BD.col) && (!gf || grupoDe(n) === gf)); }
 function cardBoxSize(n) { const S = sizeOf(tipoDe(n).props); const w = S.w > S.h ? BW.landscape : BW.portrait; return { w, h: Math.round(w * S.h / S.w), k: w / S.w }; }
 // Colocación a mano en las galerías. b.fija[id] = la carta se queda donde está. Al arrastrar la primera carta
 // se fijan todas las de la pestaña; mover cartas no cambia su número (el orden de numeración es props.orden) salvo que se pulse «№ Numerar así» (numeracion.js).
-const cardsOfTab = () => P.nodes.filter(n => BOARD_KINDS[TAB]?.includes(n.kind) && (TAB !== 'col' || colOf(n)?.id === BD.col)); // sin el filtro de grupo
+const cardsOfTab = () => P.nodes.filter(n => enPestana(n, TAB) && (TAB !== 'col' || colOf(n)?.id === BD.col)); // sin el filtro de grupo
 const esLibre = () => { const f = board(TAB).fija; return !!(GALERIA[TAB] && f && cardsOfTab().some(c => f[c.id])); };
 function fijarGaleria() { const b = board(TAB); b.fija = b.fija || {}; cardsOfBoard().forEach(c => { if (b.pos[c.id]) b.fija[c.id] = 1; }); }
 function recolocarGaleria() {
@@ -85,9 +87,9 @@ function colocarNuevas() {
 function galeriaPlace() {
   if (esLibre()) { colocarNuevas(); return []; }
   const b = board(TAB), g = galeriaGrupo(), rows = new Map();
-  const ms = TAB === 'col' ? cardsOfBloque(gnode(BD.col)).sort((a, b) => GROUP_KINDS.indexOf(GROUP_OF[a.kind]) - GROUP_KINDS.indexOf(GROUP_OF[b.kind])) : cardsOfBoard().sort((a, b) => P.nodes.indexOf(a) - P.nodes.indexOf(b));
+  const ms = TAB === 'col' ? cardsOfBloque(gnode(BD.col)).sort((a, b) => GROUP_KINDS.indexOf(grupoKind(a)) - GROUP_KINDS.indexOf(grupoKind(b))) : cardsOfBoard().sort((a, b) => P.nodes.indexOf(a) - P.nodes.indexOf(b));
   if (TAB !== 'col') { const ord = groupsOf(GALERIA[TAB]).flatMap(membersOf); ms.sort((a, b) => ord.indexOf(a) - ord.indexOf(b)); }
-  ms.forEach(c => { const col = TAB === 'col' ? null : colOf(c); const k = TAB === 'col' ? GROUP_OF[c.kind] : col ? col.id : ''; if (!rows.has(k)) rows.set(k, { col, kind: TAB === 'col' ? k : null, cards: [] }); rows.get(k).cards.push(c); });
+  ms.forEach(c => { const col = TAB === 'col' ? null : colOf(c); const k = TAB === 'col' ? grupoKind(c) : col ? col.id : ''; if (!rows.has(k)) rows.set(k, { col, kind: TAB === 'col' ? k : null, cards: [] }); rows.get(k).cards.push(c); });
   const keys = [...rows.keys()].sort((a, b) => (a === '') - (b === '')); let y = 130; const labels = [];
   keys.forEach(k => {
     const r = rows.get(k), n = r.cards.reduce((s, c) => s + copiasDe(c), 0); labels.push({ y: y - 44, txt: r.kind ? `${KINDS[r.kind].label} (${n})` : r.col ? `${r.col.props.nombre} (${n})` : `Escenario (${n})`, icon: r.col && assetByName(r.col.props.icono) });
@@ -136,7 +138,7 @@ function renderBoard() {
         <div class="bthumb"></div><div class="bname">${sim ? `<img src="${sim}"/>` : ''}${label(n)}${esc(cardTitle(n))}</div>${gal ? '' : '<b class="bplus" title="Arrastra hasta otra carta para conectar">+</b>'}</div>`; }).join('') +
     glabels.map(l => `<div class="bfila" style="top:${l.y}px">${l.icon ? `<img src="${l.icon}"/>` : ''}${esc(l.txt)}</div>`).join('') +
     `<div id="bzonas">${gal && !esLibre() ? '' : zonasHTML(cards)}</div>` +
-    (cards.length ? '' : `<div class="bempty">${TAB === 'mapa' ? 'Aún no hay cartas de Lugar. Pulsa «+ Lugar».' : gal ? (TAB === 'personajes' ? 'Aún no hay cartas de personaje. Pulsa el botón de una clase (Guerrero, Erudito…) y elige el tipo de carta.' : TAB === 'otras' ? 'Aún no hay cartas especiales. Pulsa arriba «Carta de Escenario» o «Elegir anverso y reverso…».' : TAB === 'defectos' ? 'Aún no hay defectos. Pulsa arriba el tipo: Peligro, Objeto, Objeto único, Acción, Talento o Adversario.' : `Aún no hay cartas. Pulsa ${BOARD_KINDS[TAB].map(k => '«+ ' + KINDS[k].label + '»').join(' o ')}.`) : 'Aún no hay Amenazas ni Objetivos. Pulsa «+ Amenaza» o «+ Objetivo».'}</div>`);
+    (cards.length ? '' : `<div class="bempty">${TAB === 'mapa' ? 'Aún no hay cartas de Lugar. Pulsa «+ Lugar».' : gal ? (TAB === 'personajes' ? 'Aún no hay cartas de personaje. Pulsa el botón de una clase (Guerrero, Erudito…) y elige el tipo de carta.' : TAB === 'apoyos' ? 'Aún no hay apoyos. Pulsa arriba «Personaje no jugador» u «Objeto del escenario».' : TAB === 'otras' ? 'Aún no hay cartas especiales. Pulsa arriba «Carta de Escenario» o «Elegir anverso y reverso…».' : TAB === 'defectos' ? 'Aún no hay defectos. Pulsa arriba el tipo: Peligro, Objeto, Objeto único, Acción, Talento o Adversario.' : `Aún no hay cartas. Pulsa ${BOARD_KINDS[TAB].map(k => '«+ ' + KINDS[k].label + '»').join(' o ')}.`) : 'Aún no hay Amenazas ni Objetivos. Pulsa «+ Amenaza» o «+ Objetivo».'}</div>`);
   host.querySelectorAll('.bcard').forEach(d => { const el = boardThumb(gnode(d.dataset.id)); d.querySelector('.bthumb').appendChild(el); if (el._fresh) { autofit(el); el._fresh = false; } });
   applyBView(); drawEdges(); markSelB();
   $('#btools .bface').innerHTML = TAB === 'mapa' ? `<button data-face="0" class="${BD.face.mapa === 0 ? 'on' : ''}">Sin revelar</button><button data-face="1" class="${BD.face.mapa === 1 ? 'on' : ''}">Revelado</button><button data-mapapdf title="PDF de ayuda para colocar los lugares al jugar: página 1 con las cartas y las flechas, página 2 del tamaño de una carta con los símbolos y las flechas">🗺 PDF del mapa</button>`
@@ -206,9 +208,10 @@ function boardMultiPanel(p) {
     <div class="hint">Mayús + clic: añadir o quitar una carta · Mayús + arrastrar en el fondo: seleccionar un área · Arrastra una de ellas para mover todas.</div>
     <ul class="multilist">${ids.map(id => `<li>${esc(cardTitle(gnode(id)))}</li>`).join('')}</ul>
     <label>Mover a la colección<select data-mcol><option value="" disabled ${cs.size > 1 ? 'selected' : ''}>— varias —</option><option value="-" ${cs.size === 1 && cs.has('') ? 'selected' : ''}>(ninguna · Escenario)</option>${cols.map(c => `<option value="${c.id}" ${cs.size === 1 && cs.has(c.id) ? 'selected' : ''}>${esc(c.props.nombre)}</option>`).join('')}</select></label>
+    ${ids.every(id => gnode(id).kind === 'objeto') ? `<div class="row">${[true, false].filter(si => ids.some(id => !!gnode(id).props.deEscenario !== si)).map(pasarBtn).join('')}</div>` : ''}
     <div class="row" style="margin-top:14px"><button data-mx="none">Quitar selección</button><button data-mx="del" class="danger">🗑 Borrar ${ids.length} cartas (Supr)</button></div>`;
   p.querySelector('[data-mcol]').onchange = e => { const v = e.target.value; ids.forEach(id => setCardColeccion(gnode(id), v === '-' ? null : v)); invalidate(); commit(); renderBoard(); renderInspector(); };
-  p.onclick = e => { const x = e.target.closest('[data-mx]')?.dataset.mx; if (x === 'del') deleteSelB(); if (x === 'none') clearSelB(); };
+  p.onclick = e => { const ap = e.target.closest('[data-apoyos]'); if (ap) return pasarApoyos(ids, ap.dataset.apoyos === '1'); const x = e.target.closest('[data-mx]')?.dataset.mx; if (x === 'del') deleteSelB(); if (x === 'none') clearSelB(); };
 }
 
 function addBoardEdge(from, to) {
@@ -299,9 +302,9 @@ function bindBoard() {
 }
 // Añade una carta en el centro del tablero
 function boardAdd(kind) {
-  const n = addCardNode(kind, 0, 0);
+  const n = addCardNode(kind, 0, 0); if (TAB === 'apoyos') n.props.deEscenario = true;
   if (TAB === 'col' && BD.col) setCardColeccion(n, BD.col);
-  const gf = grupoFiltro(); if (gf && GROUP_OF[n.kind] === gf.kind) n.props.grupo = gf.id;
+  const gf = grupoFiltro(); if (gf && grupoKind(n) === gf.kind) n.props.grupo = gf.id;
   const [wx, wy] = (() => { const r = $('#board').getBoundingClientRect(), v = bview(); return [(r.width / 2 - v.x) / v.z - 100, (r.height / 2 - v.y) / v.z - 140]; })();
   const libre = esLibre();
   board(TAB).pos[n.id] = libre ? huecoLibre(cardBoxSize(n), Math.round(wx), Math.round(wy)) : { x: Math.round(wx), y: Math.round(wy) };
@@ -309,7 +312,7 @@ function boardAdd(kind) {
   invalidate(); commit(); renderBoard(); selectB(n.id);
 }
 // Cinta de componentes (debajo de las pestañas): lo que se puede añadir en la pestaña actual
-const COMP_ICO = { referencia: '☰', amenaza: '⧗', objetivo: '➤', lugar: '⌂', peligro: '✠', adversario: '⚔', adversario_unico: '★', defecto: '✖', personaje: '☺', objeto: '⚒', accion: '✦', talento: '◆', defecto_objeto: '✖', defecto_accion: '✖', defecto_talento: '✖', defecto_adversario: '✖', relato: '✎', especial: '❖', especiales: '❖', personajes: '☺', coleccion: '◈', avance: '⇶', lugares: '⌘', peligros: '✠', adversarios: '⚔', defectos: '✖' };
+const COMP_ICO = { referencia: '☰', amenaza: '⧗', objetivo: '➤', lugar: '⌂', peligro: '✠', adversario: '⚔', adversario_unico: '★', defecto: '✖', personaje: '☺', objeto: '⚒', accion: '✦', talento: '◆', defecto_objeto: '✖', defecto_accion: '✖', defecto_talento: '✖', defecto_adversario: '✖', relato: '✎', especial: '❖', especiales: '❖', apoyos: '⚒', personajes: '☺', coleccion: '◈', avance: '⇶', lugares: '⌘', peligros: '✠', adversarios: '⚔', defectos: '✖' };
 function renderCinta() {
   const box = $('#comps'); if (!box) return;
   const comp = (k, extra = '') => `<button class="comp" data-comp="${k}" style="--c:${KINDS[k].color}" title="${esc(KINDS[k].hint)}"><span class="ico">${COMP_ICO[k] || '●'}</span>${KINDS[k].label}${extra}</button>`;
@@ -329,8 +332,8 @@ function renderCinta() {
     html = referencias().length ? '' : comp('referencia');
     pista = '+ Añadir: nodos · doble clic: abrir su pestaña · ▶: ver cartas';
   } else {
-    html = TAB === 'personajes' ? invClaseBtns('comp') : TAB === 'defectos' ? DEB_OPC.map(([k, lbl, txt], i) => `<button class="comp" data-debi="${i}" style="--c:${KINDS.defectos.color}" title="${esc(txt)}"><span class="ico">${i === 2 ? '★' : '✖'}</span>${esc(lbl)}</button>`).join('') : TAB === 'otras' ? otrasBtns() : BOARD_KINDS[TAB].map(k => k === 'especial' || propioDe(k) ? '' : k === 'relato' ? otrasBtns() : comp(k)).join('');
-    pista = TAB === 'otras' ? 'Cartas especiales: el anverso y el reverso se eligen en cada carta' : TAB === 'col' ? 'Cartas de la colección, de cualquier tipo' : TAB === 'mapa' ? 'Añade lugares, defínelos a la derecha y conéctalos con el «+»' : GALERIA[TAB] ? 'Todas las cartas de este grupo, de cualquier colección' : 'Añade Amenazas y Objetivos y encadénalos con el «+»';
+    html = TAB === 'personajes' ? invClaseBtns('comp') : TAB === 'apoyos' ? apoyosBtns() : TAB === 'defectos' ? DEB_OPC.map(([k, lbl, txt], i) => `<button class="comp" data-debi="${i}" style="--c:${KINDS.defectos.color}" title="${esc(txt)}"><span class="ico">${i === 2 ? '★' : '✖'}</span>${esc(lbl)}</button>`).join('') : TAB === 'otras' ? otrasBtns() : BOARD_KINDS[TAB].map(k => k === 'objeto' ? comp(k) + apoyosBtns() : k === 'especial' || propioDe(k) ? '' : k === 'relato' ? otrasBtns() : comp(k)).join('');
+    pista = TAB === 'apoyos' ? 'Personajes no jugadores y objetos que se encuentran en el escenario' : TAB === 'otras' ? 'Cartas especiales: el anverso y el reverso se eligen en cada carta' : TAB === 'col' ? 'Cartas de la colección, de cualquier tipo' : TAB === 'mapa' ? 'Añade lugares, defínelos a la derecha y conéctalos con el «+»' : GALERIA[TAB] ? 'Todas las cartas de este grupo, de cualquier colección' : 'Añade Amenazas y Objetivos y encadénalos con el «+»';
   }
   box.innerHTML = html + `<span class="pistaCinta">${pista}</span>`; box.classList.toggle('solo', !html);
 }
@@ -343,6 +346,7 @@ function bindCinta() {
     { const bc = e.target.closest('[data-invcl]'); if (bc) { INV_CLASE = bc.dataset.invcl; invMenu(false, INV_CLASE); return; } }
     if (e.target.closest('[data-debmenu]')) { invMenu(true); return; }
     { const di = e.target.closest('[data-debi]'); if (di) { debAdd(+di.dataset.debi); return; } }
+    { const ap = e.target.closest('[data-apoyo]'); if (ap) { apoyoAdd(+ap.dataset.apoyo); return; } }
     { const ot = e.target.closest('[data-otra]'); if (ot) { if (ot.dataset.otra === 'elegir') otrasMenu(); else if (ot.dataset.otra === 'relato') boardAdd('relato'); else otraAdd('Texto libre', 'Texto libre'); return; } }
     const c = e.target.closest('[data-comp]'); if (!c) return;
     const k = c.dataset.comp;
@@ -460,6 +464,28 @@ function invMenu(deb, clase) {
     invalidate(); commit(); renderBoard(); renderInspector();
   });
 }
+
+// ---------- pestaña «Apoyos»: cartas de Objeto del escenario (personajes no jugadores y objetos) ----------
+const APOYO_OPC = [
+  ['Personaje no jugador', 'Aliado o personaje del escenario: con ★, subtítulo, salud y ánimo', '☺', { unico: 'unico', subtitulo: 'Subtítulo', rasgos: 'Aliado.', salud: '2', animo: '2' }],
+  ['Objeto del escenario', 'Objeto que se encuentra y se usa durante el escenario', '⚒', { unico: '', subtitulo: '', rasgos: 'Objeto.', salud: '', animo: '' }],
+];
+const APOYO_BASE = { clase: 'Neutral', nivel: '', coste: '–', iconos: '', ranura: '', ranura2: '', trasera: 'trasera_escenario_v', texto: 'Escribe aquí lo que hace.', ambientacion: ' ' }; // no se compran ni van en un mazo: sin coste, nivel ni iconos
+const apoyosBtns = () => APOYO_OPC.map(([lbl, txt, ico], i) => `<button class="comp" data-apoyo="${i}" style="--c:${KINDS.apoyos.color}" title="${esc(txt)}"><span class="ico">${ico}</span>${esc(lbl)}</button>`).join('');
+function apoyoAdd(i) {
+  const [lbl, , , pre] = APOYO_OPC[i]; if (TAB !== 'apoyos' && TAB !== 'col') setTab('apoyos');
+  boardAdd('objeto'); const n = gnode(BD.sel); if (!n) return;
+  ponApoyo(n, true); const num = P.nodes.filter(m => grupoKind(m) === 'apoyos').length;
+  Object.assign(n.props.data, APOYO_BASE, pre, { titulo: `${lbl} ${num}` }); invalidate(); commit(); renderBoard(); renderInspector();
+}
+// Pasa cartas a la pestaña «Apoyos» o las devuelve a «Personajes» (panel de la carta y de varias cartas)
+function pasarApoyos(ids, si) {
+  const n = ids.filter(id => ponApoyo(gnode(id), si)).length; if (!n) return;
+  invalidate(); G.thumbCache.clear(); if (TAB !== 'col') { BD.sel = null; BD.multi = new Set(); G.sel = null; }
+  commit(); renderMain(); renderInspector();
+  const cual = si ? 'Apoyos' : 'Personajes'; status(n === 1 ? `Carta pasada a la pestaña «${cual}» (Ctrl+Z para deshacer)` : `${n} cartas pasadas a la pestaña «${cual}» (Ctrl+Z para deshacer)`);
+}
+const pasarBtn = si => `<button data-apoyos="${si ? 1 : 0}">${si ? '⚒ Pasar a «Apoyos»' : '☺ Pasar a «Personajes»'}</button>`;
 
 // ---------- pestaña «Otras» (cartas especiales con anverso y reverso a elegir) ----------
 function otrasBtns() {
