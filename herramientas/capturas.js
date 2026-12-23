@@ -34,6 +34,11 @@ const base = process.argv[2] || 'http://localhost:8123', en = process.argv[3] ==
     const E = { objeto: ['Linterna de aceite', 'Objeto linterna IA'], accion: ['Junto al fuego', 'Accion hoguera IA'], talento: ['Peón contra rey', 'Talento ajedrez IA'], adversario: ['Gaviota furiosa', 'Adversario gaviota IA'], adversario_unico: ['Reina del hielo', 'Unico reina IA'], defecto: ['Miedo a las alturas', 'Defecto altura IA'], peligro: ['Desde el fondo', 'Peligro tentaculos IA'], lugar: ['Isla del faro', 'Lugar faro IA'] }, l = [];
     for (const [k, [titulo, ilustracion]] of Object.entries(E)) { const c = newGNode(k, 0, 0, { data: { titulo, ilustracion } }); cardHTML(resolveCard(c)); await temaListo(); const f = await faceCanvas(resolveCard(c), k === 'lugar' ? 1 : 0, 1, { recorte: 36 }), m = document.createElement('canvas'); m.width = 600; m.height = 840; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 600, 840); l.push([k, m.toDataURL('image/jpeg', .84)]); } return l;
   })) require('fs').writeFileSync(`img/ejemplo-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+  // el Apoyo Historia del ejemplo: anverso, su reverso y la trasera de escenario
+  for (const [i, u] of (await t.evaluate(async () => {
+    const c = P.nodes.find(n => n.kind === 'apoyo_historia'), l = [];
+    for (const [reverso, cara] of [['Historia', 0], ['Historia', 1], ['Trasera de escenario', 1]]) { const r = resolveCard({ ...c, props: { ...c.props, data: { ...c.props.data, reverso } } }); cardHTML(r); await temaListo(); const f = await faceCanvas(r, cara, 1, { recorte: 36 }), m = document.createElement('canvas'); m.width = 600; m.height = 840; const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, 600, 840); l.push(m.toDataURL('image/jpeg', .84)); } return l;
+  })).entries()) require('fs').writeFileSync(`img/apoyo-${i + 1}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
   // muestras de tipos propios
   await t.evaluate(() => ponTema('madera'));
   const tipos = {
