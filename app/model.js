@@ -12,6 +12,8 @@ const CARD_TYPES = {
   peligro: { label: 'Peligro', color: '#5b3c6e', hint: 'Carta del mazo de escenario: algo malo que les pasa a los jugadores.' },
   adversario: { label: 'Adversario', color: '#6e3c3c', hint: 'Combate, vida y evitar; hasta 3 iconos de daño y 3 de miedo.' },
   adversario_unico: { label: 'Adversario único', color: '#8a4a22', hint: 'Como Adversario, con nombre propio (estrella) y subtítulo.' },
+  // personaje u objeto que se encuentra durante el escenario. reversos = el «Tipo de reverso» se elige entre REVERSOS
+  apoyo_historia: { label: 'Apoyo Historia', color: '#2f5a8a', inv: true, reversos: true, marco: d => 'apoyo_historia_' + d._cl, hint: 'Personaje u objeto que se encuentra durante la historia y ayuda a los jugadores. Reverso: trasera de escenario o de jugador, Adversario único, Peligro o Historia.' },
   defecto: { label: 'Defecto', color: '#4a4a52', inv: true, hint: 'Defecto con forma de Peligro. Va en el mazo de un jugador.' },
   objeto: { label: 'Objeto', color: '#2f5a8a', inv: true, marco: d => 'objeto_' + d._cl, hint: 'Carta de jugador que se queda en la mesa: coste, iconos, ranuras y, si quieres, salud y ánimo (aliados).' },
   accion: { label: 'Acción', color: '#8a6a2f', inv: true, marco: d => 'accion_' + d._cl, hint: 'Carta de jugador que se usa y se descarta: coste e iconos.' },
@@ -46,7 +48,8 @@ const HAB_COLOR = { mente: '#235a8c', saber: '#6a3d86', fuerza: '#9b2a26', destr
 const FIELD_OPTS = { reverso: ['Trasera', 'Historia'], clase: Object.keys(CLASES), nivel: ['', '0', '1', '2', '3', '4', '5'], ranura: ['', ...Object.keys(RANURAS)], ranura2: ['', ...Object.keys(RANURAS)], unico: ['', 'unico'] };
 // Campos que se pueden dejar vacíos a propósito (sin nivel, sin iconos, sin ranura…): vacío no vuelve al valor de ejemplo
 const VACIABLE = /^(nivel|iconos|ranura2?|unico)(_b)?$/;
-const vaciable = (k, kind) => VACIABLE.test(k) || !!campoPropio(kind, k); // también los campos de los tipos propios
+// también los campos de los tipos propios y, en un Apoyo Historia, los que no tiene un objeto
+const vaciable = (k, kind) => VACIABLE.test(k) || !!campoPropio(kind, k) || kind === 'apoyo_historia' && /^(subtitulo|salud|animo|coste)$/.test(k);
 const quitaAcentos = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Datos automáticos: cinta del subtítulo y, en las cartas de jugador, marco, círculo de coste, cajas de iconos, ranuras, salud/animo, estrella de único
 function autoInv(card, d, o = 'v') {
@@ -75,21 +78,20 @@ const KINDS = {
   lugares: { label: 'Lugares', color: '#2f6e4a', out: 'carta', group: true, tab: 'mapa', hint: 'Todos los Lugares. Se crean, se definen y se conectan en la pestaña «Lugares».' },
   peligros: { label: 'Peligros', color: '#5b3c6e', out: 'carta', group: true, tab: 'peligros', hint: 'Todos los Peligros, de cualquier colección. Se crean y se ven juntos en la pestaña «Peligros».' },
   adversarios: { label: 'Adversarios', color: '#6e3c3c', out: 'carta', group: true, tab: 'adversarios', hint: 'Todos los Adversarios y Adversarios únicos. Se crean y se ven juntos en la pestaña «Adversarios».' },
-  apoyos: { label: 'Apoyos', color: '#2f5a8a', out: 'carta', group: true, tab: 'apoyos', hint: 'Personajes no jugadores y objetos que se encuentran y se usan durante el escenario. Se crean en la pestaña «Apoyos».' },
+  apoyos: { label: 'Apoyos Historia', color: '#2f5a8a', out: 'carta', group: true, tab: 'apoyos', hint: 'Personajes y objetos que se encuentran durante la historia y ayudan a los jugadores. Se crean en la pestaña «Ap. Historia».' },
   defectos: { label: 'Defectos', color: '#4a4a52', out: 'carta', group: true, tab: 'defectos', hint: 'Todos los Defectos: Peligro, Objeto, Acción, Talento y Adversario. Se crean y se ven juntos en la pestaña «Defectos».' },
   personajes: { label: 'Personajes', color: '#7a2f4a', out: 'carta', group: true, tab: 'personajes', hint: 'Cartas de jugador: Personaje, Objeto, Acción y Talento (los defectos van en la pestaña «Defectos»). Se crean en la pestaña «Personajes».' },
   especiales: { label: 'Historia y otras', color: '#2f6a6e', out: 'carta', group: true, tab: 'otras', hint: 'Cartas de Historia y cartas especiales con cualquier combinación de anverso y reverso. Se crean en la pestaña «Historia y otras».' },
 };
-const TAB_LBL = { nodos: 'Nodos', avance: 'Amenaza y Objetivo', mapa: 'Lugares', peligros: 'Peligros', adversarios: 'Adversarios', apoyos: 'Apoyos', defectos: 'Defectos', personajes: 'Personajes', otras: 'Historia y otras' };
+const TAB_LBL = { nodos: 'Nodos', avance: 'Amenaza y Objetivo', mapa: 'Lugares', peligros: 'Peligros', adversarios: 'Adversarios', apoyos: 'Ap. Historia', defectos: 'Defectos', personajes: 'Personajes', otras: 'Historia y otras' };
 // Grupos básicos (a la derecha de la Ficha de escenario) y qué cartas acepta cada grupo de enganche
 const GROUP_KINDS = ['avance', 'lugares', 'peligros', 'adversarios', 'apoyos', 'defectos', 'personajes', 'especiales'];
 const GROUP_ACCEPTS = {};
 const GROUP_FOR = {};
 const isLinkGroup = n => false;
 // Cartas que viven en una pestaña (no salen en el grafo general; las representa su nodo de grupo)
-const GROUP_OF = { amenaza: 'avance', objetivo: 'avance', lugar: 'lugares', peligro: 'peligros', adversario: 'adversarios', adversario_unico: 'adversarios', defecto: 'defectos', objeto: 'personajes', accion: 'personajes', talento: 'personajes', personaje: 'personajes', defecto_objeto: 'defectos', defecto_accion: 'defectos', defecto_talento: 'defectos', defecto_adversario: 'defectos', relato: 'especiales', especial: 'especiales' };
-// Un Objeto es de jugador (pestaña «Personajes») o del escenario (props.deEscenario, pestaña «Apoyos»). Grupo de una carta concreta:
-const grupoKind = c => c.kind === 'objeto' && c.props?.deEscenario ? 'apoyos' : GROUP_OF[c.kind];
+const GROUP_OF = { amenaza: 'avance', objetivo: 'avance', lugar: 'lugares', peligro: 'peligros', adversario: 'adversarios', adversario_unico: 'adversarios', apoyo_historia: 'apoyos', defecto: 'defectos', objeto: 'personajes', accion: 'personajes', talento: 'personajes', personaje: 'personajes', defecto_objeto: 'defectos', defecto_accion: 'defectos', defecto_talento: 'defectos', defecto_adversario: 'defectos', relato: 'especiales', especial: 'especiales' };
+const grupoKind = c => GROUP_OF[c.kind];
 const isGroup = n => !!(n && KINDS[n.kind]?.group);
 const PORT_LBL = { coleccion: 'Colección', cartas: 'Cartas', colecciones: 'Colecciones' };
 // Símbolos de lugar (piezas de la carpeta piezas/)
@@ -263,17 +265,37 @@ function junto(g, v) {
   const gs = P.nodes.filter(n => isGroup(n) && n !== g && parentOf(n)?.kind !== 'coleccion');
   g.x = v.x; g.y = Math.max(...gs.map(n => n.y + 110 + 20 * Math.min(9, membersOf(n).length)));
 }
-// Pasa una carta de Objeto a la pestaña «Apoyos» (si) o a «Personajes», sin sacarla de su colección
+// Cambia una carta entre «Objeto» (de jugador) y «Apoyo Historia». Lo que no tenía escrito sigue diciendo lo mismo
+// aunque la otra plantilla traiga otro valor de ejemplo (p. ej. un objeto sin salud ni ánimo).
+function cambiaTipoApoyo(card, kind) {
+  const id = tipoIdDe(card), de = card.kind, antes = tipoDe(card).props.defaults, own = card.props.data;
+  card.kind = kind; if (!esOficial(id)) return; // con una plantilla mía no cambia nada
+  const nueva = id === de ? tipoPartida(kind) : otraPl(kind); // conserva la orientación
+  tipoNode(nueva); delete card.props.plantilla; if (nueva !== kind) card.props.plantilla = nueva;
+  const ahora = tipoDe(card).props.defaults;
+  for (const k of new Set([...Object.keys(antes), ...Object.keys(ahora)])) {
+    if (k === 'tipo' || AUTO_FIELDS.includes(k) || own[k] != null && own[k] !== '') continue;
+    const v = own[k] === '' && vaciable(k, de) ? '' : antes[k] ?? ''; if (v !== (ahora[k] ?? '') && (v !== '' || vaciable(k, kind))) own[k] = v;
+    else if (k === 'ambientacion' && v === '' && ahora[k]) own[k] = ' '; // sin ambientación: un espacio, para que no salga la de ejemplo
+  }
+}
+// Pasa una carta de Objeto a la pestaña «Ap. Historia» (si) o a «Personajes», sin sacarla de su colección
 function ponApoyo(card, si) {
-  if (card.kind !== 'objeto' || !!card.props.deEscenario === si) return false;
+  if (card.kind !== (si ? 'objeto' : 'apoyo_historia')) return false;
   const col = colOf(card), tab = KINDS[grupoKind(card)].tab;
-  if (si) card.props.deEscenario = true; else delete card.props.deEscenario;
+  cambiaTipoApoyo(card, si ? 'apoyo_historia' : 'objeto');
   delete card.props.grupo; ensureGroups(); if (col) setCardColeccion(card, col.id);
   delete board(tab).pos[card.id]; delete board(tab).fija?.[card.id]; return true;
+}
+// Los Objetos que un proyecto anterior tenía en «Apoyos» (props.deEscenario) son ahora Apoyos Historia. Siguen en su grupo y con su número
+function migraApoyos() {
+  P.nodes.filter(n => n.kind === 'objeto' && n.props.deEscenario).forEach(c => { ensureTipos(); delete c.props.deEscenario; cambiaTipoApoyo(c, 'apoyo_historia'); });
+  P.nodes.filter(n => n.kind === 'apoyos' && n.props.nombre === 'Apoyos').forEach(g => { g.props.nombre = KINDS.apoyos.label; });
 }
 // Crea los nodos de grupo que falten, a la derecha de la Ficha de escenario, y los enlaza a ella si solo hay una.
 // todos = también Peligros, Adversarios y Otros (proyecto nuevo); si no, solo Amenaza y Objetivo y Lugares.
 function ensureGroups(todos) {
+  migraApoyos();
   const refs = referencias(), r = refs[0];
   GROUP_KINDS.forEach(k => {
     let g = groupNode(k);
@@ -382,6 +404,7 @@ function baseData(card) {
   const own = propiosDe(card); // en el idioma que se ve (idioma.js)
   for (const [k, v] of Object.entries(own)) if (v != null && (v !== '' || vaciable(k, card.kind))) d[k] = v;
   if (card.kind === 'especial') return traduceFijos(card, datosCaras(card, d, own));
+  if (conReversos(card.kind)) datosReverso(card, d, own);
   autoInv(card, d, t ? orientacion(t.props) : 'v');
   if (card.kind === 'lugar') {
     const cs = conexionesDe(card.id).map(n => n.props.data.simbolo).filter(Boolean);
@@ -401,7 +424,7 @@ const CARAS = {
   'Ficha de escenario': { kind: 'referencia', i: 0 }, 'Peligro': { kind: 'peligro', i: 0 }, 'Adversario': { kind: 'adversario', i: 0 }, 'Adversario único': { kind: 'adversario_unico', i: 0 },
   'Lugar (sin revelar)': { kind: 'lugar', i: 0 }, 'Lugar (revelado)': { kind: 'lugar', i: 1 },
   'Amenaza': { kind: 'amenaza', i: 0 }, 'Objetivo': { kind: 'objetivo', i: 0 },
-  'Objeto': { kind: 'objeto', i: 0 }, 'Acción': { kind: 'accion', i: 0 }, 'Talento': { kind: 'talento', i: 0 }, 'Personaje': { kind: 'personaje', i: 0 },
+  'Objeto': { kind: 'objeto', i: 0 }, 'Apoyo Historia': { kind: 'apoyo_historia', i: 0 }, 'Acción': { kind: 'accion', i: 0 }, 'Talento': { kind: 'talento', i: 0 }, 'Personaje': { kind: 'personaje', i: 0 },
   'Defecto (peligro)': { kind: 'defecto', i: 0 }, 'Defecto (objeto)': { kind: 'defecto_objeto', i: 0 }, 'Defecto (acción)': { kind: 'defecto_accion', i: 0 }, 'Defecto (talento)': { kind: 'defecto_talento', i: 0 }, 'Defecto (adversario)': { kind: 'defecto_adversario', i: 0 },
   'Trasera de escenario': { trasera: 'trasera_escenario' }, 'Trasera de jugador': { trasera: 'trasera_jugador' }, 'Otra trasera (imagen)': { trasera: '{trasera}' },
 };
@@ -422,50 +445,87 @@ function nodosCara(nombre, s, card) {
 }
 // Datos de las dos caras: valores de ejemplo del tipo elegido < propios de esa cara (en el reverso, con «_b») < automáticos (marco, coste…)
 function datosCaras(card, d, own) {
-  const out = {}, o = orientaDe(card);
+  const out = {};
   for (const k in d) if (COMUNES.has(k)) out[k] = d[k];
-  ['a', 'b'].forEach(s => {
-    const c = CARAS[caraDe(card, s)]; if (c.trasera) return;
-    const t = c.kind === 'especial' ? tipoDe(card) : tipoEn(c.kind, o), def = t.props.defaults, ds = { ...out }, mio = {};
-    for (const k in def) if (!COMUNES.has(k) && !/_b$/.test(k)) ds[k] = def[k];
-    fieldsIn(t.props.faces[c.i ?? (s === 'b' ? 1 : 0)].nodes).forEach(k => { if (!COMUNES.has(k)) ds[sinB(k)] = def[k] ?? ''; });
-    for (const k in own) if (!COMUNES.has(k) && /_b$/.test(k) === (s === 'b') && own[k] != null && (own[k] !== '' || VACIABLE.test(k))) mio[sinB(k)] = ds[sinB(k)] = own[k];
-    autoInv({ kind: c.kind, props: { data: mio } }, ds, o);
-    for (const k in ds) if (!COMUNES.has(k)) out[campoCara(k, s)] = ds[k];
-  });
+  ['a', 'b'].forEach(s => ponDatosCara(card, out, s, CARAS[caraDe(card, s)], own));
   return out;
+}
+function ponDatosCara(card, out, s, c, own) {
+  if (c.trasera) return;
+  const o = orientaDe(card), t = c.kind === 'especial' ? tipoDe(card) : tipoEn(c.kind, o), def = t.props.defaults, ds = {}, mio = {};
+  for (const k in out) if (COMUNES.has(k)) ds[k] = out[k];
+  for (const k in def) if (!COMUNES.has(k) && !/_b$/.test(k)) ds[k] = def[k];
+  fieldsIn(t.props.faces[c.i ?? (s === 'b' ? 1 : 0)].nodes).forEach(k => { if (!COMUNES.has(k)) ds[sinB(k)] = def[k] ?? ''; });
+  for (const k in own) if (!COMUNES.has(k) && /_b$/.test(k) === (s === 'b') && own[k] != null && (own[k] !== '' || VACIABLE.test(k))) mio[sinB(k)] = ds[sinB(k)] = own[k];
+  autoInv({ kind: c.kind, props: { data: mio } }, ds, o);
+  for (const k in ds) if (!COMUNES.has(k)) out[campoCara(k, s)] = ds[k];
+}
+// ---- reversos de un Apoyo Historia ----
+// { trasera } = solo imagen (sin la orientación) · { cara } = la cara de ese tipo de carta, con sus textos en los campos «_b» · Historia = caraHistoria
+const REVERSOS = {
+  'Trasera de escenario': { trasera: 'trasera_escenario', txt: 'Solo imagen. Lo más común: la carta es de un único escenario.' },
+  'Trasera de jugador': { trasera: 'trasera_jugador', txt: 'Solo imagen. Para campañas largas: la carta puede entrar en el mazo del jugador en el siguiente escenario.' },
+  'Adversario único': { cara: 'Adversario único', txt: 'El apoyo ayuda al principio, pero puede convertirse en un adversario.' },
+  'Peligro': { cara: 'Peligro', txt: 'El apoyo ayuda al principio, pero puede acabar en un peligro.' },
+  'Historia': { txt: 'Al hacer lo que pide la carta (por ejemplo, negociar) se le da la vuelta y cuenta algo de la trama.' },
+};
+const conReversos = kind => !!CARD_TYPES[kind]?.reversos;
+const opcReverso = kind => conReversos(kind) ? Object.keys(REVERSOS) : FIELD_OPTS.reverso;
+const reversoDeTrasera = t => /^trasera_jugador/.test(t || '') ? 'Trasera de jugador' : 'Trasera de escenario';
+// Tipo de reverso de una carta: el elegido, el de su plantilla o, si no hay ninguno, el que dice su trasera
+function reversoDe(card) {
+  const v = card.props.data.reverso; if (!conReversos(card.kind)) return v === 'Historia' ? v : 'Trasera';
+  const def = tipoDe(card).props.defaults, t = card.props.data.trasera;
+  return REVERSOS[v] ? v : t ? reversoDeTrasera(t) : REVERSOS[def.reverso] ? def.reverso : reversoDeTrasera(def.trasera);
+}
+// Guarda el tipo de reverso (carta o valores de la plantilla). Las traseras de imagen también se eligen en «Reverso (trasera)»
+function ponReverso(store, v, kind, o) { store.reverso = v; if (conReversos(kind) && REVERSOS[v]?.trasera) store.trasera = REVERSOS[v].trasera + '_' + o; }
+function datosReverso(card, d, own) {
+  const r = REVERSOS[reversoDe(card)], def = tipoDe(card).props.defaults;
+  if (r.trasera) { if (!d.trasera || /^trasera_(escenario|jugador)_/.test(d.trasera)) d.trasera = r.trasera + '_' + orientaDe(card); return; }
+  if (r.cara) ponDatosCara(card, d, 'b', CARAS[r.cara], own);
+  // el mismo personaje por detrás: nombre, ilustración… del anverso mientras no se escriban otros
+  ['titulo', 'subtitulo', 'rasgos', 'ilustracion', 'ilustrador'].forEach(k => { const b = k + '_b'; if (!own[b]) d[b] = def[b] || d[k]; });
+  if (!own.texto_b) d.texto_b = def.texto_b || 'Escribe aquí el texto del reverso.';
+  if (!own.ambientacion_b) d.ambientacion_b = def.ambientacion_b || '';
+  d.cinta_sub_b = d.subtitulo_b ? 'cinta_subtitulo' : '';
 }
 // Campos de la carta que no se ven en ninguna capa pero cambian la cara (clase, iconos de habilidad, ranuras…)
 const camposInv = kind => !CARD_TYPES[kind]?.inv ? [] : ['clase', 'nivel', 'unico', 'iconos', 'ranura', 'ranura2'].filter(k => k in tipoNode(kind).props.defaults && !(k === 'unico' && kind === 'defecto_adversario')); // esa plantilla no lleva estrella
 const camposOcultos = nombre => { const c = CARAS[nombre]; return c.trasera ? [] : camposInv(c.kind); };
 // ¿Número con «a»/«b»? (texto en las dos caras)
-const llevaSufijo = card => card.kind === 'especial' ? !CARAS[caraDe(card, 'b')].trasera : !!CARD_TYPES[card.kind]?.sufijo || esHistoria(card);
+const llevaSufijo = card => card.kind === 'especial' ? !CARAS[caraDe(card, 'b')].trasera : !!CARD_TYPES[card.kind]?.sufijo || !!reversoTexto(card);
 // Capas de partida de una carta (las de su tipo o, en «Otras», las de las caras elegidas) y puesta al día de su maquetación propia
 const carasBase = card => card.kind === 'especial' ? ['a', 'b'].map(s => caraEspecial(card, s)) : tipoDe(card).props.faces;
-// Lo mismo, contando el reverso de Historia: es a lo que vuelve una carta al resetearla
-const facesBase = card => esHistoria(card) ? [carasBase(card)[0], caraHistoria(card)] : carasBase(card);
+// Lo mismo, contando el reverso con texto (Historia, Adversario único o Peligro): es a lo que vuelve una carta al resetearla
+const facesBase = card => reversoTexto(card) ? [carasBase(card)[0], caraTexto(card)] : carasBase(card);
 function syncCarasMaq(c) {
   if (c && c.kind === 'especial' && c.props.maq) ['a', 'b'].forEach((s, i) => { if (c.props.maq.faces[i]?.name !== nombreCara(c, s)) c.props.maq.faces[i] = clone(caraEspecial(c, s)); });
 }
 // ¿la carta usa el reverso de Historia? (solo cartas cuya cara de atrás es una trasera común)
 const usaTrasera = t => !!t && imageFieldsIn(t.props.faces[1]?.nodes || []).includes('trasera');
-const esHistoria = card => card.props.data.reverso === 'Historia' && usaTrasera(tipoDe(card));
-const esCaraHistoria = f => !!f && /^Reverso \(Historia\)/.test(f.name || '');
+const esHistoria = card => reversoDe(card) === 'Historia' && usaTrasera(tipoDe(card));
+// Tipo de reverso si lleva texto ('' = trasera de imagen) y cómo se llama esa cara
+const reversoTexto = card => { if (card.kind === 'especial') return ''; const r = reversoDe(card); return (r === 'Historia' || conReversos(card.kind) && REVERSOS[r].cara) && usaTrasera(tipoDe(card)) ? r : ''; };
+const nombreReverso = r => `Reverso (${r})`;
+const esCaraTexto = f => !!f && ['Historia', 'Adversario único', 'Peligro'].some(r => f.name === nombreReverso(r));
+const caraTexto = card => { const r = reversoTexto(card); return r === 'Historia' ? caraHistoria(card) : { name: nombreReverso(r), nodes: nodosCara(REVERSOS[r].cara, 'b', card) }; };
 // El reverso de Historia es la cara de atrás de la plantilla «Historia», en la orientación de la carta
 const caraHistoria = card => ({ name: 'Reverso (Historia)', nodes: tipoEn('relato', orientaDe(card)).props.faces[1].nodes });
-function carasDe(card, t, hist) {
+function carasDe(card, t) {
   if (card.kind === 'especial') return ['a', 'b'].map((s, i) => { const f = card.props.maq?.faces[i], n = nombreCara(card, s); return f && f.name === n ? f : caraEspecial(card, s); });
   const fs = t.props.faces, tipoT = tipoDe(card);
-  if (hist) return usaTrasera(t) ? [fs[0], caraHistoria(card)] : fs;
-  if (t !== tipoT && esCaraHistoria(fs[1])) return [fs[0], tipoT.props.faces[1]]; // volvió a «Trasera»
+  const r = reversoTexto(card);
+  if (r) return t !== tipoT && fs[1]?.name === nombreReverso(r) ? fs : [fs[0], caraTexto(card)];
+  if (t !== tipoT && esCaraTexto(fs[1])) return [fs[0], tipoT.props.faces[1]]; // volvió a «Trasera»
   return fs;
 }
-// En el editor de una carta: la cara de atrás sigue al «Tipo de reverso» (Historia editable solo en esa carta)
+// En el editor de una carta: la cara de atrás sigue al «Tipo de reverso» (editable solo en esa carta)
 function syncReversoMaq(c) {
-  if (!c || !c.props.maq || !usaTrasera(tipoDe(c)) && !esCaraHistoria(c.props.maq.faces[1])) return;
-  const fs = c.props.maq.faces;
-  if (esHistoria(c) && !esCaraHistoria(fs[1])) fs[1] = clone(caraHistoria(c));
-  else if (!esHistoria(c) && esCaraHistoria(fs[1])) fs[1] = clone(tipoDe(c).props.faces[1]);
+  if (!c || !c.props.maq || !usaTrasera(tipoDe(c)) && !esCaraTexto(c.props.maq.faces[1])) return;
+  const fs = c.props.maq.faces, r = reversoTexto(c);
+  if (r) { if (fs[1]?.name !== nombreReverso(r)) fs[1] = clone(caraTexto(c)); }
+  else if (esCaraTexto(fs[1])) fs[1] = clone(tipoDe(c).props.faces[1]);
 }
 function resolveCard(card, copia = 0) {
   const t = templateOf(card);
@@ -477,7 +537,7 @@ function resolveCard(card, copia = 0) {
   if (hist) d.marco_b = card.props.data.marco_b || 'historia_' + orientaDe(card); // el reverso de Historia trae su marco
   const suf = llevaSufijo(card);
   const faceData = [{ ...d, cara: suf ? 'a' : '' }, { ...d, cara: suf ? 'b' : '' }];
-  const faces = t ? carasDe(card, t, hist) : [{ name: 'Anverso', nodes: [] }];
+  const faces = t ? carasDe(card, t) : [{ name: 'Anverso', nodes: [] }];
   return { faces, data: faceData[0], faceData, tpl: t, size: t && t.props.size };
 }
 // Datos de los valores por defecto de un tipo (para previsualizar la maquetación sin carta)

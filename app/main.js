@@ -146,7 +146,7 @@ function renderInspector() {
       const d = row(`<div class="field"><label>Colección</label><select style="width:100%"><option value="">(ninguna)</option>${cols.map(c => `<option value="${c.id}" ${cur === c ? 'selected' : ''}>${esc(c.props.nombre)}</option>`).join('')}</select></div>`);
       d.querySelector('select').onchange = e => { setCardColeccion(n, e.target.value); invalidate(); G.thumbCache.clear(); BD.cache.clear(); commit(); renderMain(); renderInspector(); };
     }
-    if (n.kind === 'objeto') row(`<div class="row">${pasarBtn(!n.props.deEscenario)}</div>`).onclick = e => { if (e.target.closest('[data-apoyos]')) pasarApoyos([n.id], !n.props.deEscenario); };
+    if (esApoyo(n)) row(`<div class="row">${pasarBtn(n.kind === 'objeto')}</div>`).onclick = e => { if (e.target.closest('[data-apoyos]')) pasarApoyos([n.id], n.kind === 'objeto'); };
     if (n.kind === 'referencia') refPanel(n, row, input, imgSelect, p);
     fieldsEditor(p, n, draw);
   } else if (isGroup(n)) {
@@ -533,7 +533,7 @@ for (const t of Object.values(CARD_TYPES)) if (INTERFAZ_EN[t.label]) IMPORT_TIPO
 Object.assign(IMPORT_TIPOS, { unico: 'adversario_unico', defectopeligro: 'defecto', ficha: 'referencia' });
 // La cabecera puede llevar el nombre del campo de un tipo propio («Alcance máximo», «Alcance máximo en») en vez de su clave
 const campoPorNombre = (kind, cab, k) => { const en = /_en$/.test(k), n = normName(en ? cab.replace(/[\s_]+en$/i, '') : cab), c = propioDe(kind)?.campos.find(c => normName(c.nombre) === n); return c ? c.k + (en ? '_en' : '') : k; };
-const TIPO_APOYO = 'Objeto de escenario'; IMPORT_TIPOS[normName('Scenario item')] = IMPORT_TIPOS[normName(TIPO_APOYO)] = 'objeto'; // carta de la pestaña «Apoyos»
+['Apoyos Historia', 'Apoyo de historia', 'Objeto de escenario', 'Scenario item'].forEach(t => { IMPORT_TIPOS[normName(t)] = 'apoyo_historia'; }); // los dos últimos, su nombre anterior
 const IMPORT_COLS = { titulo: 'titulo', nombre: 'titulo', texto: 'texto', textodereglas: 'texto', reglas: 'texto', rasgos: 'rasgos', ambientacion: 'ambientacion', copias: 'copias', coleccion: '#coleccion', tipo: '#tipo' };
 function parseCSV(txt) {
   txt = txt.replace(/^﻿/, '');
@@ -598,17 +598,18 @@ async function importCartas() {
     let creadas = 0, cambiadas = 0; const errores = [];
     rows.slice(1).forEach((r, i) => {
       const get = k => String(r[keys.indexOf(k)] ?? '').trim();
-      const kind = tipoImportado(get('#tipo')), deEsc = [TIPO_APOYO, 'Scenario item'].some(t => normName(get('#tipo')) === normName(t));
+      const kind = tipoImportado(get('#tipo'));
       if (!kind) { errores.push(`Fila ${i + 2}: tipo «${esc(get('#tipo'))}» desconocido`); return; }
       const data = {}, en = {};
       keys.forEach((k, j) => { if (!k || k.startsWith('#')) return; k = campoPorNombre(kind, head[j], k); const v = String(r[j] ?? '').replace(/\r\n/g, '\n').trim(); if (v !== '') { if (/_en$/.test(k)) en[k.slice(0, -3)] = v; else data[k] = v; } });
       if (!data.titulo) { errores.push(`Fila ${i + 2}: sin título`); return; }
       // misma carta = mismo tipo y título (y, si hay columna «coleccion», la misma colección: así un Excel exportado vuelve a su sitio)
-      const mismas = P.nodes.filter(n => n.kind === kind && (n.props.data.titulo || '').trim().toLowerCase() === data.titulo.toLowerCase()).sort((a, b) => (!!b.props.deEscenario === deEsc) - (!!a.props.deEscenario === deEsc)); // si hay dos iguales, antes la de su pestaña
+      const conTitulo = k => P.nodes.filter(n => n.kind === k && (n.props.data.titulo || '').trim().toLowerCase() === data.titulo.toLowerCase());
+      let mismas = conTitulo(kind); if (!mismas.length && kind === 'apoyo_historia') mismas = conTitulo('objeto'); // el mismo Objeto, que pasa a ser Apoyo Historia
       let c = keys.includes('#coleccion') ? mismas.find(n => normName(colOf(n)?.props.nombre || '') === normName(get('#coleccion'))) || mismas[0] : mismas[0];
       if (!c && kind === 'referencia') { errores.push(`Fila ${i + 2}: no hay ninguna Ficha de escenario que se llame «${esc(data.titulo)}»`); return; }
-      if (c) { Object.assign(c.props.data, data); cambiadas++; } else { c = addCardNode(kind, 0, 0, data); creadas++; }
-      if (deEsc) ponApoyo(c, true);
+      if (c) { Object.assign(c.props.data, data); cambiadas++; } else { if (kind === 'apoyo_historia') ['subtitulo', 'salud', 'animo'].forEach(k => { data[k] ??= ''; }); c = addCardNode(kind, 0, 0, data); creadas++; } // celda vacía = no tiene
+      if (kind === 'apoyo_historia') ponApoyo(c, true);
       Object.entries(en).forEach(([k, v]) => ponEN(c, k, v));
       const colName = get('#coleccion');
       if (colName) {
@@ -727,7 +728,7 @@ function exportExcel(traducir) { // traducir === true: solo los textos, cada uno
   let head = [...EXCEL_FIJAS, ...[...extra].sort()]; const T = traducir === true;
   if (T) { const ks = new Set(traducciones().map(t => t.k)); head = ['tipo', 'titulo', 'coleccion', ...head.filter(k => k !== 'titulo' && ks.has(k))]; }
   if (T || hayIngles()) head = head.flatMap(k => k !== 'tipo' && traducible(k) && (T || cards.some(c => c.props.en?.[k])) ? [k, k + '_en'] : [k]);
-  const rows = [head, ...cards.map(c => head.map(k => k === 'tipo' ? (c.props.deEscenario ? TIPO_APOYO : CARD_TYPES[c.kind].label) : k === 'coleccion' ? (colOf(c)?.props.nombre || '') : /_en$/.test(k) && head.includes(k.slice(0, -3)) ? c.props.en?.[k.slice(0, -3)] || '' : String(c.props.data?.[k] ?? '')))];
+  const rows = [head, ...cards.map(c => head.map(k => k === 'tipo' ? CARD_TYPES[c.kind].label : k === 'coleccion' ? (colOf(c)?.props.nombre || '') : /_en$/.test(k) && head.includes(k.slice(0, -3)) ? c.props.en?.[k.slice(0, -3)] || '' : String(c.props.data?.[k] ?? '')))];
   download(xlsxBlob(rows), slug((P.nombre || '').trim() || 'escenario') + (T ? '-traducir.xlsx' : '-textos.xlsx'));
   status(`Excel: ${cards.length} cartas`);
 }

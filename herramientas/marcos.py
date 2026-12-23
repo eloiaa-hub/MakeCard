@@ -225,6 +225,15 @@ def coste(c):
     c.img('Nivel', 62, 164, 100, 20, '{nivel_img}')
 
 
+def salud_animo(c, sal, ani):
+    c.img('Salud (icono)', sal[0] - 47, sal[1] - 45, 94, 94, '{salud_img}'); c.cifra('Salud', '{salud}', sal[0], sal[1] - 2, 46)
+    c.img('Ánimo (icono)', ani[0] - 47, ani[1] - 45, 94, 94, '{animo_img}'); c.cifra('Ánimo', '{animo}', ani[0], ani[1] - 6, 46)
+
+
+def ranuras(c, cx, cy, x2):
+    c.img('Ranura', cx - 46, cy - 46, 92, 92, '{ranura_img}'); c.img('Ranura 2', x2, cy - 46, 92, 92, '{ranura2_img}')
+
+
 def objeto(o, color, sub=False):
     c = Cara(o, color)
     if o == 'v':
@@ -239,10 +248,25 @@ def objeto(o, color, sub=False):
         if sub: c.subtipo(583, y - 2, 400); y += 27
         c.rasgos(530, y, 506); c.texto(530, y + 39, 506, 640 - y - 39)
         sal, ani, ran = (740, 688), (844, 688), (990, 686)
-    c.img('Salud (icono)', sal[0] - 47, sal[1] - 45, 94, 94, '{salud_img}'); c.cifra('Salud', '{salud}', sal[0], sal[1] - 2, 46)
-    c.img('Ánimo (icono)', ani[0] - 47, ani[1] - 45, 94, 94, '{animo_img}'); c.cifra('Ánimo', '{animo}', ani[0], ani[1] - 6, 46)
-    c.img('Ranura', ran[0] - 46, ran[1] - 46, 92, 92, '{ranura_img}'); c.img('Ranura 2', 86 if o == 'v' else 530, ran[1] - 46, 92, 92, '{ranura2_img}')
+    salud_animo(c, sal, ani); ranuras(c, ran[0], ran[1], 86 if o == 'v' else 530)
     c.pie()
+    return c
+
+
+def apoyo_historia(o, color):
+    """Como el Objeto, con el icono de la colección arriba a la derecha y la salud y el ánimo en el centro."""
+    c = Cara(o, color)
+    if o == 'v':
+        c.arte(56, 92, 710, 540); c.panel(56, 610, 710, 430); c.titulo(180, 50, 472, texto='{estrella}{titulo}', size=44, glyphScale=.8); subtitulo(c, 216, 120, 400); c.set(709, 86); cajas(c, 232)
+        c.tipo(301, 592, 220); c.rasgos(106, 634, 610); c.texto(86, 673, 650, 269)
+        sal, ani, ran = (359, 990), (463, 990), (690, 988)
+    else:
+        c.arte(56, 92, 460, 646); c.panel(500, 146, 566, 592); c.titulo(180, 50, 772, texto='{estrella}{titulo}', size=50, glyphScale=.8); subtitulo(c, 366, 120, 400); c.set(1009, 86); cajas(c, 232)
+        c.tipo(673, 168, 220); c.rasgos(530, 212, 506); c.texto(530, 251, 506, 389)
+        sal, ani, ran = (731, 688), (835, 688), (990, 686)
+    salud_animo(c, sal, ani); ranuras(c, ran[0], ran[1], 86 if o == 'v' else 530)
+    c.pie(); n = len(c.capas); coste(c)
+    c.capas = c.capas[n:] + c.capas[:n]
     return c
 
 
@@ -436,6 +460,8 @@ DATOS = {
     'peligro': ('Peligro', {**ESC, 'tipo': 'Peligro', 'titulo': 'Nombre del peligro', 'rasgos': 'Rasgo.', 'texto': 'Haz una prueba de [destreza] (3). Si fallas, recibe 1 de daño por cada punto que te falte.', 'ambientacion': AMB}),
     'adversario': ('Adversario', {**ESC, **ADV, 'tipo': 'Adversario', 'titulo': 'Nombre del adversario', 'rasgos': 'Rasgo. Otro rasgo.', 'texto': 'Cazador.\n**Obligado** – Cuando este adversario ataque: escribe aquí su efecto.', 'ambientacion': AMB, 'victoria': ''}),
     'adversario_unico': ('Adversario único', {**ESC, **ADV, 'vida': '5[porjugador]', 'herida': '2', 'tipo': 'Adversario', 'titulo': 'Nombre propio', 'subtitulo': 'Su título o su oficio', 'rasgos': 'Rasgo. Élite.', 'texto': 'Cazador. Represalia.\n**Obligado** – Cuando este adversario sea derrotado: escribe aquí su efecto.', 'ambientacion': '', 'victoria': 'Victoria 1.'}),
+    'apoyo_historia': ('Apoyo Historia', {**JUG, 'trasera': 'trasera_escenario', 'reverso': 'Trasera de escenario', 'clase': 'Neutral', 'nivel': '', 'unico': 'unico', 'tipo': 'Apoyo', 'titulo': 'Nombre del apoyo', 'subtitulo': 'Quién es o de dónde sale', 'rasgos': 'Aliado.',
+                       'coste': '–', 'iconos': '', 'ranura': '', 'ranura2': '', 'salud': '2', 'animo': '2', 'texto': 'Si no acompaña a nadie, haz una prueba de [mente] (3) en su lugar: si la superas, te acompaña.\n[reaccion] Escribe aquí cómo ayuda a los personajes.', 'ambientacion': ''}),
     'defecto': ('Defecto', {**DEF, 'tipo': 'Peligro', 'titulo': 'Nombre del defecto', 'texto': '**Revelación** – Pon este defecto en tu zona de juego.\n[accion][accion]: Descarta este defecto.', 'ambientacion': AMB}),
     'objeto': ('Objeto', {**JUG, 'tipo': 'Objeto', 'titulo': 'Nombre del objeto', 'coste': '3', 'iconos': 'fuerza', 'ranura': 'Mano', 'ranura2': '', 'salud': '', 'animo': '', 'texto': 'Usos (3 cargas).\n[accion] Gasta 1 carga: tienes +2 [fuerza] en esta prueba.', 'ambientacion': AMB}),
     'accion': ('Acción', {**JUG, 'tipo': 'Acción', 'clase': 'Mago', 'titulo': 'Nombre de la acción', 'coste': '1', 'iconos': 'mente saber', 'texto': 'Rápida.\nRoba 2 cartas. Después, elige a un jugador de tu lugar: cura 1 de daño.', 'ambientacion': AMB}),
@@ -460,6 +486,7 @@ CARAS = {
     'peligro': (peligro, None, 'peligro', None),
     'adversario': (adversario, None, 'adversario', None),
     'adversario_unico': (lambda o, c: adversario(o, c, unico=True), None, 'adversario_unico', None),
+    'apoyo_historia': (apoyo_historia, None, 'apoyo_historia_{}', None),
     'defecto': (lambda o, c: peligro(o, c, True), None, 'defecto_peligro', None),
     'objeto': (objeto_completo, None, 'objeto_{}', None),
     'accion': (accion, None, 'accion_{}', None),

@@ -38,7 +38,9 @@ async function guardarEnBiblioteca(datos) { // {id, tipo, oficial, desbloqueada,
 }
 const idNuevo = nombre => 'mia-' + (quitaAcentos(nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'plantilla') + '-' + Date.now().toString(36);
 const nombrePl = id => P.tipos?.[id]?.props?.name || LIB[id]?.plantilla?.name || CARD_TYPES[baseDe(id)]?.label || id;
-const miasDe = kind => [...new Set([...Object.values(LIB).filter(b => !b.oficial && b.tipo === kind && !esOficial(b.id)).map(b => b.id), ...Object.keys(P.tipos || {}).filter(id => !esOficial(id) && P.tipos[id].tipo === kind)])];
+// (un Apoyo Historia también puede usar una plantilla mía de Objeto)
+const miasDe = kind => kind === 'apoyo_historia' ? [...miasTipo(kind), ...miasTipo('objeto')] : miasTipo(kind);
+const miasTipo = kind => [...new Set([...Object.values(LIB).filter(b => !b.oficial && b.tipo === kind && !esOficial(b.id)).map(b => b.id), ...Object.keys(P.tipos || {}).filter(id => !esOficial(id) && P.tipos[id].tipo === kind)])];
 
 // ---------- la copia del proyecto frente a la biblioteca ----------
 // 'ok' al día · 'cambio' distinta y sin decidir · 'propia' distinta y se decidió mantenerla · 'sola' ya no está en la biblioteca
@@ -47,7 +49,7 @@ function estadoPl(id) {
   return revPl(t.props) === b.rev ? 'ok' : t.visto === b.rev ? 'propia' : 'cambio';
 }
 const carasEsp = c => ['a', 'b'].map(s => CARAS[caraDe(c, s)]).filter(x => !x.trasera && x.kind !== 'especial').map(x => tipoEn(x.kind, orientaDe(c)).id.slice(5));
-const cartasDePl = id => P.nodes.filter(n => isCard(n) && (tipoIdDe(n) === id || n.kind === 'especial' && carasEsp(n).includes(id)));
+const cartasDePl = id => P.nodes.filter(n => isCard(n) && (tipoIdDe(n) === id || n.kind === 'especial' && carasEsp(n).includes(id) || conReversos(n.kind) && REVERSOS[reversoDe(n)].cara && tipoEn(CARAS[reversoDe(n)].kind, orientaDe(n)).id === 'tipo_' + id));
 let AVISO_OCULTO = '';
 const pendientesPl = () => Object.keys(P.tipos || {}).filter(id => estadoPl(id) === 'cambio');
 function revisarPlantillas() {
@@ -90,6 +92,14 @@ function carasHTML(tipo, props, card, ancho = 170) {
   return ctx.faces.map((f, i) => `<div class="plcara" style="width:${w}px;height:${Math.round(S.h * k)}px"><div class="card" style="width:${S.w}px;height:${S.h}px;transform:scale(${k});transform-origin:0 0;pointer-events:none">${cardHTML(ctx, i)}</div></div>`).join('');
 }
 const ajusta = m => m.querySelectorAll('.plcara .card').forEach(autofit);
+
+// MakeCard: los cinco reversos de un Apoyo Historia. Los de Adversario único y Peligro son la cara de esas plantillas
+function verReversos(tipo) {
+  const c = r => ({ id: 'rev_prev', kind: tipo.tipo, props: { plantilla: tipo.id.slice(5), data: { reverso: r } } }), S = sizeOf(tipo.props), k = 190 / S.w;
+  const m = modal('Reversos del Apoyo Historia', `<div class="hint">En EscCard se elige en cada carta. Los reversos con texto se numeran con a y b.</div><div class="reversos">${Object.entries(REVERSOS).map(([r, o]) => `<div><div class="plcara" style="width:190px;height:${Math.round(S.h * k)}px"><div class="card" style="width:${S.w}px;height:${S.h}px;transform:scale(${k});transform-origin:0 0;pointer-events:none">${cardHTML(resolveCard(c(r)), 1)}</div></div><b>${esc(r)}</b><small>${esc(o.txt)}</small>${o.cara ? `<button data-ir="${tipoEn(CARAS[o.cara].kind, orientacion(tipo.props)).id.slice(5)}">Abrir su plantilla</button>` : ''}</div>`).join('')}</div>`);
+  m.querySelector('.mbox').classList.add('plancha'); ajusta(m);
+  m.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { m.style.display = 'none'; abrirPlantilla(b.dataset.ir); });
+}
 
 // Ventana «Plantillas de este proyecto»
 function plantillasProyecto() {

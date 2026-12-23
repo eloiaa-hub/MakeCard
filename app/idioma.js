@@ -7,11 +7,11 @@ const TRADUCIBLES = new Set(['titulo', 'subtitulo', 'rasgos', 'texto', 'ambienta
 // Los campos que añade el usuario («+ Campo») también se traducen, salvo si son una pieza
 const traducible = (k, card) => campoPropio(card?.kind, k) ? campoPropio(card.kind, k).clase !== 'cifra' : TRADUCIBLES.has(sinB(k)) || !FIELD_LBL[k] && !FIELD_OPTS[k] && !AUTO_FIELDS.includes(k) && !/^(_|ficha\d)|_img(_b)?$/.test(k) && !!card && !assetByName(String(card.props.data[k] || ''));
 // Textos fijos de las cartas: se traducen solos si no se escribe otra cosa
-const FIJOS_EN = { 'peligro': 'Hazard', 'adversario': 'Foe', 'lugar': 'Location', 'objeto': 'Item', 'acción': 'Action', 'talento': 'Talent', 'defecto': 'Flaw', 'amenaza': 'Threat', 'objetivo': 'Goal', 'personaje': 'Character', 'historia': 'Story', 'fácil / normal': 'Easy / Standard', 'difícil / experto': 'Hard / Expert' };
+const FIJOS_EN = { 'peligro': 'Hazard', 'adversario': 'Foe', 'lugar': 'Location', 'objeto': 'Item', 'apoyo': 'Ally', 'acción': 'Action', 'talento': 'Talent', 'defecto': 'Flaw', 'amenaza': 'Threat', 'objetivo': 'Goal', 'personaje': 'Character', 'historia': 'Story', 'fácil / normal': 'Easy / Standard', 'difícil / experto': 'Hard / Expert' };
 function fijoEN(k, v) {
   const b = sinB(k), s = String(v ?? '').trim();
   if (b === 'victoria') { const m = /^Victoria\s+(.+)$/i.exec(s); return m ? 'Victory ' + m[1] : null; }
-  if (b === 'titulo') { const m = /^(.+) (\d+)$/.exec(s), e = m && Object.values(CARD_TYPES).some(t => t.label === m[1]) || m?.[1] === 'Texto libre' ? INTERFAZ_EN[m[1]] : null; return e ? `${e} ${m[2]}` : null; } // título provisional: «Peligro 2»
+  if (b === 'titulo') { const m = /^(.+) (\d+)$/.exec(s), e = m && Object.values(CARD_TYPES).some(t => t.label === m[1]) || ['Texto libre', 'Personaje no jugador', 'Objeto del escenario'].includes(m?.[1]) ? INTERFAZ_EN[m[1]] : null; return e ? `${e} ${m[2]}` : null; } // título provisional: «Peligro 2»
   if (!['tipo', 'subtipo', 'etiqueta', 'dificultad'].includes(b)) return null;
   const e = FIJOS_EN[s.toLowerCase()]; return e ? (s.length > 1 && s === s.toUpperCase() ? e.toUpperCase() : e) : null;
 }
