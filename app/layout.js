@@ -12,27 +12,59 @@ function lctx() {
 const cardMode = () => typeof L.tplId === 'string' && L.tplId.startsWith('carta_');
 
 // Editor grande de una carta: copia la maquetación de su tipo a la carta (props.maq); lo que se cambie solo afecta a ella.
-// Al salir, si la copia no ha cambiado se quita y la carta sigue usando la de su tipo.
-function openCardEditor(id) {
+// Al salir, si la copia no ha cambiado se quita y la carta sigue usando la de su tipo. Mientras está abierta, esa copia sin cambios
+// tampoco se guarda (sinCopia, en main.js): si se guardara, la carta se quedaría con las medidas de hoy al cambiar la plantilla.
+const ponCopia = c => { c.props.maq = { faces: clone(facesBase(c)) }; };
+function openCardEditor(id, cara = 0) {
   const c = gnode(id); if (!isCard(c)) return;
   if (cardMode() && L.cardId !== id) leaveCardEdit();
-  if (!c.props.maq) c.props.maq = { faces: clone(facesBase(c)) };
+  if (!c.props.maq) ponCopia(c);
   syncReversoMaq(c); syncCarasMaq(c);
-  L.tplId = 'carta_' + id; L.cardId = id; L.lastCard = id; L.sel = null; L.face = 0; L.tab = 'datos';
+  L.tplId = 'carta_' + id; L.cardId = id; L.lastCard = id; L.sel = null; L.face = c.props.maq.faces[cara]?.nodes.length ? cara : 0; L.tab = 'datos';
   G.sel = id;
   setMode('layout');
 }
 function leaveCardEdit() {
   if (!cardMode()) return;
   const c = gnode(L.cardId);
-  if (c && c.props.maq && igualCapas(c.props.maq.faces, facesBase(c))) { delete c.props.maq; lastSnap = snapshot(); save(); }
+  if (c && c.props.maq && igualCapas(c.props.maq.faces, facesBase(c))) delete c.props.maq;
   L.tplId = null;
+}
+// Al abrir un proyecto: quita las copias sin cambios que dejaron guardadas las versiones anteriores a la 1.4
+function limpiaCopias() { P.nodes.forEach(c => { if (isCard(c) && c.props.maq && igualCapas(c.props.maq.faces, facesBase(c))) delete c.props.maq; }); }
+
+// Pasar de una carta a otra sin salir del editor: ◀ ▶, las flechas ← → (sin una capa elegida) o RePág y AvPág (siempre).
+// Abierta desde una pestaña, las cartas de esa pestaña; desde Nodos, Hoja, Revisar o el buscador, todas. En orden de numeración.
+function cartasVecinas() {
+  const c = cartaL(); if (!c) return null;
+  const todas = allCards(), aqui = BOARD_KINDS[TAB] ? new Set(cardsOfBoard()) : null, solo = !!aqui?.has(c);
+  const ls = solo ? todas.filter(x => aqui.has(x)) : todas;
+  return { ls, i: ls.indexOf(c), de: solo ? $(`#gtabs [data-tab="${TAB}"]`)?.textContent || '' : 'Todas las cartas' };
+}
+function renderVecinas() {
+  const v = cartasVecinas(); if (!v) return;
+  $('#lant').disabled = v.i <= 0; $('#lsig').disabled = v.i >= v.ls.length - 1;
+  $('#lnum').innerHTML = `<b>${v.i + 1} / ${v.ls.length}</b><small>${esc(v.de)}</small>`;
+}
+function pasaCarta(d) {
+  const v = cartasVecinas(), sig = v?.ls[v.i + d]; if (!v) return;
+  if (!sig) return status(d < 0 ? 'Es la primera carta' : 'Es la última carta');
+  closeInPlace(true); document.activeElement?.blur?.(); // lo que se estaba escribiendo se guarda en su carta
+  if (layoutKey.t) { clearTimeout(layoutKey.t); layoutKey.t = 0; commit(); }
+  openCardEditor(sig.id, sig.kind === cartaL().kind ? L.face : 0); // entre cartas del mismo tipo se sigue viendo la misma cara
+}
+// Devuelve true si la tecla era para cambiar de carta
+function teclaCarta(e) {
+  const d = { PageUp: -1, PageDown: 1, ...(isTyping() || lsel() ? {} : { ArrowLeft: -1, ArrowRight: 1 }) }[e.key];
+  if (!d || !cardMode() || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
+  const r = $('#stage').getBoundingClientRect(); if (!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('#stage')) return false; // hay una ventana encima
+  e.preventDefault(); pasaCarta(d); return true;
 }
 function cardLayoutAction(a) {
   const c = gnode(L.cardId); if (!c) return;
   if (a === 'tipo') {
     if (!confirm('¿Quitar todos los ajustes de capas de esta carta y dejarla como su plantilla? Sus textos y datos se mantienen.')) return;
-    c.props.maq = { faces: clone(facesBase(c)) };
+    ponCopia(c);
   }
   L.sel = null; G.thumbCache.clear(); invalidate(); commit(); renderLayout();
 }
@@ -95,7 +127,7 @@ function renderLayoutHead() {
   $('#ltitle').value = cm ? cardTitle(gnode(L.cardId)) : t.props.name; $('#ltitle').disabled = cm;
   $('#ltitleLbl').textContent = cm ? 'Carta (solo se cambia esta)' : 'Nombre de la plantilla';
   $('#vlayout').classList.toggle('modoCarta', cm); ponAncho();
-  markTabs();
+  markTabs(); renderVecinas();
   $('#faces').innerHTML = t.props.faces.map((f, i) => `<button data-face="${i}" class="${i === L.face ? 'on' : ''}">${esc(f.name)}${f.nodes.length ? '' : ' (vacía)'}</button>`).join('');
 }
 function renderLayout() { renderLayoutHead(); renderCardL(); renderLayers(); renderPanelL(); renderLibrary($('#library'), true); applyZoomL(); trasCommit(); }
@@ -428,6 +460,7 @@ function bindLayout() {
     if (!def.trasera) { const d = c ? c.props.data : def; d.trasera = 'trasera_escenario_' + orientacion(ltpl().props); }
     commit(); renderLayout();
   };
+  $('#lant').onclick = () => pasaCarta(-1); $('#lsig').onclick = () => pasaCarta(1);
   $('#zin').onclick = () => { L.zoom = Math.min(2, L.zoom + 0.1); applyZoomL(); };
   $('#zout').onclick = () => { L.zoom = Math.max(0.2, L.zoom - 0.1); applyZoomL(); };
   $$('[data-add]').forEach(b => b.onclick = () => addLayer(b.dataset.add));
@@ -514,7 +547,7 @@ function editTextInPlace(n) {
   const live = () => { set(ta.value); invalidate(); renderCardL(); };
   ta.addEventListener('input', live);
   ta.addEventListener('keydown', e => {
-    e.stopPropagation();
+    e.stopPropagation(); if (teclaCarta(e)) return;
     if (e.key === 'Escape') { e.preventDefault(); set(antes === undefined ? orig : antes); invalidate(); closeInPlace(false); renderCardL(); }
     else if (e.key === 'Enter' && (!multi || e.ctrlKey || e.metaKey)) { e.preventDefault(); closeInPlace(true); }
   });
@@ -532,8 +565,9 @@ function layoutKey(e) {
   if (bloqueada()) { if (lsel() && /^(Arrow|Delete|Backspace)/.test(e.key)) avisaBloqueo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); dupLayer(); return; }
   const n = lsel(); if (!n) return;
+  if (e.key === 'Escape') return selectL(null); // sin capa elegida, ← → vuelven a cambiar de carta
   const st = e.shiftKey ? 10 : 1;
   const mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
-  if (mv) { e.preventDefault(); n.x += mv[0]; n.y += mv[1]; renderCardL(); clearTimeout(layoutKey.t); layoutKey.t = setTimeout(() => { commit(); renderPanelL(); }, 400); }
+  if (mv) { e.preventDefault(); n.x += mv[0]; n.y += mv[1]; renderCardL(); clearTimeout(layoutKey.t); layoutKey.t = setTimeout(() => { layoutKey.t = 0; commit(); renderPanelL(); }, 400); }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delLayer(); }
 }

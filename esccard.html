@@ -100,8 +100,8 @@
     </div>
     <div id="lancho" title="Arrastra para ensanchar o estrechar el panel · Doble clic: ancho normal"></div>
     <div id="stage">
-      <div id="facebar"><div id="faces"></div><button id="btnCopyFace">Copiar a la otra cara</button><button id="btnBackImg">Usar trasera de imagen</button>
-        <button id="zout">−</button><span id="zoomv"></span><button id="zin">+</button></div>
+      <div id="facebar"><div id="lnav"><button id="lant" title="Carta anterior · ← (sin una capa elegida) o RePág">◀</button><span id="lnum"></span><button id="lsig" title="Carta siguiente · → (sin una capa elegida) o AvPág">▶</button></div><div id="faces"></div><button id="btnCopyFace">Copiar a la otra cara</button><button id="btnBackImg">Usar trasera de imagen</button>
+        <span class="gzoom"><button id="zout">−</button><span id="zoomv"></span><button id="zin">+</button></span></div>
       <div id="cardwrap">
         <div id="card" class="card"></div>
         <div id="overlay"><div id="trimbox"></div><div id="selbox"><div class="h"></div></div></div>
@@ -145,6 +145,7 @@
 <script src="app/notas.js"></script>
 <script src="app/comparar.js"></script>
 <script src="app/revguia.js"></script>
+<script src="app/lector.js"></script>
 <script src="app/main.js"></script>
 </body>
 </html>

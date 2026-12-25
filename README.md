@@ -30,6 +30,7 @@ HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
 | `index.html`, `manual.html` | Página principal y manual |
 | `primera-carta.html` | Tu primera carta en 5 pasos. Sus capturas las hace `node herramientas/primera-carta.js`, que sigue esos mismos pasos |
 | `makecard.html`, `esccard.html` | Los dos programas, que comparten el código de `app/` |
+| `leer.html`, `leer-sw.js` | Leer un escenario en el móvil, también sin conexión. Su código está en `app/lector.js` |
 | `piezas/` | Marcos, iconos e ilustraciones de ejemplo |
 | `plantillas/oficiales/` | Las plantillas que trae el programa |
 | `texturas/` | Madera, pergamino, cuero, metal y piedra para los temas |

@@ -4,7 +4,7 @@
 //    y con IndexedDB (lo que hace cada persona, que se queda en su navegador).
 // Todo pasa por pide(url, opciones), que se usa como fetch.
 let WEB = true, RECURSOS = null;
-const VERSION = '1.3'; document.querySelector('.vers').textContent = VERSION; // la que se ve arriba
+const VERSION = '1.4'; document.querySelector('.vers').textContent = VERSION; // la que se ve arriba
 
 // ---------- almacén del navegador: clave → valor ----------
 const alm = (() => {
@@ -102,10 +102,10 @@ const guardadoEn = carpeta => WEB ? 'este navegador' : `la carpeta ${carpeta}/`;
 const COPIA = { clave: 'makecard.copia', espera: 30 * 60e3, pausa: 24 * 3600e3 };
 const copiaLee = () => { try { return JSON.parse(localStorage.getItem(COPIA.clave)) || {}; } catch (e) { return {}; } };
 const copiaPon = o => { try { localStorage.setItem(COPIA.clave, JSON.stringify(o)); } catch (e) {} };
-const copiaHuella = () => { const { view, abierto, exportes, ...o } = P; return huellaTxt(JSON.stringify(o)); };
+const copiaHuella = () => { const { view, abierto, exportes, ...o } = sinCopia(P); return huellaTxt(JSON.stringify(o)); };
 function copiaHecha() { if (!WEB) return; copiaPon({ huella: copiaHuella() }); $('#avisoCopia')?.remove(); }
 function miraCopia() {
-  if (!WEB || MAQ || document.hidden) return;
+  if (!WEB || MAQ || LECTOR || document.hidden) return;
   const c = copiaLee(), h = copiaHuella(), hay = P.nodes.some(n => CARD_TYPES[n.kind] && n.kind !== 'referencia');
   if (!hay || c.huella === h) { if (c.desde) copiaPon({ huella: c.huella }); $('#avisoCopia')?.remove(); return; }
   if (!c.desde) return copiaPon({ ...c, desde: Date.now() });

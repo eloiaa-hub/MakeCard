@@ -45,7 +45,7 @@ function listaAvisos(porCarta) {
 // ---------- Imprenta: tinta total y resolución de las imágenes ----------
 const CONTROL_DEF = { tinta: 300, ppp: 250, bajar: true }; // bajar: bajar la tinta al exportar (exportar.js)
 const ajustesControl = () => ({ ...CONTROL_DEF, ...(P.control || {}) });
-const huella = () => JSON.stringify(P, (k, v) => k === 'view' || k === 'exportes' || k === 'abierto' || k === 'notas' && Array.isArray(v) ? undefined : v); // el proyecto sin lo que no cambia las cartas
+const huella = () => JSON.stringify(sinCopia(P), (k, v) => k === 'view' || k === 'exportes' || k === 'abierto' || k === 'notas' && Array.isArray(v) ? undefined : v); // el proyecto sin lo que no cambia las cartas
 const esVector = name => { const f = ASSET_INFO[name]?.archivo; return P.library[name] ? /^data:image\/svg/.test(P.library[name].src) : f ? /\.svg$/i.test(f) && /^data:image\/svg/.test(assetByName(name) || '') : /^data:image\/svg/.test(assetByName(name) || ''); };
 async function medirImprenta(m, pinta) {
   const cards = allCards(), A = ajustesControl(), d = m.querySelector('#revavance'), b = m.querySelector('[data-medir]');

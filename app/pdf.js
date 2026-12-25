@@ -27,11 +27,12 @@ function exportarMenu(alc) {
   if (!allCards().length) return modal('Nada que exportar', '<p>Aún no hay cartas.</p>');
   const m = modal('Exportar', `<div class="row">${alcanceSelect(typeof alc === 'string' ? alc : '')}<label>Resolución <select data-esc><option value="1">300 ppp</option><option value="2">600 ppp</option></select></label></div>
     <div class="row"><label class="rchk"><input type="checkbox" data-corte checked> Con sangrado (3 mm por lado, para la imprenta)</label></div>
-    <div class="expo"><button data-f="pdf" class="primary"><b>PDF</b><small>Una página por cara, en RGB</small></button><button data-f="png"><b>PNG</b><small>Una imagen por cara, en un zip</small></button><button data-f="cmyk"><b>CMYK</b><small>${WEB ? 'TIFF y PDF: con la versión descargable' : 'TIFF y PDF en la carpeta salida/'}</small></button></div><p class="suave" data-avance></p>`);
+    <div class="expo"><button data-f="pdf" class="primary"><b>PDF</b><small>Una página por cara, en RGB</small></button><button data-f="png"><b>PNG</b><small>Una imagen por cara, en un zip</small></button><button data-f="cmyk"><b>CMYK</b><small>${WEB ? 'TIFF y PDF: con la versión descargable' : 'TIFF y PDF en la carpeta salida/'}</small></button>${MAQ ? '' : '<button data-f="movil"><b>📱 Móvil</b><small>Para leer las cartas y la guía durante la partida</small></button>'}</div><p class="suave" data-avance></p>`);
   m.querySelector('.expo').onclick = async e => {
     const f = e.target.closest('[data-f]')?.dataset.f; if (!f) return;
     const a = m.querySelector('[data-alc]').value, op = { escala: +m.querySelector('[data-esc]').value, corte: m.querySelector('[data-corte]').checked, avance: t => { m.querySelector('[data-avance]').textContent = t; status(t); } };
     if (f === 'cmyk') { m.style.display = 'none'; return exportCMYK(a); }
+    if (f === 'movil') { try { await descargaMovil(op.avance); } catch (err) { op.avance('No se pudo exportar: ' + err.message); } return; }
     const cs = alcanceCards(a); if (!cs.length) return op.avance('No hay cartas en esa selección.');
     m.querySelectorAll('.expo button').forEach(b => b.disabled = true);
     try { await exportaCaras(cs, f, op); m.style.display = 'none'; } catch (err) { op.avance('No se pudo exportar: ' + err.message); }

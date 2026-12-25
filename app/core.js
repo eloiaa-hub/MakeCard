@@ -4,7 +4,7 @@
 // Las piezas y las fuentes (FONT_CSS) se cargan desde las carpetas al arrancar (main.js).
 let ASSETS = {}, ASSET_INFO = {}, FONT_CSS = '', CARD_CSS = '', SERVER = false;
 // Un mismo código para los dos programas: «EscCard» (esccard.html) y «MakeCard» (makecard.html)
-const MAQ = document.body?.dataset?.prog === 'makecard';
+const MAQ = document.body?.dataset?.prog === 'makecard', LECTOR = document.body?.dataset?.prog === 'lector'; // LECTOR: leer.html, solo para leer (lector.js)
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -65,8 +65,9 @@ function iconoDeColeccion(n) {
   const c = normName(n), col = P.nodes.find(x => x.kind === 'coleccion' && normName(x.props.nombre || '') === c); if (col) return col.props.icono;
   const r = referencias(); return (r.find(x => normName(cardTitle(x)) === c) || (c === 'escenario' || c === 'scenario' ? r[0] : null))?.props.icono;
 }
+let USADAS = null; // mientras no es null, apunta qué piezas se piden (lector.js)
 function assetByName(name) {
-  if (!name) return null;
+  if (!name) return null; if (USADAS) USADAS.add(name);
   if (name.startsWith('data:')) return name;
   if (P.library[name]) return P.library[name].src;
   if (ASSETS[name]) return conTema(name, ASSETS[name]);

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14181d">
+<link rel="icon" type="image/svg+xml" href="app/icono-esccard.svg">
+<title>MakeCard · Leer un escenario</title>
+<meta name="description" content="Lee en el móvil las cartas y la guía de un escenario hecho con EscCard, durante la partida.">
+<style id="fontcss"></style>
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="app/carta.css">
+<style>
+html, body { height: auto; min-height: 100%; }
+body { background: #14181d; color: #e3e8ee; font: 17px/1.45 system-ui, Roboto, sans-serif; overflow: auto; overscroll-behavior-y: contain; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, select { font: inherit; color: inherit; min-height: 46px; padding: 8px 16px; border: 1px solid #3f4b58; border-radius: 9px; background: #1d232a; }
+button:disabled { opacity: .35; }
+:is(button, select, summary, .lcarta):focus-visible { outline: 3px solid #4c95ee; outline-offset: 2px; }
+.lprim { background: #1f6fd1; border-color: #4c95ee; color: #ffffff; font-weight: 600; }
+#banner { display: none; position: static; padding: 14px 16px; background: #4a2f12; color: #fff; }
+#modal .mbox { background: #1d232a; color: inherit; }
+
+/* inicio */
+#linicio { max-width: 620px; margin: 0 auto; padding: 0 20px 48px; }
+#lnavi { max-width: 620px; margin: 0 auto; padding: 14px 20px 0; display: flex; justify-content: space-between; gap: 12px; } #lnavi[hidden] { display: none; }
+#lnavi a { color: #a9b4c1; padding: 12px 0; } .lcarga { text-align: center; padding: 40px; }
+#linicio h1 { font: 400 2.5rem/1.05 Teutonic, serif; margin: 18px 0 10px; color: #ffffff; }
+#linicio h2 { font-size: 1.05rem; margin: 32px 0 8px; }
+#linicio p { margin: 0 0 14px; } #linicio .lsuave { color: #a9b4c1; font-size: 15px; }
+#linicio .lprim { width: 100%; min-height: 56px; font-size: 1.1rem; }
+#linicio ol { margin: 0; padding-left: 1.3em; } #linicio li { margin: 6px 0; }
+.lguardado { display: flex; gap: 8px; margin: 8px 0; } .lguardado button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+
+/* escenario */
+.lbarra { position: sticky; top: 0; z-index: 5; background: #14181d; border-bottom: 1px solid #3f4b58; padding: env(safe-area-inset-top) 10px 0; }
+.lfila { display: flex; align-items: center; gap: 8px; padding: 6px 0; } .lfila b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lfila button { padding: 8px 13px; }
+.ltabs { display: flex; } .ltabs button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; } .ltabs .on { border-color: #4c95ee; color: #ffffff; font-weight: 600; }
+#lcartas { max-width: 1100px; margin: 0 auto; padding: 10px 12px 60px; } #lcartas select { width: 100%; }
+#lcartas h2 { font: 400 1.6rem/1.2 Teutonic, serif; margin: 22px 0 10px; color: #ffffff; }
+.lrejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px 12px; align-items: end; }
+.lcarta { padding: 0; border: 0; background: none; text-align: center; min-width: 0; display: block; line-height: 1.25; font-size: 15px; }
+.lcarta .lcaja { margin: 0 auto 6px; }
+.lcaja { position: relative; overflow: hidden; background: #1d232a; border-radius: 4.5% / 3.3%; } .lcaja .card { transform-origin: 0 0; position: absolute; pointer-events: none; } .lcaja [data-over] { outline: 0 !important; }
+
+/* guía: el texto se adapta al ancho del móvil */
+#lguia { max-width: 760px; margin: 0 auto; padding: 10px 0 60px; } #lguia > select { width: calc(100% - 24px); margin: 0 12px 10px; }
+#lguia .gpag { padding: 18px 18px 30px; background: #efe6d2; overflow-wrap: anywhere; }
+#lguia section { scroll-margin-top: 130px; } #lguia .gpag h1 { font-size: 2.3rem; } #lguia .gpag h2.gesc { font-size: 2rem; }
+#lguia .gimg { height: auto !important; max-height: 80vh; } #lguia .gtab { display: block; overflow-x: auto; }
+#lguia details { margin: 12px 0; } #lguia summary { min-height: 48px; padding: 11px 14px; border: 1px solid #7a2a1c; background: #7a2a1c18; color: #7a2a1c; font-weight: 600; cursor: pointer; }
+#lzoom > div:has(.gmapa) { background: #efe6d2; overflow: hidden; }
+.lmapa { position: relative; overflow: hidden; width: 100%; display: block; padding: 0; border: 1px solid #7d7362; border-radius: 0; background: #fff8; } .lmapa .gmapa, #lzoom .gmapa { transform-origin: 0 0; left: 0; top: 0; } .gmapa .mcard { pointer-events: none; }
+
+#lguia .ltit > .gb:first-of-type h2 { display: none; } /* el título ya está en el botón */
+
+/* una carta */
+#lvisor { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #0b0e11; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+#lvisor[hidden] { display: none; } #lvisor .lfila { padding: 6px 10px; }
+#lzoom { flex: 1; min-height: 0; overflow: auto; display: flex; overscroll-behavior: contain; } #lzoom > div { margin: auto; flex: none; position: relative; }
+#lvisor footer { display: flex; gap: 8px; padding: 8px 10px; } #lvisor footer button { flex: 1; padding: 8px 4px; } #lvisor footer [data-gira] { flex: 2; }
+#status { max-width: 620px; margin: 0 auto; padding: 0 20px 24px; color: #a9b4c1; font-size: 14px; }
+</style>
+</head>
+<body data-prog="lector">
+<nav id="lnavi" class="marca"><a href="index.html">← Inicio</a><span class="vers" hidden></span><button data-idi translate="no">English</button></nav>
+<div id="banner"></div>
+<div id="modal"></div>
+<main id="lector"><p class="lcarga">Cargando…</p></main>
+<div id="lvisor" role="dialog" aria-label="Carta" hidden></div>
+<p id="status" role="status"></p>
+<script src="app/opentype.min.js"></script>
+<script src="app/interfaz-en.js"></script>
+<script src="app/interfaz.js"></script>
+<script src="app/base.js"></script>
+<script src="app/core.js"></script>
+<script src="app/web.js"></script>
+<script src="app/temas.js"></script>
+<script src="app/model.js"></script>
+<script src="app/layout.js"></script>
+<script src="app/graph.js"></script>
+<script src="app/board.js"></script>
+<script src="app/tipografias.js"></script>
+<script src="app/fuentes.js"></script>
+<script src="app/registro.js"></script>
+<script src="app/guia.js"></script>
+<script src="app/numeracion.js"></script>
+<script src="app/revision.js"></script>
+<script src="app/resumen.js"></script>
+<script src="app/robar.js"></script>
+<script src="app/idioma.js"></script>
+<script src="app/plantillas.js"></script>
+<script src="app/tipos.js"></script>
+<script src="app/pdf.js"></script>
+<script src="app/prueba.js"></script>
+<script src="app/exportar.js"></script>
+<script src="app/notas.js"></script>
+<script src="app/comparar.js"></script>
+<script src="app/revguia.js"></script>
+<script src="app/lector.js"></script>
+<script src="app/main.js"></script>
+</body>
+</html>

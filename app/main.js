@@ -4,7 +4,12 @@ let MODE = 'graph';
 let history = [], future = [], lastSnap = '';
 
 // ---------- persistencia / historial ----------
-const snapshot = () => JSON.stringify(P);
+// El proyecto sin la copia de capas de la carta que está abierta en el editor, si sigue igual que su plantilla (openCardEditor)
+function sinCopia(p) {
+  const c = p === P && cartaL(); if (!c?.props.maq || cartaCambiada()) return p;
+  const { maq, ...props } = c.props; return { ...p, nodes: p.nodes.map(n => n === c ? { ...n, props } : n) };
+}
+const snapshot = () => JSON.stringify(sinCopia(P));
 function commit() {
   if (MAQ && bloqueada() && snapshot() !== lastSnap) { restore(lastSnap); return avisaBloqueo(); } // último seguro: una oficial con candado no cambia
   history.push(lastSnap); if (history.length > 80) history.shift(); future = []; if (!MAQ) P.abierto ||= idAbierto(); lastSnap = snapshot(); save(); trasCommit();
@@ -13,10 +18,11 @@ function undo() { if (!history.length) return; future.push(snapshot()); restore(
 function redo() { if (!future.length) return; history.push(snapshot()); restore(future.pop()); }
 function restore(s) {
   const { abierto, exportes } = P; P = JSON.parse(s); if (P.abierto === abierto && exportes) P.exportes = exportes; // deshacer no olvida lo ya exportado
-  registraPropios(); lastSnap = snapshot(); invalidate(); save(); refresh(); }
+  registraPropios(); const c = cartaL(); if (c && !c.props.maq) ponCopia(c); // con una carta abierta se sigue en ella
+  lastSnap = snapshot(); invalidate(); save(); refresh(); }
 let saveT;
 function save() {
-  if (MAQ) return; // MakeCard guarda plantillas (plantillas.js), no proyectos
+  if (MAQ || LECTOR) return; // MakeCard guarda plantillas (plantillas.js), no proyectos
   clearTimeout(saveT);
   saveT = setTimeout(() => {
     alm.pon(STORE, snapshot()).then(() => status('Guardado en el navegador'), () => status('⚠ No se puede guardar en el navegador: usa «⇩ Archivo»'));
@@ -31,12 +37,12 @@ const guardaAbiertos = () => { try { localStorage.setItem(STORE_ABIERTOS, JSON.s
 function ponArchivo(archivo, fecha) { ABIERTOS = Object.fromEntries(Object.entries(ABIERTOS).slice(-20)); ABIERTOS[P.abierto ||= idAbierto()] = { archivo, fecha }; guardaAbiertos(); save(); }
 const infoProyecto = async archivo => { try { const r = await (await pide('api/proyecto-info?' + new URLSearchParams({ archivo }), { cache: 'no-store' })).json(); return r.ok && r.fecha ? r : null; } catch (e) { return null; } };
 const leeProyecto = async a => (await pide('proyectos/' + encodeURIComponent(a), { cache: 'no-store' })).json();
-const paraArchivo = p => { const { abierto, ...o } = p; return o; };
+const paraArchivo = p => { const { abierto, ...o } = sinCopia(p); return o; };
 const fechaTxt = f => new Date(f).toLocaleString(INTERFAZ, { dateStyle: 'medium', timeStyle: 'short' });
 let MIRANDO = false, MIRADO = 0;
 async function miraArchivo() { // al abrir el programa y al volver a su ventana
   const b = deArchivo(), id = P.abierto;
-  if (!SERVER || MAQ || !b || MIRANDO || Date.now() - MIRADO < 2000 || $('#modal').style.display === 'flex') return;
+  if (!SERVER || MAQ || LECTOR || !b || MIRANDO || Date.now() - MIRADO < 2000 || $('#modal').style.display === 'flex') return;
   MIRANDO = true;
   try {
     const i = await infoProyecto(b.archivo); if (!i || i.fecha === b.fecha || i.fecha === b.visto || P.abierto !== id || $('#modal').style.display === 'flex') return;
@@ -335,7 +341,7 @@ async function printPackage(sel, op = {}) {
   manifest.vectores = [...previews].filter(esVector); // los SVG no tienen resolución
   manifest.warnings = warnings;
   files.unshift({ name: 'manifest.json', data: JSON.stringify(manifest, null, 1) });
-  files.push({ name: 'proyecto.makecard.json', data: JSON.stringify(P) });
+  files.push({ name: 'proyecto.makecard.json', data: snapshot() });
   files.push({ name: 'LEEME.txt', data: `Paquete de impresión (${cards.length} cartas, ${dpi} ppp).\r\nPara generar los TIFF/PDF CMYK:\r\n  python exportar_cmyk.py paquete-impresion.zip --tiff "CARPETA_DE_TUS_TIFF" --salida "CARPETA_SALIDA" --pdf\r\nCada Imagen se busca en la carpeta de TIFF por su nombre: ${[...previews].join(', ')}\r\n` });
   status(`Paquete listo: ${cards.length} cartas${warnings.length ? ' · ' + warnings.length + ' avisos' : ''}`);
   return makeZip(files);
@@ -416,7 +422,7 @@ const piezasPropiasDe = json => Object.keys(ASSETS).filter(k => ASSET_INFO[k]?.p
 const esProyecto = o => !!o && Array.isArray(o.nodes) && Array.isArray(o.links) && o.nodes.every(n => KINDS[n.kind] || n.kind === propioLimpio(o.tipos?.[n.kind]?.props?.propio)?.id);
 function loadProjectObj(o, de) { // de = { archivo, fecha } si sale de los proyectos guardados
   if (!esProyecto(o)) return alert('Este archivo no es un proyecto de EscCard.');
-  leaveCardEdit(); L.lastCard = null; P = o; P.abierto = idAbierto(); if (de) { ABIERTOS[P.abierto] = de; guardaAbiertos(); } P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; registraPropios(); ensureTipos(); board('mapa'); board('avance'); ensureGroups(true); G.sel = null; G.thumbCache.clear(); invalidate(); commit(); setMode('graph'); lastBackup = snapshot(); AVISO_OCULTO = ''; revisarPlantillas(); miraLibreria();
+  leaveCardEdit(); L.lastCard = null; P = o; P.abierto = idAbierto(); if (de) { ABIERTOS[P.abierto] = de; guardaAbiertos(); } P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; registraPropios(); ensureTipos(); limpiaCopias(); board('mapa'); board('avance'); ensureGroups(true); G.sel = null; G.thumbCache.clear(); invalidate(); commit(); setMode('graph'); lastBackup = snapshot(); AVISO_OCULTO = ''; revisarPlantillas(); miraLibreria();
 }
 const miraLibreria = () => medirLibreria().then(() => { G.thumbCache.clear(); BD.cache.clear(); refresh(); });
 async function openProject() {
@@ -472,6 +478,7 @@ function bindMain() {
     P.view = { x: (r.width - (x1 - x0) * z) / 2 - x0 * z, y: 60 - y0 * z, z }; applyView(); drawLinks(); save();
   };
   window.addEventListener('keydown', e => {
+    if (MODE === 'layout' && teclaCarta(e)) return;
     if (isTyping()) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
@@ -485,7 +492,7 @@ async function init() {
   let saved = null;
   try { saved = JSON.parse(await alm.lee(STORE)); } catch (e) {}
   if (esProyecto(saved)) P = saved; else newProject();
-  registraPropios(); ensureTipos(); board('mapa'); board('avance'); ensureGroups(true);
+  registraPropios(); ensureTipos(); limpiaCopias(); board('mapa'); board('avance'); ensureGroups(true);
   P.library = P.library || {};
   lastSnap = snapshot();
   setMode('graph');
@@ -493,7 +500,7 @@ async function init() {
   revisarPlantillas(); miraArchivo(); miraLibreria();
 }
 // Hasta que no está todo leído, los botones no responden
-document.addEventListener('DOMContentLoaded', () => { document.body.classList.add('cargando'); init().finally(() => document.body.classList.remove('cargando')); });
+document.addEventListener('DOMContentLoaded', () => { document.body.classList.add('cargando'); (LECTOR ? initLector() : init()).finally(() => document.body.classList.remove('cargando')); });
 
 
 // =====================================================================
@@ -717,7 +724,7 @@ function revisarCartas() {
 // ---------- 5. Copias de seguridad automáticas en proyectos/copias ----------
 var lastBackup = '';
 async function backup(force) {
-  if (!SERVER || MAQ) return;
+  if (!SERVER || MAQ || LECTOR) return;
   const s = snapshot(); if (!force && s === lastBackup) return;
   try {
     const r = await (await pide('api/copia?nombre=' + encodeURIComponent((P.nombre || '').trim() || 'sin-nombre'), { method: 'POST', body: s })).json();
@@ -725,7 +732,7 @@ async function backup(force) {
   } catch (e) { /* el servidor puede estar cerrado: se reintenta luego */ }
 }
 setInterval(() => backup(false), 3 * 60 * 1000);
-window.addEventListener('pagehide', () => { if (SERVER && !WEB && !MAQ && snapshot() !== lastBackup) navigator.sendBeacon('api/copia?nombre=' + encodeURIComponent((P.nombre || '').trim() || 'sin-nombre'), snapshot()); });
+window.addEventListener('pagehide', () => { if (SERVER && !WEB && !MAQ && !LECTOR && snapshot() !== lastBackup) navigator.sendBeacon('api/copia?nombre=' + encodeURIComponent((P.nombre || '').trim() || 'sin-nombre'), snapshot()); });
 async function openCopias() {
   const r = await (await pide('api/proyectos?copias=1')).json();
   const m = modal('Copias de seguridad', r.proyectos.length ? `<p class="suave">Se guardan solas cada 3 minutos (si hay cambios) en <b>${WEB ? 'este navegador' : 'proyectos/copias/'}</b>; se conservan las ${WEB ? 10 : 30} últimas de cada proyecto.</p><ul class="plist">${r.proyectos.map(p => `<li data-p="${esc(p)}">${esc(p)}</li>`).join('')}</ul>` : '<p>Aún no hay copias.</p>');
