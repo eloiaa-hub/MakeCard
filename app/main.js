@@ -61,7 +61,7 @@ function avisaArchivo(i, guardando) {
 async function abreProyecto(p) { const f = await infoProyecto(p); loadProjectObj(await leeProyecto(p), f && { archivo: p, fecha: f.fecha }); }
 window.addEventListener('focus', () => miraArchivo()); document.addEventListener('visibilitychange', () => { if (!document.hidden) miraArchivo(); });
 const status = t => { $('#status').textContent = t; };
-function refresh() { const pn = $('#pname'); if (pn && document.activeElement !== pn) pn.value = P.nombre || ''; if (MODE === 'graph') { renderMain(); renderInspector(); } else { if (!ltpl()) return MAQ ? abrirPlantilla('peligro', true) : setMode('graph'); renderLayout(); } }
+function refresh() { pintaNotas(); const pn = $('#pname'); if (pn && document.activeElement !== pn) pn.value = P.nombre || ''; if (MODE === 'graph') { renderMain(); renderInspector(); } else { if (!ltpl()) return MAQ ? abrirPlantilla('peligro', true) : setMode('graph'); renderLayout(); } }
 
 function setMode(m) {
   if (m !== 'layout') leaveCardEdit();
@@ -180,6 +180,7 @@ function renderInspector() {
       if (a === 'dup') duplicateG(n.id);
       if (a === 'png') { const c = resolveCard(n); for (let f = 0; f < c.faces.length; f++) if (c.faces[f].nodes.length) download(await facePNG(c, f, 1), fileBase(n) + (f ? '-b' : '-a') + '.png'); }
     };
+    notasPanel(n, row);
     plantillaPanel(n, row);
     if (GROUP_OF[n.kind]) { // cartas de pestaña: la colección se elige aquí
       const cols = P.nodes.filter(c => c.kind === 'coleccion'), cur = colOf(n);
@@ -457,7 +458,7 @@ function bindMain() {
   $('#btnReload').onclick = async () => { await loadResources(); refresh(); revisarPlantillas(); };
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
   $('#btnPrint').onclick = () => abrirPrueba(); $('#btnPack').onclick = () => exportarMenu();
-  $('#btnHoja').onclick = openHoja; $('#btnImport').onclick = importMenu; $('#btnRevisar').onclick = () => revisar(); $('#btnResumen').onclick = () => abrirResumen(); bindBuscar();
+  $('#btnHoja').onclick = openHoja; $('#btnImport').onclick = importMenu; $('#btnNotas').onclick = abrirNotas; $('#btnComparar').onclick = abrirComparar; $('#btnRevisar').onclick = () => revisar(); $('#btnResumen').onclick = () => abrirResumen(); bindBuscar();
   $('#btnLib').onclick = () => pickFiles('image/*,.json,.tif,.tiff', true, MAQ ? subirPiezas : importPieces);
   $('#btnBajar').onclick = bajarProyecto;
   $('#gnumera').onclick = () => { selectG(null); $('#inspector').scrollTop = 0; };
@@ -852,7 +853,7 @@ function duplicarColeccion(id) {
   GROUP_KINDS.flatMap(groupsOf).filter(g => parentOf(g) === col).forEach(g => {
     const g2 = clone(g); g2.id = uid(); g2.x = g.x; g2.y = g.y + (nueva.y - col.y); P.nodes.push(g2); addLink(g2.id, nueva.id, 'cartas'); mapa[g.id] = g2.id;
     P.nodes.filter(c => grupoKind(c) === g.kind && grupoDe(c) === g).forEach(c => {
-      const c2 = clone(c); c2.id = uid(); c2.props.grupo = g2.id; P.nodes.push(c2); mapa[c.id] = c2.id; n++;
+      const c2 = clone(c); c2.id = uid(); delete c2.props.notas; c2.props.grupo = g2.id; P.nodes.push(c2); mapa[c.id] = c2.id; n++;
       if (c2.kind === 'lugar') delete c2.props.data.simbolo;
     });
   });

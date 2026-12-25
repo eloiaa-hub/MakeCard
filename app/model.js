@@ -614,7 +614,7 @@ function exampleProject() {
   const col = add('coleccion', X, g('defectos').y + 200, { nombre: 'Costa brava', icono: 'Conjunto ola' });
   addLink(col.id, ref.id, 'colecciones');
   [tr, en, eu].forEach(c => setCardColeccion(c, col.id));
-  const h = board('avance'); h.pos[p1.id] = { x: 40, y: 40 }; h.pos[p2.id] = { x: 460, y: 40 }; h.pos[a1.id] = { x: 40, y: 380 };
+  const h = board('avance');
   h.edges.push({ id: uid(), from: p1.id, to: p2.id });
   const m = board('mapa'); m.pos[l1.id] = { x: 300, y: 40 }; m.pos[l2.id] = { x: 60, y: 480 }; m.pos[l3.id] = { x: 540, y: 480 };
   m.edges.push({ id: uid(), from: l1.id, to: l2.id, both: true }, { id: uid(), from: l1.id, to: l3.id, both: true }, { id: uid(), from: l2.id, to: l3.id, both: false });

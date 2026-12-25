@@ -1,6 +1,6 @@
-// «⚠ Revisar» con tres hojas: Cartas (revisarCartas, main.js) · Textos de juego · Imprenta (tinta y resolución)
+// «⚠ Revisar» con sus hojas: Cartas (revisarCartas, main.js) · Textos de juego · Guía (revguia.js) · Imprenta (tinta y resolución) · Inglés (idioma.js)
 const REV = { hoja: 'cartas', imprenta: null, texto: null };
-const REV_HOJAS = { cartas: 'Cartas', textos: 'Textos de juego', imprenta: 'Imprenta', ingles: 'Inglés' };
+const REV_HOJAS = { cartas: 'Cartas', textos: 'Textos de juego', guia: 'Guía', imprenta: 'Imprenta', ingles: 'Inglés' };
 const REV_ICO = { grave: '⛔', aviso: '⚠', info: 'ℹ' };
 
 function revisar(hoja) {
@@ -12,6 +12,7 @@ function revisar(hoja) {
     const d = m.querySelector('#revcuerpo');
     if (REV.hoja === 'cartas') d.innerHTML = revisarCartas();
     if (REV.hoja === 'textos') { await cargarTerminos(); d.innerHTML = textosHTML(); }
+    if (REV.hoja === 'guia') { await cargarTerminos(); d.innerHTML = guiaRevHTML(); }
     if (REV.hoja === 'ingles') d.innerHTML = inglesHTML();
     if (REV.hoja === 'imprenta') { d.innerHTML = imprentaHTML(); d.querySelectorAll('.card').forEach(autofit); }
   };
@@ -23,6 +24,8 @@ function revisar(hoja) {
     if (b.dataset.medir != null) medirImprenta(m, pinta);
     if (b.dataset.terminos != null) editarTerminos();
     if (b.dataset.corrige != null) { corregirTexto(REV.texto[+b.dataset.corrige]); pinta(); }
+    if (b.dataset.gcorr != null) { corregirGuia(REV.guia[+b.dataset.gcorr]); pinta(); }
+    if (b.dataset.girs) irAGuia(b.dataset.girs);
     if (b.dataset.conocido != null) guardarTerminos(anadirConocido(TERMINOS.texto, b.dataset.conocido)).then(pinta);
   };
   cuerpo.onchange = e => {
@@ -42,7 +45,7 @@ function listaAvisos(porCarta) {
 // ---------- Imprenta: tinta total y resolución de las imágenes ----------
 const CONTROL_DEF = { tinta: 300, ppp: 250, bajar: true }; // bajar: bajar la tinta al exportar (exportar.js)
 const ajustesControl = () => ({ ...CONTROL_DEF, ...(P.control || {}) });
-const huella = () => JSON.stringify(P, (k, v) => k === 'view' || k === 'exportes' || k === 'abierto' ? undefined : v); // el proyecto sin lo que no cambia las cartas
+const huella = () => JSON.stringify(P, (k, v) => k === 'view' || k === 'exportes' || k === 'abierto' || k === 'notas' && Array.isArray(v) ? undefined : v); // el proyecto sin lo que no cambia las cartas
 const esVector = name => { const f = ASSET_INFO[name]?.archivo; return P.library[name] ? /^data:image\/svg/.test(P.library[name].src) : f ? /\.svg$/i.test(f) && /^data:image\/svg/.test(assetByName(name) || '') : /^data:image\/svg/.test(assetByName(name) || ''); };
 async function medirImprenta(m, pinta) {
   const cards = allCards(), A = ajustesControl(), d = m.querySelector('#revavance'), b = m.querySelector('[data-medir]');

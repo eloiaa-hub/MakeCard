@@ -70,7 +70,7 @@ function pintaAvisoPl() {
   const bt = $('#btnPlant'); if (bt) bt.innerHTML = '▣ Plantillas' + (ps.length ? ` <b class="globo">${ps.length}</b>` : '');
   if (!ps.length || clave === AVISO_OCULTO) { box.style.display = 'none'; return; }
   const noms = ps.map(id => `«${esc(nombrePl(id))}»`).join(', ');
-  box.innerHTML = `<span>▣ ${ps.length === 1 ? `La plantilla ${noms} de este proyecto es distinta de la de la biblioteca.` : `${ps.length} plantillas de este proyecto son distintas de las de la biblioteca: ${noms}.`} Tus cartas no han cambiado.</span><button class="primario" data-ver>Ver antes y después</button><button data-no>Ahora no</button>`;
+  box.innerHTML = `<span>▣ ${ps.length === 1 ? `La plantilla ${noms} de este proyecto es distinta de la de la biblioteca.` : `${ps.length} plantillas de este proyecto son distintas de las de la biblioteca: ${noms}.`} Tus cartas no han cambiado.</span><button class="primario" data-ver>${ps.length === 1 ? 'Ver antes y después' : 'Ver y actualizar todas'}</button><button data-no>Ahora no</button>`;
   box.style.display = 'flex';
   box.querySelector('[data-ver]').onclick = plantillasProyecto;
   box.querySelector('[data-no]').onclick = () => { AVISO_OCULTO = clave; pintaAvisoPl(); };
@@ -111,14 +111,28 @@ function plantillasProyecto() {
     const cuenta = cs.length ? `${plural(cs.length, 'carta')}${propias ? ` (${propias} con ajustes propios, que no cambia${propias === 1 ? '' : 'n'})` : ''}` : 'sin cartas';
     if (e === 'ok' || e === 'sola') return `<li class="plok"><b>${esc(t.props.name)}</b> <span class="suave">${cuenta} · ${e === 'ok' ? '✓ al día' : 'solo está en este proyecto'}</span></li>`;
     const c = cs.find(x => !x.props.maq && x.kind !== 'especial'), porMaq = t.origen && t.origen.rev === revPl(t.props);
-    return `<li class="plcambio" data-id="${esc(id)}"><div><b>${esc(t.props.name)}</b> <span class="suave">${cuenta}</span></div>
+    return `<li class="plcambio" data-id="${esc(id)}"><div><label title="Marcada: se actualiza con el botón de arriba"><input type="checkbox" data-marca="${esc(id)}" ${e === 'cambio' ? 'checked' : ''}> <b>${esc(t.props.name)}</b></label> <span class="suave">${cuenta}</span></div>
       <div class="hint">${porMaq ? 'La plantilla se ha cambiado en MakeCard después de usarla aquí.' : 'Este proyecto lleva una versión propia de la plantilla, distinta de la de la biblioteca.'}${e === 'propia' ? ' <b>Has decidido mantener la de este proyecto.</b>' : ''}</div>
       <div class="plpar"><div><h4>Ahora, en este proyecto</h4><div class="plcaras">${carasHTML(t.tipo, t.props, c)}</div></div><div><h4>En la biblioteca</h4><div class="plcaras">${carasHTML(t.tipo, LIB[id].plantilla, c)}</div></div></div>
       <div class="row"><button class="primary" data-act title="Pone la de la biblioteca en este proyecto (se puede deshacer con Ctrl+Z)">Usar la de la biblioteca${usan ? ` (cambia ${plural(usan, 'carta')})` : ''}</button>${e === 'cambio' ? '<button data-man>Mantener la de este proyecto</button>' : ''}${esOficial(id) && baseDe(id) !== 'especial' ? '<button data-mia title="Guarda la de este proyecto en tu biblioteca y la siguen usando las mismas cartas">Guardarla como plantilla mía…</button>' : ''}</div></li>`;
   };
-  const m = modal('Plantillas de este proyecto', `<p class="suave">El proyecto guarda una copia de cada plantilla que usa. Las plantillas se diseñan en <b>MakeCard</b>; aquí decides si este proyecto usa los cambios.</p><ul class="pllista">${ids.map(fila).join('')}</ul>`);
+  const distintas = ids.filter(id => ['cambio', 'propia'].includes(estadoPl(id)));
+  const m = modal('Plantillas de este proyecto', `<p class="suave">El proyecto guarda una copia de cada plantilla que usa. Las plantillas se diseñan en <b>MakeCard</b>; aquí decides si este proyecto usa los cambios.</p>${distintas.length ? `<div class="plbarra"><button class="primary" data-todas></button><button data-marcar="1">Marcar todas</button><button data-marcar="">Desmarcar todas</button><span class="suave">Desmarca las que no quieras cambiar. Se deshace todo junto con Ctrl+Z.</span></div>` : ''}<ul class="pllista">${ids.map(fila).join('')}</ul>`);
   m.querySelector('.mbox').classList.add('plancha'); ajusta(m);
+  const marcas = () => [...m.querySelectorAll('[data-marca]')], elegidas = () => marcas().filter(x => x.checked).map(x => x.dataset.marca);
+  const cuentaMarcas = () => { // cartas que cambian de verdad: sin las de ajustes propios y sin contar dos veces la misma
+    const b = m.querySelector('[data-todas]'); if (!b) return; const s = elegidas(), n = new Set(s.flatMap(id => cartasDePl(id).filter(c => !c.props.maq))).size;
+    b.disabled = !s.length; b.textContent = s.length ? `Actualizar ${plural(s.length, 'plantilla')} (cambia ${plural(n, 'carta')})` : 'Ninguna plantilla marcada';
+  };
+  cuentaMarcas(); m.querySelector('.mbody').onchange = cuentaMarcas;
   m.querySelector('.mbody').onclick = async e => {
+    const bt = e.target.closest('button');
+    if (bt?.dataset.marcar != null) { marcas().forEach(x => { x.checked = !!bt.dataset.marcar; }); return cuentaMarcas(); }
+    if (bt?.dataset.todas != null) {
+      const s = elegidas(); s.forEach(id => { P.tipos[id] = buildTipo(id); }); trasCambioPl();
+      if (pendientesPl().length) plantillasProyecto(); else m.style.display = 'none';
+      return status(s.length === 1 ? 'Actualizada 1 plantilla. Se puede deshacer con Ctrl+Z' : `Actualizadas ${s.length} plantillas. Se puede deshacer con Ctrl+Z`);
+    }
     const b = e.target.closest('button'), id = b?.closest('[data-id]')?.dataset.id; if (!id) return;
     if (b.dataset.act != null) { P.tipos[id] = buildTipo(id); status(`Plantilla «${nombrePl(id)}» actualizada en este proyecto`); }
     else if (b.dataset.man != null) P.tipos[id].visto = LIB[id].rev;

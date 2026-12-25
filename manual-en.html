@@ -120,7 +120,7 @@
   <p>Each tab in EscCard gathers a group of cards. Add them with the buttons on the ribbon and fill in their data in the panel on the right. Double-click, or press ✎, to open the card large.</p>
   <ul>
     <li><b>Nodes</b> is the overview: the Scenario card, the card groups and the collections. A collection is a set of cards with its own icon and its own numbering 1/4, 2/4…</li>
-    <li><b>Threat and Goal:</b> join each card to the next one with an arrow. The number 1a, 1b, 2a… follows the arrows.</li>
+    <li><b>Threat and Goal:</b> join each card to the next one with an arrow. The number 1a, 1b, 2a… follows the arrows. They lay themselves out from top to bottom; if you move one, “▥ Lay out vertically” sorts them again.</li>
     <li><b>Locations:</b> place them as on the table and drag the <b>+</b> of one to another to connect them. Click an arrow to make it one-way or delete it. The connection icons appear by themselves. <b>🗺 Map PDF</b> creates a help sheet.</li>
     <li><b>Story allies:</b> characters or items found during the story that help the players. In each card's panel you choose the <b>Back type</b>: <i>Scenario card back</i> (the most common, image only), <i>Player card back</i> (image only, for campaigns where the card joins a deck), <i>Unique foe</i> or <i>Hazard</i> (the ally may turn against the players) and <i>Story</i> (flipping it reveals something about the plot). The last three have their own texts and number the card with a and b. If you leave health or spirit empty, they are not shown. To turn an Item card you already have in Characters into one, select it and press <b>☻ Turn into a Story ally</b> in the panel on the right. In Excel, its type is <code>Story ally</code> and the back goes in the <code>reverso</code> column.</li>
     <li>In the other tabs you can move the cards and group them however you like. <b>▤ Arrange in rows</b> tidies them up.</li>
@@ -148,6 +148,8 @@
     <li><b>⚠ Check</b> warns you about texts that don't fit, missing assets, repeated numbers, misspelled icons and words that differ from your list of terms. The game texts page checks the Spanish texts.</li>
     <li><b>📊 Summary</b> counts the cards of each type and the averages of their values.</li>
     <li><b>🎴 Draw</b> shuffles the deck of Foes and Hazards and draws on screen, to try the scenario without printing.</li>
+    <li><b>📝 Notes</b> keeps what you notice while testing: “Too strong”, “Unclear”, a typo… Write them in each card’s panel or with 📝 while you draw, and tick them once solved.</li>
+    <li><b>⇄ Compare</b> shows which cards and texts change between two versions of a project, including a backup.</li>
   </ul>
 </section>
 <section id="exportar"><h2>Exporting</h2>
@@ -175,6 +177,9 @@
     <li><b>Collection icon:</b> type <code>[col:Name]</code>, or <code>[col:scenario]</code> for the scenario's icon. They are also under “Icons and formatting”. For any other asset: <code>[img:Asset name]</code>.</li>
     <li><b>Image boxes:</b> loose images for the empty areas, with a straight or round frame and blurred edges. Drag them to move them and pull the handles to reshape them. If one is under the text, pick it with <kbd>Alt</kbd> + click.</li>
     <li><b>Resolutions:</b> each one can have a colored background with transparency.</li>
+    <li><b>Tables:</b> type each row on one line, with the columns between bars: <code>| Token | Effect |</code>. The first row is the header.</li>
+    <li><b>Heading color:</b> the color box next to a heading changes it in that section only.</li>
+    <li><b>Checking the guide:</b> in <b>⚠ Check</b> → “Guide”, its texts are compared with the cards: names, copies, numbers and resolutions.</li>
   </ul>
 </section>
 <section id="fuentes"><h2>Fonts</h2>

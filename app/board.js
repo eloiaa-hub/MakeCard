@@ -99,14 +99,55 @@ function galeriaPlace() {
   });
   return labels;
 }
+// Amenaza y Objetivo en vertical, como un libro abierto: Amenazas a la izquierda y Objetivos a la derecha, cada número en su
+// fila. Se colocan solos siguiendo las flechas; al arrastrar una carta la pestaña queda a mano (b.libre).
+const HIST = { x: 80, y: 60, lomo: 8, sep: 84, zona: 110, desvio: 30 };
+// Los proyectos de antes se colocaban en dos filas: si las cartas siguen ahí, pasan a vertical; si se han movido a mano, se quedan como están
+function pasaVertical() {
+  const b = board('avance'); if (b.vertical) return false; b.vertical = 1;
+  const cs = cardsOfTab().filter(c => b.pos[c.id]), enFila = c => { const p = b.pos[c.id], sz = cardBoxSize(c); return p.y === (c.kind === 'amenaza' ? 40 : 160 + sz.h) && (p.x - 40) % (sz.w + 100) === 0; };
+  if (cs.length && !cs.every(enFila)) { b.libre = 1; return false; }
+  return true;
+}
+function colocarAvance() {
+  const b = board('avance'), zonas = new Map(), num = ordenHistoria(), conFlecha = new Set(b.edges.flatMap(e => [e.from, e.to]));
+  cardsOfTab().forEach(c => { const k = zonaDe(c); if (!zonas.has(k)) zonas.set(k, { amenaza: [], objetivo: [] }); zonas.get(k)[c.kind].push(c); });
+  let y = HIST.y;
+  [...zonas.entries()].sort((p, q) => (q[0] === 'Escenario') - (p[0] === 'Escenario')).forEach(([, z]) => {
+    // niveles: nivel → cartas de ese número (varias si hay Objetivos alternativos); las cartas sin flechas van detrás, una por fila
+    const niveles = cs => {
+      const m = new Map(), sueltas = []; cs.forEach(c => { if (!conFlecha.has(c.id)) return sueltas.push(c); const k = num[c.id]; m.set(k, [...(m.get(k) || []), c]); });
+      let n = Math.max(0, ...m.keys()); sueltas.forEach(c => m.set(++n, [c])); return m;
+    };
+    const izq = niveles(z.amenaza), der = niveles(z.objetivo), alto = cs => cs.reduce((s, c) => s + cardBoxSize(c).h + HIST.sep, 0);
+    const ancho = Math.max(BW.landscape, ...z.amenaza.map(c => cardBoxSize(c).w));
+    [...new Set([...izq.keys(), ...der.keys()])].sort((p, q) => p - q).forEach(k => {
+      const P1 = izq.get(k) || [], A1 = der.get(k) || [], h = Math.max(alto(P1), alto(A1));
+      [[P1, 0], [A1, 1]].forEach(([cs, lado]) => {
+        let cy = y + (h - alto(cs)) / 2;
+        cs.forEach(c => { const sz = cardBoxSize(c); b.pos[c.id] = { x: HIST.x + (lado ? ancho + HIST.lomo : ancho - sz.w), y: Math.round(cy) }; cy += sz.h + HIST.sep; });
+      });
+      y += h;
+    });
+    y += HIST.zona;
+  });
+}
+function recolocarAvance() { delete board('avance').libre; commit(); renderBoard(); fitBoard(); status('Amenazas y Objetivos colocados en vertical (Ctrl+Z para volver a tu colocación)'); }
+// Lleva la vista hasta una carta si no se ve entera
+function verCarta(id) {
+  const p = boxOf(id), v = bview(), r = $('#board').getBoundingClientRect(), x = p.x * v.z + v.x, y = p.y * v.z + v.y;
+  if (x >= 0 && y >= 40 && x + p.w * v.z <= r.width && y + p.h * v.z <= r.height) return;
+  v.x = r.width / 2 - p.cx * v.z; v.y = r.height / 2 - p.cy * v.z; applyBView(); save();
+}
 function autoPlace() {
   const b = board(TAB), cards = cardsOfBoard();
+  if (TAB === 'avance' && !b.libre) return colocarAvance();
   cards.forEach(c => {
     if (b.pos[c.id]) return;
     const sz = cardBoxSize(c);
-    if (TAB === 'avance') { // amenazas arriba, objetivos abajo
-      const row = c.kind === 'amenaza' ? 0 : 1, same = cards.filter(x => x.kind === c.kind && b.pos[x.id]);
-      b.pos[c.id] = { x: 40 + same.length * (sz.w + 100), y: 40 + row * (sz.h + 120) };
+    if (TAB === 'avance') { // colocada a mano: debajo de la última de su tipo
+      const same = cards.filter(x => x.kind === c.kind && b.pos[x.id]).map(x => boxOf(x.id)).sort((p, q) => p.y - q.y).pop();
+      b.pos[c.id] = same ? { x: same.x, y: same.y + same.h + HIST.sep } : { x: HIST.x + (c.kind === 'objetivo' ? BW.landscape + HIST.lomo : 0), y: HIST.y };
     } else {
       const placed = cards.filter(x => b.pos[x.id]).length;
       b.pos[c.id] = { x: 40 + (placed % 4) * (sz.w + 140), y: 40 + Math.floor(placed / 4) * (sz.h + 120) };
@@ -128,7 +169,7 @@ function boardThumb(n) {
 }
 function renderBoard() {
   const host = $('#bworld'); if (!host) return;
-  ensureSimbolos(); const gal = GALERIA[TAB], glabels = gal ? galeriaPlace() : []; if (!gal) autoPlace();
+  ensureSimbolos(); const encajar = TAB === 'avance' && pasaVertical(); const gal = GALERIA[TAB], glabels = gal ? galeriaPlace() : []; if (!gal) autoPlace();
   const b = board(TAB), cards = cardsOfBoard().filter(c => b.pos[c.id]);
   const label = n => { const r = resolveCard(n); return n.kind === 'lugar' ? '' : gal ? `<span class="bord">nº ${esc(r.data.numero || '')}</span>` : `<span class="bord">${esc(r.data.etiqueta || KINDS[n.kind].label)} ${esc(r.data.orden || '')}</span>`; };
   host.innerHTML = `<svg id="bedges"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
@@ -140,23 +181,25 @@ function renderBoard() {
     `<div id="bzonas">${gal && !esLibre() ? '' : zonasHTML(cards)}</div>` +
     (cards.length ? '' : `<div class="bempty">${TAB === 'mapa' ? 'Aún no hay cartas de Lugar. Pulsa «+ Lugar».' : gal ? (TAB === 'personajes' ? 'Aún no hay cartas de personaje. Pulsa el botón de una clase (Guerrero, Erudito…) y elige el tipo de carta.' : TAB === 'apoyos' ? 'Aún no hay Apoyos Historia. Pulsa arriba «Personaje no jugador» u «Objeto del escenario».' : TAB === 'otras' ? 'Aún no hay cartas especiales. Pulsa arriba «Carta de Escenario» o «Elegir anverso y reverso…».' : TAB === 'defectos' ? 'Aún no hay defectos. Pulsa arriba el tipo: Peligro, Objeto, Objeto único, Acción, Talento o Adversario.' : `Aún no hay cartas. Pulsa ${BOARD_KINDS[TAB].map(k => '«+ ' + KINDS[k].label + '»').join(' o ')}.`) : 'Aún no hay Amenazas ni Objetivos. Pulsa «+ Amenaza» o «+ Objetivo».'}</div>`);
   host.querySelectorAll('.bcard').forEach(d => { const el = boardThumb(gnode(d.dataset.id)); d.querySelector('.bthumb').appendChild(el); if (el._fresh) { autofit(el); el._fresh = false; } });
-  applyBView(); drawEdges(); markSelB();
+  applyBView(); drawEdges(); markSelB(); pintaNotas(); if (encajar) fitBoard();
   $('#btools .bface').innerHTML = TAB === 'mapa' ? `<button data-face="0" class="${BD.face.mapa === 0 ? 'on' : ''}">Sin revelar</button><button data-face="1" class="${BD.face.mapa === 1 ? 'on' : ''}">Revelado</button><button data-mapapdf title="PDF de ayuda para colocar los lugares al jugar: página 1 con las cartas y las flechas, página 2 del tamaño de una carta con los símbolos y las flechas">🗺 PDF del mapa</button>`
     : `<button data-face="0" class="${(BD.face[TAB] || 0) === 0 ? 'on' : ''}">Anverso</button><button data-face="1" class="${BD.face[TAB] === 1 ? 'on' : ''}">Reverso</button>`;
-  $('#bauto').style.display = esLibre() ? '' : 'none'; $('#bnumera').style.display = esLibre() || TAB === 'mapa' && cards.length > 1 ? '' : 'none';
+  { const h = TAB === 'avance', a = $('#bauto'); a.style.display = esLibre() || h && b.libre ? '' : 'none'; a.textContent = h ? '▥ Recolocar en vertical' : '▤ Recolocar en filas'; a.title = h ? 'Vuelve a colocar solas las Amenazas (izquierda) y los Objetivos (derecha), de arriba abajo siguiendo las flechas' : 'Vuelve a colocar las cartas en filas, en su orden'; }
+  $('#bnumera').style.display = esLibre() || TAB === 'mapa' && cards.length > 1 ? '' : 'none';
   const gf = grupoFiltro();
   $('#btools .badd').innerHTML = (gf ? `<span class="bfiltro" style="--c:${KINDS[gf.kind].color}">Solo «${esc(KINDS[gf.kind].label)}» de ${esc(parentOf(gf)?.kind === 'coleccion' ? parentOf(gf).props.nombre : 'Escenario')} <button data-todas title="Ver todas las cartas de esta pestaña">✕ Ver todas</button></span>` : '') + '';
   $('#bhelp').textContent = grupoFiltro() ? 'Solo las cartas de este nodo. «✕ Ver todas» o la pestaña de arriba: todas, separadas por Escenario y colecciones. Las cartas nuevas entran en este nodo.' : TAB === 'col' ? 'Todas las cartas de esta colección, de cualquier tipo (una fila por tipo). Arrastra las cartas para colocarlas como quieras. Doble clic: editarla. Para quitar una carta, elige otra colección en su panel.' : gal ? 'Arrastra las cartas para ordenarlas y agruparlas como quieras: su número solo cambia si pulsas «№ Numerar así»; Mayús + arrastrar en el fondo: seleccionar varias y moverlas juntas. La colección se elige en el panel de la carta; el orden de numeración, en el panel de la derecha (▲▼). Doble clic en una carta: editarla.'
     : TAB === 'mapa'
     ? 'Arrastra el «+» de un lugar hasta otro para conectarlos (doble sentido). Clic en una flecha: cambiar sentido o borrar. Los iconos de conexión se ponen solos en los círculos de abajo.'
-    : 'Arrastra el «+» de una Amenaza (o de un Objetivo) hasta la carta siguiente para encadenarlos. La numeración 1a/1b, 2a/2b… sigue las flechas.';
+    : 'Arrastra el «+» de una Amenaza (o de un Objetivo) hasta la carta siguiente para encadenarlos. La numeración 1a/1b, 2a/2b… sigue las flechas, y las cartas se colocan solas de arriba abajo: Amenazas a la izquierda, Objetivos a la derecha.';
   $('#bhelp').style.display = cards.length ? '' : 'none';
 }
 // Marcos «Escenario» / colección alrededor de sus cartas (Lugares y Amenaza y Objetivo)
 function zonasHTML(cards) {
+  const mx = TAB === 'avance' ? 48 : 24; // sitio para las flechas que rodean cartas
   const zs = new Map(); cards.forEach(c => { const k = zonaDe(c); if (!zs.has(k)) zs.set(k, { col: TAB === 'col' ? null : colOf(c), cs: [] }); zs.get(k).cs.push(c); });
   if (zs.size < 2 && !(zs.size === 1 && [...zs.keys()][0] !== 'Escenario')) return '';
-  return [...zs.entries()].map(([k, z]) => { const bs = z.cs.map(c => boxOf(c.id)); const x0 = Math.min(...bs.map(b => b.x)) - 24, y0 = Math.min(...bs.map(b => b.y)) - 52, x1 = Math.max(...bs.map(b => b.x + b.w)) + 24, y1 = Math.max(...bs.map(b => b.y + b.h)) + 48; const ic = z.col && assetByName(z.col.props.icono);
+  return [...zs.entries()].map(([k, z]) => { const bs = z.cs.map(c => boxOf(c.id)); const x0 = Math.min(...bs.map(b => b.x)) - mx, y0 = Math.min(...bs.map(b => b.y)) - 52, x1 = Math.max(...bs.map(b => b.x + b.w)) + mx, y1 = Math.max(...bs.map(b => b.y + b.h)) + 48; const ic = z.col && assetByName(z.col.props.icono);
     return `<div class="bzona${z.col ? ' col' : ''}" style="left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px"><span>${ic ? `<img src="${ic}"/>` : ''}${esc(k)} (${z.cs.reduce((s, c) => s + copiasDe(c), 0)})</span></div>`; }).join('');
 }
 function renderZonas() { const z = $('#bzonas'); if (z && (!GALERIA[TAB] || esLibre())) z.innerHTML = zonasHTML(cardsOfBoard().filter(c => board(TAB).pos[c.id])); }
@@ -168,6 +211,16 @@ function clip(bx, tx, ty) {
   const s = Math.min(dx ? (bx.w / 2 + 8) / Math.abs(dx) : Infinity, dy ? (bx.h / 2 + 8) / Math.abs(dy) : Infinity);
   return [bx.cx + dx * s, bx.cy + dy * s];
 }
+// Flecha de Amenaza y Objetivo entre dos cartas de la misma columna: sale por debajo del nombre y, si hay otra carta en medio
+// (Objetivos alternativos), la rodea por fuera. null = flecha recta normal.
+function flechaAvance(e, A, B) {
+  if (Math.abs(A.cx - B.cx) > 60 || B.y < A.y + A.h + 40) return null;
+  const y0 = A.y + A.h + 30, y1 = B.y - 8;
+  const medio = cardsOfBoard().some(c => { if (c.id === e.from || c.id === e.to || !board(TAB).pos[c.id]) return false; const q = boxOf(c.id); return q.y < B.y && q.y + q.h > A.y + A.h && q.x < B.cx && q.x + q.w > B.cx; });
+  if (!medio) return `M${A.cx},${y0} L${B.cx},${y1}`;
+  const der = gnode(e.from).kind === 'objetivo', a = der ? A.x + A.w : A.x, b = der ? B.x + B.w : B.x, s = der ? 1 : -1, x = (der ? Math.max(a, b) : Math.min(a, b)) + s * HIST.desvio, ya = A.y + A.h * 0.75, yb = B.y + B.h * 0.25;
+  return `M${a + s * 4},${ya} L${x},${ya} L${x},${yb} L${b + s * 6},${yb}`;
+}
 function drawEdges(temp) {
   const svg = $('#bedges'); if (!svg) return;
   const defs = svg.querySelector('defs').outerHTML; let html = '';
@@ -175,7 +228,7 @@ function drawEdges(temp) {
     if (!gnode(e.from) || !gnode(e.to) || !board(TAB).pos[e.from] || !board(TAB).pos[e.to]) return;
     const A = boxOf(e.from), B = boxOf(e.to), a = clip(A, B.cx, B.cy), b = clip(B, A.cx, A.cy);
     const both = TAB === 'mapa' && e.both !== false, sel = BD.selEdge === e.id;
-    const d = `M${a[0]},${a[1]} L${b[0]},${b[1]}`;
+    const d = TAB === 'avance' && flechaAvance(e, A, B) || `M${a[0]},${a[1]} L${b[0]},${b[1]}`;
     html += `<path class="ehit" data-edge="${e.id}" d="${d}"/><path class="edge ${sel ? 'sel' : ''} ${TAB}" d="${d}" marker-end="url(#${sel ? 'arrS' : 'arr'})" ${both ? `marker-start="url(#${sel ? 'arrS' : 'arr'})"` : ''}/>`;
   });
   if (temp) html += `<path class="edge tmp" d="M${temp[0][0]},${temp[0][1]} L${temp[1][0]},${temp[1][1]}" marker-end="url(#arrS)"/>`;
@@ -252,7 +305,7 @@ function bindBoard() {
     else if (d.mode === 'move') {
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return; // un clic no mueve la carta
       const b = board(TAB), z = bview().z; let dx = (e.clientX - d.sx) / z, dy = (e.clientY - d.sy) / z;
-      if (!d.moved) { if (GALERIA[TAB]) fijarGaleria(); d.items.forEach(it => it.el?.classList.add('mov')); }
+      if (!d.moved) { if (GALERIA[TAB]) fijarGaleria(); if (TAB === 'avance') b.libre = 1; d.items.forEach(it => it.el?.classList.add('mov')); }
       if (GALERIA[TAB]) { // se alinea con las cartas cercanas
         const it = d.items.find(i => i.id === d.id), mv = new Set(d.items.map(i => i.id)), otras = cardsOfBoard().filter(c => !mv.has(c.id) && b.pos[c.id]).map(c => b.pos[c.id]);
         const iman = (v, eje) => { let m = 8 / z, r = 0; otras.forEach(o => { const q = o[eje] - v; if (Math.abs(q) < m) { m = Math.abs(q); r = q; } }); return r; };
@@ -295,7 +348,7 @@ function bindBoard() {
     const a = e.target.closest('[data-addk]');
     if (a) boardAdd(a.dataset.addk);
     if (e.target.id === 'bfit') fitBoard();
-    if (e.target.id === 'bauto') recolocarGaleria();
+    if (e.target.id === 'bauto') TAB === 'avance' ? recolocarAvance() : recolocarGaleria();
     if (e.target.id === 'bnumera') numerarPestana();
     if (e.target.id === 'bdel') deleteSelB();
   });
@@ -309,7 +362,7 @@ function boardAdd(kind) {
   const libre = esLibre();
   board(TAB).pos[n.id] = libre ? huecoLibre(cardBoxSize(n), Math.round(wx), Math.round(wy)) : { x: Math.round(wx), y: Math.round(wy) };
   if (libre) board(TAB).fija[n.id] = 1;
-  invalidate(); commit(); renderBoard(); selectB(n.id);
+  invalidate(); commit(); renderBoard(); selectB(n.id); if (TAB === 'avance') verCarta(n.id);
 }
 // Cinta de componentes (debajo de las pestañas): lo que se puede añadir en la pestaña actual
 const COMP_ICO = { referencia: '☰', amenaza: '⧗', objetivo: '➤', lugar: '⌂', peligro: '✠', adversario: '⚔', adversario_unico: '★', defecto: '✖', personaje: '☺', objeto: '⚒', apoyo_historia: '☻', accion: '✦', talento: '◆', defecto_objeto: '✖', defecto_accion: '✖', defecto_talento: '✖', defecto_adversario: '✖', relato: '✎', especial: '❖', especiales: '❖', apoyos: '⚒', personajes: '☺', coleccion: '◈', avance: '⇶', lugares: '⌘', peligros: '✠', adversarios: '⚔', defectos: '✖' };
@@ -399,7 +452,7 @@ function boardHelp(p) {
       <h3>Lugares (${ls.length})</h3><ol class="order">${ls.map(l => { const r = resolveCard(l); const cs = conexionesDe(l.id); const s = assetByName(r.data.simbolo);
         return `<li><span>${s ? `<img src="${s}" style="height:16px;vertical-align:middle"/> ` : ''}${esc(cardTitle(l))}</span><small>${cs.length} conexión(es)${cs.length > MAX_CON ? ' ⚠' : ''}</small></li>`; }).join('')}</ol>`;
   } else {
-    p.innerHTML = `<h3>Amenaza y Objetivo</h3><div class="hint">Une con flechas cada Amenaza con la siguiente, y cada Objetivo con el siguiente. El número de cada carta (Amenaza 1a/1b, 2a/2b…) se calcula siguiendo las flechas, empezando por la que no tiene ninguna antes.<br><br>Puedes ver el anverso o el reverso de todas a la vez con los botones de arriba.</div>`;
+    p.innerHTML = `<h3>Amenaza y Objetivo</h3><div class="hint">Une con flechas cada Amenaza con la siguiente, y cada Objetivo con el siguiente. El número de cada carta (Amenaza 1a/1b, 2a/2b…) se calcula siguiendo las flechas, empezando por la que no tiene ninguna antes.<br><br>Se leen como un libro: Amenazas a la izquierda y Objetivos a la derecha, de arriba abajo. Se colocan solas al unirlas; si arrastras una carta, se quedan donde las pongas hasta que pulses «▥ Recolocar en vertical».<br><br>Puedes ver el anverso o el reverso de todas a la vez con los botones de arriba.</div>`;
   }
 }
 

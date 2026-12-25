@@ -612,7 +612,7 @@ details.fgroup summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .gpag h2 { font-size: calc(var(--gc) * 1.75); line-height: 1.15; padding: 2.5mm 0 1.6mm; } .gpag h2.gesc { font-size: 24pt; text-align: center; padding-bottom: 3mm; } .gpag h3 { font-size: calc(var(--gc) * 1.25); line-height: 1.2; padding: 1.2mm 0 .8mm; }
 .gpag .gnarra, .gpag p.flavor:where(:not(.card *)) { font-style: italic; } .gpag .gnarra, .gpag p.flavor:where(:not(.card *)) { border-left: 1.1mm double #6b6458; } .gpag .gnarra { padding-left: 3mm; } .gpag p.flavor:where(:not(.card *)) { padding-left: 3mm; text-align: left; } .gpag .gnarra p.flavor { border: 0; padding-left: 0; }
 .gpag .gcaja { border: .35mm solid #6b6458; outline: .15mm solid #6b6458; outline-offset: -1.1mm; background: rgba(255, 255, 255, .28); padding: 2.2mm 4mm 1.6mm; margin: 2mm 0; } .gpag .gcaja h2 { padding-top: 0; }
-.gpag .gaviso { font-family: var(--gt); font-size: calc(var(--gc) * 1.35); line-height: 1.25; text-align: center; border: solid #7a2a1c; border-width: .4mm 0; color: #7a2a1c; padding: 2mm 4mm; margin: 4mm 0; }
+.gpag .gaviso { font-family: var(--gt); font-size: calc(var(--gc) * 1.35); line-height: 1.25; text-align: center; border-style: solid; border-color: var(--gct); border-width: .4mm 0; color: var(--gct); padding: 2mm 4mm; margin: 4mm 0; }
 .gpag .gconj { display: flex; flex-wrap: wrap; gap: 1mm 6mm; padding: 0 0 2.5mm; } .gpag .gconj span { display: inline-flex; align-items: center; gap: 1.6mm; font-weight: 600; } .gpag .gconj img { height: 6mm; }
 .gpag .gimg { display: block; margin: 2mm auto; max-width: 100%; object-fit: contain; } .gpag .gvacio { opacity: .45; font-style: italic; }
 #guiapan .field label { display: block; } #guiapan textarea { width: 100%; }
@@ -682,4 +682,18 @@ body.cargando .barra .grupo, body.cargando .cinta { pointer-events: none; opacit
 .cmyk .prop { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; color: inherit; font-size: inherit; cursor: pointer; }
 .cmyk .prop small { display: block; opacity: .75; margin-top: 3px; } .cmyk .prop.apagada { opacity: .55; } .cmyk input[type=number] { width: 62px; }
 .expolista { list-style: none; padding: 0; margin: 6px 0; max-height: 34vh; overflow: auto; } .expolista li { padding: 3px 6px; } .expolista li.fuera { opacity: .4; text-decoration: line-through; }
-.expolista .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.expolista .dot, .notas .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+/* ---------- plantillas de golpe, comparar, notas y tablas de la guía ---------- */
+.plbarra { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0; background: var(--panel); border-bottom: 1px solid var(--borde); }
+.cmpcab { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; } .cmpcab select { width: 100%; }
+.cmp > details { border-top: 1px solid var(--borde); padding: 6px 0; } .cmp > details > summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.cmpc { padding: 8px 0 8px 10px; border-left: 3px solid var(--c, var(--borde)); margin: 8px 0; } .cmpc > div { margin: 3px 0; } .cmpc .campo { color: var(--suave); font-size: 12px; }
+.cmptxt { white-space: pre-wrap; overflow-wrap: anywhere; } .cmp del { background: color-mix(in srgb, var(--peligro) 22%, transparent); } .cmp ins { background: color-mix(in srgb, var(--sel) 28%, transparent); text-decoration: none; }
+.notas summary { cursor: pointer; padding: 4px 0; } .notas ul { list-style: none; padding: 0; margin: 4px 0; } .notas .revlist ul { padding-left: 22px; }
+.notas li.hecha { opacity: .5; text-decoration: line-through; } .notas .revlist > li { cursor: default; } .notas li button { padding: 0 7px; font-size: 12px; } .notas li label { cursor: pointer; }
+.ntipos { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; } .ntipos button { font-size: 12px; padding: 2px 8px; } .ntipos button.on { background: var(--acento2); border-color: var(--acento); }
+.nform .row input { flex: 1; min-width: 0; } .ncuenta { background: var(--acento); color: #fff; border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.bnota { position: absolute; right: 4px; top: 4px; background: #ffe38a; color: #40300a; border-radius: 8px; padding: 1px 6px; font-size: 13px; pointer-events: auto; z-index: 2; }
+#guiapan .gtitcol { display: flex; gap: 5px; align-items: center; } #guiapan .gtitcol input[type=text] { flex: 1; min-width: 0; } #guiapan .gtitcol input[type=color] { flex: none; width: 34px; height: 28px; padding: 1px; } #guiapan .gtitcol button { flex: none; padding: 3px 7px; }
+.gtab { width: 100%; border-collapse: collapse; margin: 1mm 0; font-size: .94em; line-height: 1.15; } .gtab td, .gtab th { border: .15mm solid #7d7362; padding: .5mm .8mm; text-align: center; } .gtab th { background: #30666122; } .gtab td:first-child, .gtab th:first-child { text-align: left; }

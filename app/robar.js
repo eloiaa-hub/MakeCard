@@ -50,7 +50,7 @@ function renderRobar() {
   const cs = cartasMazo(), ap = robarAparte(), vivo = e => gnode(e.id); // por si se borró alguna carta
   ['mazo', 'actual', 'juego', 'descarte'].forEach(z => { RB[z] = RB[z].filter(vivo); });
   const n = RB.mazo.length, enem = RB.mazo.filter(e => gnode(e.id).kind !== 'peligro').length, p = n ? Math.round(enem / n * 100) : 0;
-  const ficha = (e, zona) => { const c = gnode(e.id), T = c.kind === 'peligro'; return `<figure data-k="${e.k}" class="rbf">${zona === 'actual' ? robarCara(e.id, e.i, RB.actual.length > 2 ? 380 : 470) : robarCara(e.id, e.i, 175)}<figcaption>${zona === 'actual' ? '' : `<b>${esc(cardTitle(c))}</b>`}<span>${zona !== 'descarte' ? '<button data-a="descarte" title="La pone en el descarte">Descartar</button>' : ''}${zona !== 'juego' ? `<button data-a="juego" title="${T ? 'Para los Peligros que se quedan en la zona de amenaza o en un lugar' : 'La deja en juego'}">En juego</button>` : ''}<button data-a="mazo" title="La devuelve al mazo y lo baraja">Al mazo</button>${zona === 'actual' ? '<button data-a="editar" title="Abre la carta para cambiarla">✎ Editar</button>' : ''}</span></figcaption></figure>`; };
+  const ficha = (e, zona) => { const c = gnode(e.id), T = c.kind === 'peligro'; return `<figure data-k="${e.k}" class="rbf">${zona === 'actual' ? robarCara(e.id, e.i, RB.actual.length > 2 ? 380 : 470) : robarCara(e.id, e.i, 175)}<figcaption>${zona === 'actual' ? '' : `<b>${esc(cardTitle(c))}</b>`}<span>${zona !== 'descarte' ? '<button data-a="descarte" title="La pone en el descarte">Descartar</button>' : ''}${zona !== 'juego' ? `<button data-a="juego" title="${T ? 'Para los Peligros que se quedan en la zona de amenaza o en un lugar' : 'La deja en juego'}">En juego</button>` : ''}<button data-a="mazo" title="La devuelve al mazo y lo baraja">Al mazo</button><button data-a="nota" title="Apunta algo sobre esta carta para corregirlo después">📝${pendientes(c).length ? ' ' + pendientes(c).length : ''}</button>${zona === 'actual' ? '<button data-a="editar" title="Abre la carta para cambiarla">✎ Editar</button>' : ''}</span></figcaption></figure>`; };
   const tr = RB.mazo[n - 1], dorso = tr || RB.actual[0] || RB.juego[0] || RB.descarte[0];
   box.innerHTML = `<div class="hbar"><b>Robar cartas de prueba</b>${alcanceSelect(RB.alcance)}
       <button data-b="uno" class="primario" ${n || RB.descarte.length ? '' : 'disabled'} title="Barra espaciadora">Robar 1</button>
@@ -79,6 +79,7 @@ function bindRobar() {
     if (b && e.target.closest('button')) e.target.closest('button').blur();
     if (b === 'uno') robarCartas(1); if (b === 'todos') robarCartas(RB.inv); if (b === 'cerrar') cierraRobar();
     if (b === 'nuevo') { robarEmpezar(); renderRobar(); }
+    if (a === 'nota') return notaRapida([...RB.actual, ...RB.juego, ...RB.descarte].find(x => x.k === k)?.id, renderRobar);
     if (a === 'editar') { const id = [...RB.actual].find(x => x.k === k)?.id; cierraRobar(); if (id) openCardEditor(id); } else if (a) robarMueve(k, a);
   };
   box.onchange = e => {
