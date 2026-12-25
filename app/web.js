@@ -4,7 +4,7 @@
 //    y con IndexedDB (lo que hace cada persona, que se queda en su navegador).
 // Todo pasa por pide(url, opciones), que se usa como fetch.
 let WEB = true, RECURSOS = null;
-const VERSION = '1.6'; document.querySelector('.vers').textContent = VERSION; // la que se ve arriba
+const VERSION = '1.7'; document.querySelector('.vers').textContent = VERSION; // la que se ve arriba
 
 // ---------- almacén del navegador: clave → valor ----------
 const alm = (() => {

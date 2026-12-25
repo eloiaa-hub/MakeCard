@@ -543,13 +543,13 @@ function editTextInPlace(n) {
   const c = L.cardId && gnode(L.cardId), isC = !!c && templateOf(c).id === ltpl().id;
   const keys = fieldsIn([n]), editable = keys.filter(k => !AUTO_FIELDS.includes(k));
   let get, set, label, multi, campo, antes;
-  if (keys.length === 1 && editable.length === 1) {
-    const k = keys[0], store = isC ? c.props.data : ltpl().props.defaults;
+  if (editable.length === 1) { // también con datos automáticos al lado, como la estrella del nombre
+    const k = editable[0], store = isC ? c.props.data : ltpl().props.defaults;
     const resolved = lctx(); const fd = faceDataOf(resolved, L.face);
     const enIng = isC && IDIOMA === 'en' && traducible(k, c);
     get = () => (enIng ? c.props.en?.[k] : store[k]) ?? fd[k] ?? ''; set = v => { if (enIng) ponEN(c, k, v); else if (v === '' && isC && !vaciable(k, c.kind)) delete store[k]; else store[k] = v; };
     if (enIng) antes = c.props.en?.[k] || ''; // Esc: vuelve a lo que había, también si no estaba traducido
-    label = `${lblCampo(k, isC ? c.kind : ltpl().tipo)} {${k}}${enIng ? ' · en inglés' : ''}${isC ? '' : ' · texto de ejemplo de la plantilla'}`; multi = LONG_FIELD(k); campo = k;
+    label = `${TR(lblCampo(k, isC ? c.kind : ltpl().tipo))} {${k}}${enIng ? ' · en inglés' : ''}${isC ? '' : ' · texto de ejemplo de la plantilla'}`; multi = LONG_FIELD(k); campo = k;
   } else if (keys.length && !editable.length) { status('Este texto es automático (numeración, colección…): no se escribe a mano.'); return; }
   else { get = () => n.text; set = v => { n.text = v; }; label = `Texto de la capa «${n.name}»${isC ? ' (solo esta carta)' : ''}`; multi = true; }
   const orig = get();
