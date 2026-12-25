@@ -25,7 +25,14 @@ GUIA_EN['guía de campaña'] = 'Campaign Guide';
 
 // ---------- contenido ----------
 // «# » = título pequeño · «> » = narración · «-- » = viñeta; negrita, cursiva e iconos como en las cartas
-const guiaTexto = t => String(t || '').split('\n').filter(l => l.trim()).map(l => /^#+\s/.test(l) ? `<h3>${inline(l.replace(/^#+\s*/, ''))}</h3>` : richText(l)).join('');
+// «| a | b |» en líneas seguidas = tabla; la primera línea es la cabecera
+function guiaTablas(L) {
+  const out = []; let t = null;
+  L.forEach(l => { const m = /^\s*\|(.+)\|\s*$/.exec(l); if (!m) { t = null; return out.push(l); } const f = m[1].split('|').map(c => c.trim()); if (f.every(c => /^:?-{2,}:?$/.test(c))) return; if (!t) out.push(t = []); t.push(f); });
+  return out;
+}
+const guiaTabla = l => `<table class="gtab">${l.map((f, i) => `<tr>${f.map(c => i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join('')}</tr>`).join('')}</table>`;
+const guiaTexto = t => guiaTablas(String(t || '').split('\n').filter(l => l.trim())).map(l => Array.isArray(l) ? guiaTabla(l) : /^#+\s/.test(l) ? `<h3>${inline(l.replace(/^#+\s*/, ''))}</h3>` : richText(l)).join('');
 // Salto de página delante de un título: s.nueva = true (título del apartado) o una línea «---» en el texto (títulos pequeños «# »)
 const GUIA_SALTO = /^\s*-{3,}\s*$/, GUIA_H3 = /^#+\s/;
 // Trozos del texto entre saltos: [{ t, nueva }]. Un salto antes de cualquier texto no cuenta: para eso está el del título
@@ -62,12 +69,12 @@ function guiaBloques(G, ed, secs) {
     const trozos = guiaTrozos(txt).map((x, i) => { let k = 0; const con = i || x.t.split('\n').find(l => l.trim())?.search(GUIA_H3) !== 0; return { nueva: x.nueva, h: guiaTexto(x.t).replace(/<\/h3>/g, m => { const b = ed && (k || con) ? guiaBotonSalto(s, i > 0 && !k, nh) : ''; k++; nh++; return b + m; }) }; });
     const vacio = ed && !txt.trim() ? `<p class="gvacio">${TR('Escribe el texto en el panel de la derecha.')}</p>` : '';
     if (s.tipo === 'imagen') { const img = assetByName(s.imagen); if (img || ed) pon(img ? `<img class="gimg" src="${img}" style="height:${Math.max(10, +s.alto || 70)}mm">` : `<p class="gvacio">${TR('Elige la imagen en el panel de la derecha.')}</p>`); }
-    else if (s.tipo === 'aviso') { if (tit) pon(`<div class="gaviso">${inline(tit)}${boton}</div>`); }
-    else if (s.tipo === 'resolucion') { if (txt.trim() || ed) (trozos.length ? trozos : [{ h: '' }]).forEach((x, i) => pon(`<div class="gcaja"${guiaFondoRes(s)}>${tit && !i ? `<h2>${inline(tit)}${boton}</h2>` : ''}${x.h}${vacio}</div>`, { caja: true, nueva: x.nueva })); }
+    else if (s.tipo === 'aviso') { if (tit) pon(`<div class="gaviso"${guiaEstTit(G, s)}>${inline(tit)}${boton}</div>`); }
+    else if (s.tipo === 'resolucion') { if (txt.trim() || ed) (trozos.length ? trozos : [{ h: '' }]).forEach((x, i) => pon(`<div class="gcaja"${guiaFondoRes(s)}>${tit && !i ? `<h2${guiaEstTit(G, s)}>${inline(tit)}${boton}</h2>` : ''}${x.h}${vacio}</div>`, { caja: true, nueva: x.nueva })); }
     else {
       const conj = s.tipo === 'preparacion' && s.conjuntos ? guiaConjuntos() : '';
       if (!txt.trim() && !conj && !ed && s.tipo !== 'escenario') return;
-      if (tit) pon(`<h2 class="${s.tipo === 'escenario' ? 'gesc' : ''}">${inline(tit)}${boton}</h2>`, { pega: true });
+      if (tit) pon(`<h2 class="${s.tipo === 'escenario' ? 'gesc' : ''}"${guiaEstTit(G, s)}>${inline(tit)}${boton}</h2>`, { pega: true });
       if (conj) pon(conj);
       if (!trozos.length && vacio && s.tipo !== 'escenario' && !conj) trozos.push({ h: vacio });
       trozos.forEach(x => pon(`<div class="${s.tipo === 'intro' ? 'gnarra' : ''}">${x.h}</div>`, { nueva: x.nueva }));
@@ -80,6 +87,16 @@ function guiaBloques(G, ed, secs) {
 // ---------- colocación ----------
 // aspecto: color de los títulos, número de página en un círculo
 const GUIA_TIT = '#306661', GUIA_NUM = '#ddd2bf';
+// Color de cada titular: el suyo (s.colorTit), el de las resoluciones (G.colorRes) o el general (G.colorTit)
+const GUIA_RES = '#7a2a1c'; // el marrón del aviso «¡ALTO!»
+function guiaEnRes(G, s) { // resoluciones y los textos que van con ellas: desde el aviso hasta el siguiente escenario
+  if (s.tipo === 'resolucion') return true; if (s.tipo !== 'texto') return false;
+  const L = G.secciones; for (let i = L.indexOf(s) - 1; i >= 0; i--) { const t = L[i].tipo; if (t === 'aviso' || t === 'resolucion') return true; if (t === 'escenario' || t === 'intro' || t === 'preparacion') return false; }
+  return false;
+}
+const guiaColTit = (G, s) => s.colorTit || (s.tipo === 'aviso' ? G.colorRes || GUIA_RES : guiaEnRes(G, s) && G.colorRes || G.colorTit || GUIA_TIT);
+const guiaEstTit = (G, s) => ` style="--gct:${esc(guiaColTit(G, s))}"`;
+const guiaCampoColor = s => `<input type="color" data-sk="colorTit" value="${esc(guiaColTit(guia(), s))}" title="Color de este titular">${s.colorTit ? '<button data-sa="sincolor" title="Volver al color de serie">↺</button>' : ''}`;
 const guiaVars = G => `font-family:${regFont(G.fuenteTxt)};--gt:${regFont(G.fuenteTit)};--gc:${+G.cuerpo || 10.5}pt;--gct:${esc(G.colorTit || GUIA_TIT)};`;
 const guiaNum = G => { const pt = Math.max(8, Math.min(30, +G.numPt || 16)), d = pt * .75; return { pt, d, b: Math.max(4, (+G.margen || 0) - 8) }; };
 const guiaPie = G => { if (!G.numeros) return 0; const n = guiaNum(G); return Math.max(6, n.b + n.d + 2 - (+G.margen || 0)); }; // mm que se reservan para el número
@@ -169,7 +186,7 @@ function guiaSecPanel(s, i, n) {
   const en = IDIOMA === 'en', suf = en ? '_en' : '', ref = k => en && s[k] ? `<div class="esref">${esc(s[k])}</div>` : '';
   const pz = [['', '(ninguna)'], ...Object.keys(ASSETS).sort().map(a => [a, a])];
   const cuerpo = s.tipo === 'imagen' ? `<div class="field"><label>Imagen (pieza)</label><select data-sk="imagen" style="width:100%">${regOpts(pz.some(o => o[0] === s.imagen) || !s.imagen ? pz : [...pz, [s.imagen, s.imagen + ' (no está en piezas)']], s.imagen || '')}</select></div><div class="row"><label>Alto (mm) <input type="number" data-sk="alto" value="${esc(s.alto)}" min="10" max="250"></label></div>`
-    : `<div class="field"><label>${s.tipo === 'aviso' ? 'Texto del aviso' : 'Título'}</label>${ref('titulo')}<input type="text" data-sk="titulo${suf}" value="${esc(s['titulo' + suf] || '')}" placeholder="${en ? esc(guiaFijo(s.titulo) || '') : ''}" style="width:100%"></div>` + (s.tipo === 'aviso' ? '' : `<div class="field"><label>Texto</label>${ref('texto')}<textarea data-sk="texto${suf}" rows="9">${esc(s['texto' + suf] || '')}</textarea></div>`);
+    : `<div class="field"><label>${s.tipo === 'aviso' ? 'Texto del aviso' : 'Título'}</label>${ref('titulo')}<div class="gtitcol"><input type="text" data-sk="titulo${suf}" value="${esc(s['titulo' + suf] || '')}" placeholder="${en ? esc(guiaFijo(s.titulo) || '') : ''}">${guiaCampoColor(s)}</div></div>` + (s.tipo === 'aviso' ? '' : `<div class="field"><label>Texto</label>${ref('texto')}<textarea data-sk="texto${suf}" rows="9">${esc(s['texto' + suf] || '')}</textarea></div>`);
   if (s.tipo === 'mapa') return guiaMapaPanel(s, i, n, ref, suf);
   return `<details class="rsecpan" data-si="${s.id}"${GU.abiertas.has(s.id) ? ' open' : ''}><summary><b>${esc(GUIA_TIPOS[s.tipo].replace(/ \(.*/, ''))}</b>${s.titulo && s.tipo !== 'aviso' && s.titulo !== GUIA_TIPOS[s.tipo].replace(/ \(.*/, '') ? ' · ' + esc(s.titulo) : ''}${s.nueva ? ' <span class="gsmarca" title="Empieza en una página nueva">⤓ página nueva</span>' : ''}</summary>
     <label class="rchk"><input type="checkbox" data-sk="nueva"${s.nueva ? ' checked' : ''}> Salto de página delante ${s.tipo === 'imagen' ? 'de la imagen' : 'del título'}</label>${cuerpo}
@@ -187,14 +204,14 @@ function renderGuiaPanel(p) {
     ${campo('titulo', 'Título')}${campo('subtitulo', 'Subtítulo (nombre de la campaña o del escenario)')}
     <label class="rchk" title="Crea una hoja A4 con las cartas de Lugar y sus flechas, tal como están en la pestaña Lugares"><input type="checkbox" data-mapaon${G.secciones.some(s => s.tipo === 'mapa' && !s.oculta) ? ' checked' : ''}> 🗺 Incluir el mapa de lugares (hoja A4 automática)</label>
     <div class="gpal"></div>
-    <div class="hint"><b># </b> título pequeño · <b>&gt; </b> narración · <b>-- </b> viñeta · <b>---</b> (sola en una línea) salto de página. El texto pasa solo de página. Para que un título empiece página, pasa el ratón por él en la hoja y pulsa «+ Salto de página».</div>
+    <div class="hint"><b># </b> título pequeño · <b>&gt; </b> narración · <b>-- </b> viñeta · <b>| a | b |</b> tabla · <b>---</b> (sola en una línea) salto de página. El texto pasa solo de página. Para que un título empiece página, pasa el ratón por él en la hoja y pulsa «+ Salto de página».</div>
     <h3>Secciones</h3><div>${G.secciones.map((s, i) => guiaSecPanel(s, i, G.secciones.length)).join('')}</div>
     <div class="row"><select id="gnueva">${regOpts(Object.entries(GUIA_TIPOS), 'texto')}</select><button data-ga="add">+ Añadir sección</button></div>
     ${guiaCajasPanel(G, pags)}
     <h3>Aspecto</h3>
     <div class="row"><label>Títulos <select data-gk="fuenteTit">${regOpts(fonts, G.fuenteTit)}</select></label><label>Texto <select data-gk="fuenteTxt">${regOpts(fonts, G.fuenteTxt)}</select></label></div>
     <div class="row"><label>Letra (pt) <input type="number" data-gk="cuerpo" value="${esc(G.cuerpo)}" min="7" max="16" step="0.5"></label><label>Columnas <select data-gk="columnas">${regOpts([[1, '1'], [2, '2']], G.columnas)}</select></label><label>Margen (mm) <input type="number" data-gk="margen" value="${esc(G.margen)}" min="5" max="40"></label></div>
-    <div class="row"><label>Color de los títulos <input type="color" data-gk="colorTit" value="${esc(G.colorTit || GUIA_TIT)}"></label><label class="rchk"><input type="checkbox" data-gk="lineaTit"${G.lineaTit !== false ? ' checked' : ''}> Línea bajo los títulos</label></div>
+    <div class="row"><label>Color de los títulos <input type="color" data-gk="colorTit" value="${esc(G.colorTit || GUIA_TIT)}"></label><label title="El aviso, las resoluciones y los textos que van con ellas">En las resoluciones <input type="color" data-gk="colorRes" value="${esc(G.colorRes || G.colorTit || GUIA_TIT)}"></label><label class="rchk"><input type="checkbox" data-gk="lineaTit"${G.lineaTit !== false ? ' checked' : ''}> Línea bajo los títulos</label></div>
     <div class="row"><label class="rchk"><input type="checkbox" data-gk="numeros"${G.numeros ? ' checked' : ''}> Números de página</label><label>Círculo <input type="color" data-gk="numColor" value="${esc(G.numColor || GUIA_NUM)}"></label><label>Tamaño (pt) <input type="number" data-gk="numPt" value="${guiaNum(G).pt}" min="8" max="30"></label></div>
     <div class="row"><label class="rchk"><input type="checkbox" data-gk="papel"${G.papel ? ' checked' : ''}> Papel envejecido (sin imagen de fondo)</label><label class="rchk"><input type="checkbox" data-gk="fondoMarco"${G.fondoMarco !== false ? ' checked' : ''}> Fondo con marco</label></div>
     <div class="field"><label>Imagen de fondo (pieza)</label><select data-gk="fondo" style="width:100%">${regOpts(piezas.some(o => o[0] === G.fondo) || !G.fondo ? piezas : [...piezas, [G.fondo, G.fondo + ' (no está en piezas)']], G.fondo)}</select></div></div>`;
@@ -218,6 +235,7 @@ function renderGuiaPanel(p) {
     if (b.dataset.ga === 'pdf') return imprimeGuia();
     if (b.dataset.ga === 'add') { const n = guiaSec(q.querySelector('#gnueva').value); GU.abiertas.add(n.id); L.push(n); return luego(true); }
     if (b.dataset.sa === 'restodas') { L.forEach(x => { if (x.tipo !== 'resolucion') return; if (s.fondo) { x.fondo = s.fondo; x.transp = s.transp; } else delete x.fondo; }); return luego(true); }
+    if (b.dataset.sa === 'sincolor') { delete s.colorTit; return luego(true); }
     if (b.dataset.sa === 'ajusta') { s.vista = null; return luego(true); }
     if (b.dataset.sa === 'up' && i > 0) { L.splice(i - 1, 0, L.splice(i, 1)[0]); return luego(true); }
     if (b.dataset.sa === 'down') { L.splice(i + 1, 0, L.splice(i, 1)[0]); return luego(true); }
@@ -285,12 +303,12 @@ const guiaMapaCSS = (s, c) => `left:${c.cx.toFixed(3)}mm;top:${c.cy.toFixed(3)}m
 function guiaMapaHTML(G, s, i, ed) {
   const ls = guiaLugares(s), g = mapaGeo(ls), tit = guiaV(s, 'titulo').trim();
   return `<div class="rpage gpag gmhoja${G.lineaTit !== false ? ' glin' : ''} ${hojaClase(G)}" style="${guiaVars(G)}">${hojaFondo(G)}${guiaCajasHTML(G, i, 0)}<div class="gmapa" data-gm="${s.id}" style="${guiaMapaCSS(s, guiaMapaCaja(G, s, g))}">${guiaMapaDentro(s, ls, g, ed)}${ed ? ['nw', 'ne', 'sw', 'se'].map(q => `<i class="gmasa ${q}"></i>`).join('') : ''}</div>
-    ${tit ? `<div class="gmtit" style="left:${G.margen}mm;top:${G.margen}mm;width:${REG_A4.w - 2 * G.margen}mm"><h2>${inline(tit)}</h2></div>` : ''}${guiaNumHTML(G, i)}${guiaCajasHTML(G, i, 1)}${ed ? guiaCajasMarcos(G, i) : ''}</div>`;
+    ${tit ? `<div class="gmtit" style="left:${G.margen}mm;top:${G.margen}mm;width:${REG_A4.w - 2 * G.margen}mm"><h2${guiaEstTit(G, s)}>${inline(tit)}</h2></div>` : ''}${guiaNumHTML(G, i)}${guiaCajasHTML(G, i, 1)}${ed ? guiaCajasMarcos(G, i) : ''}</div>`;
 }
 function guiaMapaPanel(s, i, n, ref, suf) {
   const gs = guiaGrupos(), v = guiaVista(s), todos = guiaLugaresTodos(s), nl = todos.length, sale = guiaLugares(s).length;
   return `<details class="rsecpan" data-si="${s.id}"${GU.abiertas.has(s.id) ? ' open' : ''}><summary><b>🗺 Mapa de lugares</b>${s.oculta ? ' · no se incluye' : ''}</summary>
-    <div class="field"><label>Título</label>${ref('titulo')}<input type="text" data-sk="titulo${suf}" value="${esc(s['titulo' + suf] || '')}" style="width:100%"></div>
+    <div class="field"><label>Título</label>${ref('titulo')}<div class="gtitcol"><input type="text" data-sk="titulo${suf}" value="${esc(s['titulo' + suf] || '')}">${guiaCampoColor(s)}</div></div>
     <div class="hint">${nl ? 'Se hace solo con la pestaña <b>Lugares</b>. En la hoja: <b>arrastra</b> para moverlo; tira de una <b>esquina</b> o usa la <b>rueda</b> (con el mapa marcado) para cambiar su tamaño.' : '⚠ No hay lugares en la pestaña <b>Lugares</b>: la hoja saldrá cuando los haya.'}</div>
     <div class="row"><label>Lugares <select data-sk="cara">${regOpts([[0, 'Sin revelar'], [1, 'Revelados']], +s.cara || 0)}</select></label><label>Tamaño (%) <input type="number" data-mz value="${Math.round(v.z * 100)}" min="20" max="500" step="5"></label></div>
     ${gs.length > 1 ? `<div class="row"><label>Grupo <select data-sk="grupo">${regOpts([['', 'Todos los lugares'], ...gs.map((g, j) => [g.id, g.props.nombre || 'Lugares ' + (j + 1)])], s.grupo || '')}</select></label></div>` : ''}

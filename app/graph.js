@@ -251,7 +251,7 @@ function graphKey(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && G.sel) { e.preventDefault(); duplicateG(G.sel); }
 }
 function duplicateG(id) {
-  const n = gnode(id); if (n.kind === 'coleccion') return duplicarColeccion(id); if (isGroup(n)) return; const m = clone(n); m.id = uid(); m.x += 30; m.y += 30;
+  const n = gnode(id); if (n.kind === 'coleccion') return duplicarColeccion(id); if (isGroup(n)) return; const m = clone(n); m.id = uid(); m.x += 30; m.y += 30; if (isCard(m)) delete m.props.notas;
   if (isCard(m) && m.props.data?.titulo) m.props.data.titulo += ' (copia)';
   P.nodes.push(m);
   if (isCard(m)) { linksTo(id).filter(l => l.port !== 'cartas').forEach(l => addLink(l.from, m.id, l.port)); linksFrom(id).forEach(l => addLink(m.id, l.to, l.port)); if (GROUP_OF[m.kind]) { const b = board(KINDS[grupoKind(m)].tab); if (b.pos[id]) b.pos[m.id] = { x: b.pos[id].x + 40, y: b.pos[id].y + 40 }; } if (m.kind === 'lugar') { delete m.props.data.simbolo; ensureSimbolos(); } }
