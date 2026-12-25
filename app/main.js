@@ -453,6 +453,7 @@ function bindMain() {
   $('#btnSave').onclick = () => saveProject();
   $('#btnLoad').onclick = openProject;
   $('#btnManual').onclick = () => window.open(enPagina('manual.html'), '_blank');
+  $('#aFallo').onclick = e => { e.currentTarget.href = `https://github.com/eloiaa-hub/MakeCard/issues/new?template=${INTERFAZ === 'en' ? 'bug' : 'fallo'}.yml&equipo=${encodeURIComponent(`${$('.vers').textContent} · ${navigator.userAgent}`)}`; }; // el formulario ya lleva la versión y el navegador
   $('#btnTipos').onclick = abrirTipografias;
   $('#btnFuentes').onclick = abrirFuentes;
   $('#btnReload').onclick = async () => { await loadResources(); refresh(); revisarPlantillas(); };

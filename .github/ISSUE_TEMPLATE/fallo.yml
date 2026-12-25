@@ -1,0 +1,26 @@
+name: Avisar de un fallo
+description: Algo no funciona o se ve mal
+labels: [bug]
+body:
+  - type: dropdown
+    id: donde
+    attributes:
+      label: ¿Dónde ocurre?
+      options:
+        - MakeCard
+        - EscCard
+        - La página web o el manual, u otro sitio
+    validations:
+      required: true
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué ha pasado y qué esperabas?
+      description: Cuenta los pasos para que se repita. Puedes arrastrar aquí una captura.
+    validations:
+      required: true
+  - type: input
+    id: equipo
+    attributes:
+      label: Versión, navegador y sistema
+      placeholder: "Por ejemplo: Firefox en Windows 11"
