@@ -819,7 +819,7 @@ function buscarCartas(q) {
   allCards().forEach(c => {
     const d = c.props.data || {}, tit = cardTitle(c);
     let donde = sinAcentos(tit).includes(t) ? 'título' : '', trozo = '';
-    if (!donde) for (const [k, v] of [...Object.entries(d), ...Object.entries(c.props.en || {})]) { if (typeof v !== 'string') continue; const i = sinAcentos(v).indexOf(t); if (i >= 0) { donde = lblCampo(k, c.kind).toLowerCase(); const a = i > 25 ? v.lastIndexOf(' ', i - 20) + 1 : 0; trozo = (a > 0 ? '…' : '') + v.slice(a, i + t.length + 40).replace(/\s+/g, ' ').replace(/\*\*/g, '') + (i + t.length + 40 < v.length ? '…' : ''); break; } }
+    if (!donde) for (const [k, v] of [...Object.entries(d), ...Object.entries(c.props.en || {})]) { if (typeof v !== 'string') continue; const i = sinAcentos(v).indexOf(t); if (i >= 0) { donde = lblCampo(k, c.kind).toLowerCase(); const a = i > 25 ? v.lastIndexOf(' ', i - 20) + 1 : 0; trozo = (a > 0 ? '…' : '') + v.slice(a, i + t.length + 40).replace(/[\s↵]+/g, ' ').replace(/\*\*/g, '') + (i + t.length + 40 < v.length ? '…' : ''); break; } }
     if (donde) out.push({ c, donde, trozo, num: (nb[c.id] || {}).numero });
   });
   return out;

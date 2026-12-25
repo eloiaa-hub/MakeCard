@@ -159,7 +159,7 @@ function distancia(a, b) { // Levenshtein
   return f[b.length];
 }
 // ¿La posición i empieza una frase? (ahí la mayúscula no dice nada). Se salta la negrita, la cursiva y las etiquetas.
-const empiezaFrase = (s, i) => { const a = s.slice(0, i).replace(/\[\/?(?:[cft]=?[^\]]*|centro)\]/g, '').replace(/[*\s]+$/, ''); return !a || /[.:;!?…–—•"“«(\]>\n-]$/.test(a) || /\n[*\s>-]*$/.test(s.slice(0, i)); };
+const empiezaFrase = (s, i) => { const antes = unirLineas(s.slice(0, i)), a = antes.replace(/\[\/?(?:[cft]=?[^\]]*|centro)\]/g, '').replace(/[*\s↵]+$/, ''); return !a || /[.:;!?…–—•"“«(\]>\n-]$/.test(a) || /\n[*\s>-]*$/.test(antes); };
 const CAMPOS_REGLAS = /^(texto|encabezado|nota|efecto1|efecto2|efecto3|efecto4|dificultad|ficha\d_?t)/;
 // Textos escritos por el usuario en una carta: [{ k, v, reglas }]. Los de ejemplo de la plantilla van aparte.
 function textosDe(c) {
@@ -168,7 +168,7 @@ function textosDe(c) {
   ks.forEach(k => { const v = own[k]; if (typeof v === 'string' && v.trim()) { if (/[a-záéíóúñ]{2}/i.test(v)) out.push({ k, v, reglas: CAMPOS_REGLAS.test(k) }); } else if (/^(texto|ambientacion)/.test(k) && String(r.data[k] || '').trim()) ejemplo.push(k); });
   return { out, ejemplo };
 }
-const lineaAmbientacion = (v, i) => /^\s*>/.test(v.slice(v.lastIndexOf('\n', i - 1) + 1, i + 1));
+const lineaAmbientacion = (v, i) => /^\s*>/.test(v.slice(inicioParrafo(v, i), i + 1));
 const marca = s => `<mark>${esc(s)}</mark>`;
 function contexto(v, i, n) {
   const a = Math.max(0, i - 24), b = Math.min(v.length, i + n + 24);
@@ -221,7 +221,7 @@ function revisarTextos() {
       const cerca = [...Object.keys(GLYPHS), ...Object.keys(SIMBOLOS_TY)].filter(g => distancia(llano(k), g) <= (g.length > 5 ? 2 : 1)).sort((a, b) => distancia(llano(k), a) - distancia(llano(k), b))[0];
       pon(c, 'grave', `No hay ningún icono «${esc(m[0])}»${cerca ? `: ¿es [${cerca}]?` : ''}`, cerca ? { ...o, sub: `[${cerca}]` } : o);
     }
-    if (f.v.split('\n').some(l => (l.match(/\*\*/g) || []).length % 2)) pon(c, 'aviso', `Falta cerrar una negrita (**) en «${esc(lblCampo(f.k, c.kind).toLowerCase())}»`, {});
+    if (unirLineas(f.v).split('\n').some(l => (l.match(/\*\*/g) || []).length % 2)) pon(c, 'aviso', `Falta cerrar una negrita (**) en «${esc(lblCampo(f.k, c.kind).toLowerCase())}»`, {});
     ['c', 'f', 't'].forEach(e => { const a = (f.v.match(new RegExp(`\\[${e}=`, 'g')) || []).length, z = (f.v.match(new RegExp(`\\[/${e}\\]`, 'g')) || []).length; if (a !== z) pon(c, 'aviso', `La etiqueta [${e}=…] no está cerrada con [/${e}] en «${esc(lblCampo(f.k, c.kind).toLowerCase())}»`, {}); });
     if (!f.reglas) return;
     const icono = (re, que) => { for (m of L.matchAll(re)) { if (lineaAmbientacion(f.v, m.index)) continue; const i = m.index + m[0].length - m[1].length, s = que(m[1]); pon(c, 'aviso', `Falta el icono [${s}]`, { k: f.k, i, n: m[1].length, sub: `[${s}]` }); } };

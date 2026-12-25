@@ -390,7 +390,7 @@ const INTERFAZ_EN = {
   "Junto a la cifra solo va este símbolo": "Only this symbol goes next to the figure",
   "{0} · clic para insertar": "{0} · click to insert",
   "Iconos y formato (clic para insertar)": "Icons and formatting (click to insert)",
-  "**negrita**, *cursiva*, iconos [mente], otra fuente [f=Teutonic]texto[/f], color [c=#7a2a1c]…[/c], tamaño [t=1.2]…[/t]. Línea que empieza por > = ambientación.": "**bold**, *italic*, icons [mente], another font [f=Teutonic]text[/f], color [c=#7a2a1c]…[/c], size [t=1.2]…[/t]. A line starting with > = flavor text.",
+  "**negrita**, *cursiva*, iconos [mente], otra fuente [f=Teutonic]texto[/f], color [c=#7a2a1c]…[/c], tamaño [t=1.2]…[/t]. Línea que empieza por > = ambientación. Mayús + Intro = línea nueva en el mismo párrafo.": "**bold**, *italic*, icons [mente], another font [f=Teutonic]text[/f], color [c=#7a2a1c]…[/c], size [t=1.2]…[/t]. A line starting with > = flavor text. Shift + Enter = new line in the same paragraph.",
   "Otros": "Others",
   "Iconos de escenario y colección": "Scenario and collection icons",
   "Estás escribiendo los textos en": "You are writing the texts in",
@@ -485,6 +485,9 @@ const INTERFAZ_EN = {
   "Texto de la capa «{0}»{1}": "Text of the layer “{0}”{1}",
   "Ctrl+Intro": "Ctrl+Enter",
   "Intro": "Enter",
+  "{0} · {1}: aceptar · Mayús+Intro: salto de línea · Esc: cancelar": "{0} · {1}: accept · Shift+Enter: line break · Esc: cancel",
+  "salto de línea": "line break",
+  "Pasa a la línea siguiente sin empezar otro párrafo (Mayús + Intro)": "Goes to the next line without starting another paragraph (Shift + Enter)",
   "{0} · {1}: aceptar · Esc: cancelar": "{0} · {1}: accept · Esc: cancel",
   // ---- main.js ----
   "Guardado en el navegador": "Saved in the browser",

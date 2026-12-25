@@ -44,7 +44,7 @@ function revisarGuia() {
         if (!ok) pon('grave', tipo === 'col' ? `No hay ninguna colección «${esc(n)}» con icono` : `«${esc(m[0])}» no es ningún icono ni pieza: saldría escrito tal cual`, k, m.index, m[0].length);
       }
       if (k === 'titulo') return;
-      const t = sinEtiquetas(v), narra = i => s.tipo === 'intro' || /^\s*>/.test(t.slice(t.lastIndexOf('\n', i - 1) + 1, i + 1)), W = palabras(t), libre = W.map(() => true);
+      const t = sinEtiquetas(v), narra = i => s.tipo === 'intro' || /^\s*>/.test(t.slice(inicioParrafo(t, i), i + 1)), W = palabras(t), libre = W.map(() => true);
       const fin = j => W[j].i + W[j].w.length, junto = (a, b) => !/[\n.:;!?]/.test(t.slice(fin(a), W[b].i).replace(/^\./, W[a].w.length < 4 ? '' : '.')); // «Dra. Cordelia»
       // 2. Nombres de cartas y colecciones que sí existen
       const halla = (lista, usar) => lista.forEach(x => { for (let j = 0; j + x.ns.length <= W.length; j++) if (libre[j] && x.ns.every((n, q) => W[j + q].n === n && libre[j + q]) && /^[\p{Lu}\d]/u.test(W[j].w) && x.ns.every((n, q) => !q || junto(j + q - 1, j + q))) { for (let q = 0; q < x.ns.length; q++) libre[j + q] = false; usar(x, W[j].i, fin(j + x.ns.length - 1), j); } });
