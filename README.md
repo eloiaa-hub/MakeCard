@@ -28,6 +28,7 @@ HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
 | Ruta | Qué es |
 |---|---|
 | `index.html`, `manual.html` | Página principal y manual |
+| `primera-carta.html` | Tu primera carta en 5 pasos. Sus capturas las hace `node herramientas/primera-carta.js`, que sigue esos mismos pasos |
 | `makecard.html`, `esccard.html` | Los dos programas, que comparten el código de `app/` |
 | `piezas/` | Marcos, iconos e ilustraciones de ejemplo |
 | `plantillas/oficiales/` | Las plantillas que trae el programa |
