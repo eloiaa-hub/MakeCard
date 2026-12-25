@@ -4,7 +4,7 @@
 //    y con IndexedDB (lo que hace cada persona, que se queda en su navegador).
 // Todo pasa por pide(url, opciones), que se usa como fetch.
 let WEB = true, RECURSOS = null;
-const VERSION = '1.0';
+const VERSION = '1.1';
 
 // ---------- almacén del navegador: clave → valor ----------
 const alm = (() => {
@@ -42,10 +42,19 @@ const WEB_GET = {
     return { ok: true, lista: ts.map(([n]) => n), simbolos: ts.flatMap(([, t]) => Object.values(t.fuente.glifos || {}).filter(g => g.nombre && g.c).map(g => ({ nombre: g.nombre, u: g.u, familia: t.familia }))) };
   },
   async terminos() { return { ok: true, texto: await alm.lee('terminos') ?? null }; },
+  async 'proyecto-info'(q) { const n = q.get('archivo'); return { ok: true, archivo: n, fecha: (await alm.lee('proyecto/' + n))?.t || null }; },
   async proyectos(q) { const copias = q.get('copias'), ks = await alm.todo(copias ? 'copia/' : 'proyecto/'); return { ok: true, proyectos: ks.sort((a, b) => b[1].t - a[1].t).map(([n]) => n) }; },
 };
 const WEB_POST = {
-  async proyecto(q, b) { const n = (q.get('nombre') || 'proyecto').trim(); await alm.pon('proyecto/' + n, { t: Date.now(), json: await texto(b) }); return { ok: true, archivo: `este navegador («${n}»)` }; },
+  // «de» y «fecha»: el proyecto guardado del que sale lo que se guarda. Si con ese nombre hay otro, o ha cambiado, no se toca y se pregunta
+  async proyecto(q, b) {
+    const n = (q.get('nombre') || 'proyecto').trim(), json = await texto(b), k = 'proyecto/' + n, antes = await alm.lee(k), sinVista = s => JSON.stringify({ ...JSON.parse(s), view: 0 });
+    if (antes && (q.get('de') !== n || +q.get('fecha') !== antes.t) && sinVista(antes.json) !== sinVista(json)) {
+      if (!q.get('encima')) return { ok: false, conflicto: true, archivo: n, fecha: antes.t };
+      await WEB_POST.copia(new URLSearchParams({ nombre: n }), antes.json);
+    }
+    const t = Date.now(); await alm.pon(k, { t, json }); return { ok: true, nombre: n, fecha: t, archivo: `este navegador («${n}»)` };
+  },
   async copia(q, b) {
     const base = q.get('nombre') || 'proyecto', n = `${base}-${fecha().a}`; await alm.pon('copia/' + n, { t: Date.now(), json: await texto(b) });
     const viejas = (await alm.claves(`copia/${base}-`)).filter(k => /-\d{8}-\d{6}$/.test(k) && k.length === ('copia/' + n).length).sort(); for (const k of viejas.slice(0, -10)) await alm.quita(k);
@@ -87,3 +96,23 @@ async function conecta() {
   return (await pide('api/recursos', { cache: 'no-store' })).json();
 }
 const guardadoEn = carpeta => WEB ? 'este navegador' : `la carpeta ${carpeta}/`;
+
+// ---------- recordatorio: el trabajo solo está en este navegador hasta que se descarga ----------
+// { huella: lo último descargado, desde: primer cambio sin descargar, luego: no avisar hasta }
+const COPIA = { clave: 'makecard.copia', espera: 30 * 60e3, pausa: 24 * 3600e3 };
+const copiaLee = () => { try { return JSON.parse(localStorage.getItem(COPIA.clave)) || {}; } catch (e) { return {}; } };
+const copiaPon = o => { try { localStorage.setItem(COPIA.clave, JSON.stringify(o)); } catch (e) {} };
+const copiaHuella = () => { const { view, abierto, exportes, ...o } = P; return huellaTxt(JSON.stringify(o)); };
+function copiaHecha() { if (!WEB) return; copiaPon({ huella: copiaHuella() }); $('#avisoCopia')?.remove(); }
+function miraCopia() {
+  if (!WEB || MAQ || document.hidden) return;
+  const c = copiaLee(), h = copiaHuella(), hay = P.nodes.some(n => CARD_TYPES[n.kind] && n.kind !== 'referencia');
+  if (!hay || c.huella === h) { if (c.desde) copiaPon({ huella: c.huella }); $('#avisoCopia')?.remove(); return; }
+  if (!c.desde) return copiaPon({ ...c, desde: Date.now() });
+  if (Date.now() - c.desde < COPIA.espera || Date.now() < (c.luego || 0) || $('#avisoCopia') || $('#modal').style.display === 'flex') return;
+  const d = document.createElement('div'); d.id = 'avisoCopia'; d.setAttribute('role', 'status');
+  d.innerHTML = '<div><b>Guarda una copia de tu trabajo</b><p>Tus últimos cambios solo están en este navegador. Si se borran sus datos, se pierden.</p></div><button class="primario" data-si>⇩ Descargar ahora</button><button data-no>Mañana</button>';
+  d.onclick = e => { if (e.target.dataset.si != null) bajarProyecto(); else if (e.target.dataset.no != null) { copiaPon({ ...copiaLee(), luego: Date.now() + COPIA.pausa }); d.remove(); } };
+  document.body.append(d);
+}
+setInterval(miraCopia, 60e3);

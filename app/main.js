@@ -7,7 +7,7 @@ let history = [], future = [], lastSnap = '';
 const snapshot = () => JSON.stringify(P);
 function commit() {
   if (MAQ && bloqueada() && snapshot() !== lastSnap) { restore(lastSnap); return avisaBloqueo(); } // último seguro: una oficial con candado no cambia
-  history.push(lastSnap); if (history.length > 80) history.shift(); future = []; lastSnap = snapshot(); save(); trasCommit();
+  history.push(lastSnap); if (history.length > 80) history.shift(); future = []; if (!MAQ) P.abierto ||= idAbierto(); lastSnap = snapshot(); save(); trasCommit();
 }
 function undo() { if (!history.length) return; future.push(snapshot()); restore(history.pop()); }
 function redo() { if (!future.length) return; history.push(snapshot()); restore(future.pop()); }
@@ -20,6 +20,44 @@ function save() {
     alm.pon(STORE, snapshot()).then(() => status('Guardado en el navegador'), () => status('⚠ No se puede guardar en el navegador: usa «⇩ Archivo»'));
   }, 500);
 }
+// De qué proyecto guardado salió lo que hay en pantalla y qué fecha tenía: así se nota si otra ventana, otro navegador u otro proyecto con el mismo nombre lo ha cambiado.
+// P.abierto = id de esta apertura (no se escribe en el archivo; va en P para que Deshacer también vuelva al de antes) · ABIERTOS[id] = { archivo, fecha, visto }
+const STORE_ABIERTOS = 'makecard.abiertos', idAbierto = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let ABIERTOS = {}; try { ABIERTOS = JSON.parse(localStorage.getItem(STORE_ABIERTOS)) || {}; } catch (e) {}
+const deArchivo = () => ABIERTOS[P.abierto];
+const guardaAbiertos = () => { try { localStorage.setItem(STORE_ABIERTOS, JSON.stringify(ABIERTOS)); } catch (e) {} };
+function ponArchivo(archivo, fecha) { ABIERTOS = Object.fromEntries(Object.entries(ABIERTOS).slice(-20)); ABIERTOS[P.abierto ||= idAbierto()] = { archivo, fecha }; guardaAbiertos(); save(); }
+const infoProyecto = async archivo => { try { const r = await (await pide('api/proyecto-info?' + new URLSearchParams({ archivo }), { cache: 'no-store' })).json(); return r.ok && r.fecha ? r : null; } catch (e) { return null; } };
+const leeProyecto = async a => (await pide('proyectos/' + encodeURIComponent(a), { cache: 'no-store' })).json();
+const paraArchivo = p => { const { abierto, ...o } = p; return o; };
+const fechaTxt = f => new Date(f).toLocaleString(INTERFAZ, { dateStyle: 'medium', timeStyle: 'short' });
+let MIRANDO = false, MIRADO = 0;
+async function miraArchivo() { // al abrir el programa y al volver a su ventana
+  const b = deArchivo(), id = P.abierto;
+  if (!SERVER || MAQ || !b || MIRANDO || Date.now() - MIRADO < 2000 || $('#modal').style.display === 'flex') return;
+  MIRANDO = true;
+  try {
+    const i = await infoProyecto(b.archivo); if (!i || i.fecha === b.fecha || i.fecha === b.visto || P.abierto !== id || $('#modal').style.display === 'flex') return;
+    ABIERTOS[id] = { ...b, visto: i.fecha }; guardaAbiertos(); // aquí se avisa una vez por cada cambio; al guardar se pregunta siempre
+    avisaArchivo(i, false);
+  } finally { MIRANDO = false; MIRADO = Date.now(); }
+}
+function avisaArchivo(i, guardando) {
+  const b = deArchivo(), nuevo = b?.fecha && b.archivo === i.archivo;
+  const m = modal(nuevo ? '⚠ El proyecto guardado es más nuevo que lo que ves' : '⚠ Ya hay otro proyecto guardado con ese nombre',
+    `<p><b translate="no">${esc(i.archivo)}</b> <span>se guardó el ${fechaTxt(i.fecha)}.</span> ${nuevo ? '<span>Se ha cambiado desde otra ventana u otro navegador.</span>' : ''}</p>
+    ${guardando ? `<p><b>Aún no se ha guardado nada.</b> <span>Si guardas encima, lo que hay ahora guardado pasa a las copias de seguridad.</span></p>` : ''}
+    <div class="row"><button class="primary" data-pc title="Lo que ves ahora se guarda antes en las copias de seguridad">📂 Abrir el guardado</button>${guardando ? '<button data-encima class="danger">Guardar encima lo que veo</button><button data-otro>Guardar con otro nombre…</button>' : '<button data-seguir>Seguir con lo que veo</button>'}</div>`);
+  m.querySelector('.mbody').onclick = async e => {
+    const d = e.target.dataset;
+    if (d.seguir != null) m.style.display = 'none';
+    if (d.pc != null) { m.style.display = 'none'; await backup(true); await abreProyecto(i.archivo); }
+    if (d.encima != null) { m.style.display = 'none'; saveProject(true); }
+    if (d.otro != null) { const n = (prompt('Nombre para guardarlo aparte:', (P.nombre || '') + ' 2') || '').trim(); if (!n) return; m.style.display = 'none'; P.nombre = n; commit(); refresh(); saveProject(); }
+  };
+}
+async function abreProyecto(p) { const f = await infoProyecto(p); loadProjectObj(await leeProyecto(p), f && { archivo: p, fecha: f.fecha }); }
+window.addEventListener('focus', () => miraArchivo()); document.addEventListener('visibilitychange', () => { if (!document.hidden) miraArchivo(); });
 const status = t => { $('#status').textContent = t; };
 function refresh() { const pn = $('#pname'); if (pn && document.activeElement !== pn) pn.value = P.nombre || ''; if (MODE === 'graph') { renderMain(); renderInspector(); } else { if (!ltpl()) return MAQ ? abrirPlantilla('peligro', true) : setMode('graph'); renderLayout(); } }
 
@@ -42,7 +80,7 @@ async function importPieces(files) {
     const im = new Image(); await new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = src; });
     P.library[f.name.replace(/\.[^.]+$/, '')] = { src, w: im.naturalWidth, h: im.naturalHeight };
   }
-  commit(); refresh();
+  await medirLibreria(); commit(); refresh();
 }
 // En MakeCard las piezas no van con un proyecto: se guardan en piezas/ (o en este navegador) y valen para todas las plantillas
 async function subirPiezas(files) {
@@ -267,7 +305,8 @@ async function printPackage(sel, op = {}) {
           const count = mode === 'icons' ? Math.max(0, Math.min(20, parseInt(fill(n.repeat, fd)) || 0)) : 1;
           if (!count) continue;
           previews.add(name);
-          layers.push({ type: mode === 'image' ? 'image' : 'icons', name, x: n.x, y: n.y, w: n.w, h: n.h, rot: n.rot || 0, opacity: n.opacity ?? 1,
+          const cj = mode === 'icons' && count === 1 && cajaTinta(n, assetByName(name)) || { x: 0, y: 0, w: n.w, h: n.h }; // el mismo sitio que en pantalla
+          layers.push({ type: mode === 'image' ? 'image' : 'icons', name, x: n.x + cj.x, y: n.y + cj.y, w: cj.w, h: cj.h, rot: n.rot || 0, opacity: n.opacity ?? 1,
             fit: n.fit || 'cover', posX: n.posX ?? 50, posY: n.posY ?? 50, scale: n.scale ?? 1, count, gap: n.gap ?? 0, stepX: numField(n.stepX, fd), stepY: numField(n.stepY, fd), nodes: [n.name] });
         } else {
           if (run && run.mode !== mode) await flush();
@@ -343,7 +382,7 @@ async function loadResources() {
   // piezas (vistas previas)
   // si una pieza está repetida (suelta y en una subcarpeta), gana la de la subcarpeta
   const enSub = new Set(R.piezas.filter(p => p.carpeta).map(p => p.nombre));
-  const list = R.piezas.filter(p => p.carpeta || !enSub.has(p.nombre)); let i = 0; const antes = Object.values(ASSETS); ASSETS = {}; ASSET_INFO = {};
+  const list = R.piezas.filter(p => p.carpeta || !enSub.has(p.nombre)); let i = 0; const antes = Object.values(ASSETS); ASSETS = {}; ASSET_INFO = {}; TINTAS.clear();
   const work = async () => {
     while (i < list.length) {
       const p = list[i++];
@@ -352,6 +391,7 @@ async function loadResources() {
         const u = await toURL(p.previa);
         const im = new Image(); await new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = u; });
         ASSETS[p.nombre] = u; ASSET_INFO[p.nombre] = { w: im.naturalWidth, h: im.naturalHeight, archivo: p.archivo, carpeta: p.carpeta || '', propia: !!p.propia };
+        if (/^data:image\/svg/.test(u)) medirTinta(u, im);
       } catch (e) { console.warn('pieza', p, e); }
     }
   };
@@ -363,28 +403,46 @@ async function loadResources() {
   await document.fonts.ready;
   status(`${Object.keys(ASSETS).length} piezas y ${R.fuentes.length} fuentes cargadas`);
 }
-async function saveProject() {
-  if (!SERVER) return bajarProyecto();
+async function saveProject(encima) {
+  $('#avisoGuardado')?.remove(); if (!SERVER) return bajarProyecto();
   const name = (P.nombre && P.nombre.trim()) || prompt(`Nombre del proyecto (se guarda en ${guardadoEn('proyectos')}):`, 'mi-escenario');
   if (!name) return;
-  P.nombre = name;
-  const r = await (await pide('api/proyecto?nombre=' + encodeURIComponent(name), { method: 'POST', body: JSON.stringify(P) })).json();
-  refresh(); status(r.ok ? 'Guardado en ' + r.archivo : 'Error al guardar: ' + (r.error || ''));
+  P.nombre = name; if (WEB) navigator.storage?.persist?.(); // que el navegador no borre lo guardado cuando le falte sitio
+  const b = deArchivo(), id = P.abierto; let r;
+  try { r = await (await pide('api/proyecto?' + new URLSearchParams({ nombre: name, de: b?.archivo || '', fecha: b?.fecha || 0, ...(encima === true ? { encima: 1 } : {}) }), { method: 'POST', body: JSON.stringify(paraArchivo(P)) })).json(); }
+  catch (e) { r = { ok: false, error: 'No hay conexión con el programa (¿has cerrado la ventana de Iniciar?)' }; }
+  refresh();
+  if (r.conflicto) return avisaArchivo(r, true);
+  if (!r.ok) return noGuardado('El proyecto', r.error);
+  if (P.abierto === id) ponArchivo(r.nombre, r.fecha);
+  status('Guardado en ' + r.archivo); avisoGuardado('Proyecto guardado', r.archivo);
+}
+// Ventana corta que confirma que se ha guardado: se cierra sola, con Aceptar o con un clic. Si falla, se queda hasta que la cierras
+function avisoGuardado(titulo, archivo) {
+  $('#avisoGuardado')?.remove();
+  const d = document.createElement('div'); d.id = 'avisoGuardado'; d.setAttribute('role', 'status');
+  d.innerHTML = `<i>✔</i><div><b>${esc(titulo)}</b><small translate="no">${esc(archivo || '')} · ${new Date().toLocaleTimeString(INTERFAZ, { hour: '2-digit', minute: '2-digit' })}</small></div><button class="primary">Aceptar</button>`;
+  d.onclick = () => d.remove(); document.body.append(d); setTimeout(() => d.remove(), 5000);
+}
+function noGuardado(que, error) {
+  $('#avisoGuardado')?.remove(); status('⚠ No se ha guardado');
+  modal('⚠ No se ha guardado', `<p>${esc(que)} <b>no se ha guardado</b>. No cierres el programa: tus cambios siguen aquí.</p><p>${esc(error || 'Error desconocido')}</p>`);
 }
 // Archivo para llevar a otro ordenador: con las piezas propias que usa dentro
 async function bajarProyecto() {
-  const s = JSON.stringify(P), o = JSON.parse(s);
+  const s = JSON.stringify(paraArchivo(P)), o = JSON.parse(s);
   for (const k of piezasPropiasDe(s)) o.library[k] ||= { src: await datosDe(ASSETS[k]), w: ASSET_INFO[k].w, h: ASSET_INFO[k].h };
   download(new Blob([JSON.stringify(o)], { type: 'application/json' }), (slug(P.nombre) || 'proyecto') + '.makecard.json');
-  status('Proyecto descargado');
+  copiaHecha(); status('Proyecto descargado');
 }
 const piezasPropiasDe = json => Object.keys(ASSETS).filter(k => ASSET_INFO[k]?.propia && json.includes(JSON.stringify(k)));
 // Un proyecto de EscCard: todos sus nodos son de un tipo conocido
 const esProyecto = o => !!o && Array.isArray(o.nodes) && Array.isArray(o.links) && o.nodes.every(n => KINDS[n.kind] || n.kind === propioLimpio(o.tipos?.[n.kind]?.props?.propio)?.id);
-function loadProjectObj(o) {
+function loadProjectObj(o, de) { // de = { archivo, fecha } si sale de los proyectos guardados
   if (!esProyecto(o)) return alert('Este archivo no es un proyecto de EscCard.');
-  leaveCardEdit(); L.lastCard = null; P = o; P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; registraPropios(); ensureTipos(); board('mapa'); board('avance'); ensureGroups(true); G.sel = null; G.thumbCache.clear(); invalidate(); commit(); setMode('graph'); lastBackup = snapshot(); AVISO_OCULTO = ''; revisarPlantillas();
+  leaveCardEdit(); L.lastCard = null; P = o; P.abierto = idAbierto(); if (de) { ABIERTOS[P.abierto] = de; guardaAbiertos(); } P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; registraPropios(); ensureTipos(); board('mapa'); board('avance'); ensureGroups(true); G.sel = null; G.thumbCache.clear(); invalidate(); commit(); setMode('graph'); lastBackup = snapshot(); AVISO_OCULTO = ''; revisarPlantillas(); miraLibreria();
 }
+const miraLibreria = () => medirLibreria().then(() => { G.thumbCache.clear(); BD.cache.clear(); refresh(); });
 async function openProject() {
   const fromFile = () => pickFiles('.json', false, async ([f]) => { let o; try { o = JSON.parse(await f.text()); } catch (e) {} loadProjectObj(o); });
   if (!SERVER) return fromFile();
@@ -394,7 +452,7 @@ async function openProject() {
     if (e.target.dataset.file != null) { m.style.display = 'none'; return fromFile(); }
     if (e.target.dataset.copias != null) return openCopias();
     const p = e.target.closest('[data-p]')?.dataset.p; if (!p) return;
-    m.style.display = 'none'; loadProjectObj(await (await pide('proyectos/' + encodeURIComponent(p), { cache: 'no-store' })).json());
+    m.style.display = 'none'; await abreProyecto(p);
   };
 }
 
@@ -416,7 +474,7 @@ function bindMain() {
   $('#gadd').onclick = e => { const r = $('#graph').getBoundingClientRect(); addMenu({ clientX: r.left + 60, clientY: r.top + 50 }); };
   $('#btnNewP').onclick = () => { if (!confirm('¿Empezar un proyecto vacío? (Guarda antes el actual si lo necesitas)')) return; leaveCardEdit(); newProject(P.library); L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab('nodos'); refresh(); };
   $('#btnExample').onclick = () => { if (!confirm('¿Cargar el proyecto de ejemplo? Se sustituye el actual.')) return; leaveCardEdit(); const lib = P.library; exampleProject(); P.library = lib; L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab('nodos'); refresh(); };
-  $('#btnSave').onclick = saveProject;
+  $('#btnSave').onclick = () => saveProject();
   $('#btnLoad').onclick = openProject;
   $('#btnManual').onclick = () => window.open(enPagina('manual.html'), '_blank');
   $('#btnTipos').onclick = abrirTipografias;
@@ -455,7 +513,7 @@ async function init() {
   lastSnap = snapshot();
   setMode('graph');
   document.fonts.ready.then(() => { G.thumbCache.clear(); refresh(); });
-  revisarPlantillas();
+  revisarPlantillas(); miraArchivo(); miraLibreria();
 }
 // Hasta que no está todo leído, los botones no responden
 document.addEventListener('DOMContentLoaded', () => { document.body.classList.add('cargando'); init().finally(() => document.body.classList.remove('cargando')); });

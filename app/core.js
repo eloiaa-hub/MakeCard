@@ -116,6 +116,30 @@ function shapeSVG(n) {
 }
 // si el campo n.sube está vacío, la capa ocupa también el sitio de encima (n.subePx), p. ej. un reverso sin título
 const cajaDe = (n, data) => n.sube && !String((data || {})[n.sube] ?? '').trim() ? { ...n, y: n.y - (+n.subePx || 0), h: n.h + (+n.subePx || 0) } : n;
+// Los iconos de escenario y de colección se centran por su dibujo, no por el lienzo del SVG, que puede llevar márgenes desiguales. El tamaño no cambia.
+const TINTAS = new Map(); // dirección de la pieza → { cx, cy (0 a 1: centro del dibujo), rel: ancho/alto del lienzo }
+function medirTinta(src, im) {
+  const nw = im.naturalWidth, nh = im.naturalHeight; if (!nw || !nh || TINTAS.has(src)) return;
+  const k = 512 / Math.max(nw, nh), W = Math.max(1, Math.round(nw * k)), H = Math.max(1, Math.round(nh * k));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, W, H);
+  const a = cx.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 >= 0) TINTAS.set(src, { cx: (x0 + x1 + 1) / 2 / W, cy: (y0 + y1 + 1) / 2 / H, rel: nw / nh });
+}
+// Los SVG añadidos solo a este proyecto (P.library)
+async function medirLibreria() {
+  for (const p of Object.values(P.library || {})) if (/^data:image\/svg/.test(p.src) && !TINTAS.has(p.src)) {
+    const im = new Image(); await new Promise(ok => { im.onload = im.onerror = ok; im.src = p.src; }); medirTinta(p.src, im);
+  }
+}
+// Sitio del lienzo entero, dentro de la capa, para que el dibujo quede en el centro. null = la colocación de siempre
+function cajaTinta(n, src) {
+  if (n.rot || !/^\{icono_(set|escenario)\}$/.test(String(n.src || ''))) return null;
+  const t = TINTAS.get(src); if (!t) return null;
+  const h = Math.min(n.w / t.rel, n.h), w = h * t.rel;
+  return { x: n.w / 2 - t.cx * w, y: n.h / 2 - t.cy * h, w, h };
+}
 function nodeHTML(n, data) {
   if (!n.visible) return '';
   n = cajaDe(n, data);
@@ -151,6 +175,11 @@ function nodeHTML(n, data) {
     if (n.glyph) one = `<span class="ahi" style="color:${n.color}">${esc(GLYPHS[n.glyph] || n.glyph)}</span>`;
     else if (src && n.tint) one = `<span class="tint" style="background:${n.tint};-webkit-mask:url('${src}') center/contain no-repeat;mask:url('${src}') center/contain no-repeat;width:${Math.min(n.w, n.h)}px"></span>`;
     else if (src) one = `<img src="${src}"/>`;
+    const cj = !n.glyph && src && count === 1 ? cajaTinta(n, src) : null;
+    if (cj) {
+      const en = `position:absolute;left:${cj.x}px;top:${cj.y}px;width:${cj.w}px;height:${cj.h}px;max-width:none;`;
+      return `<div class="node" data-id="${n.id}" style="${style}">${n.tint ? `<span class="tint" style="${en}background:${n.tint};-webkit-mask:url('${src}') center/100% 100% no-repeat;mask:url('${src}') center/100% 100% no-repeat"></span>` : `<img src="${src}" style="${en}"/>`}</div>`;
+    }
     const parts = [];
     const sx = numField(n.stepX, data), sy = numField(n.stepY, data);
     if (sx || sy) { // cada copia desplazada (paso X, paso Y) desde la primera; la caja de la capa es la del primer icono
