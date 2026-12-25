@@ -64,6 +64,8 @@ const INTERFAZ_EN = {
   "▣ Plantillas": "▣ Templates",
   "🎨 Tema": "🎨 Theme",
   "? Ayuda": "? Help",
+  "Avisar de un fallo": "Report a bug",
+  "Cuéntanos en GitHub qué ha fallado (hace falta una cuenta gratuita)": "Tell us on GitHub what went wrong (needs a free account)",
   "Nodos": "Nodes",
   "Amenaza y Objetivo": "Threat and Goal",
   "Lugares": "Locations",

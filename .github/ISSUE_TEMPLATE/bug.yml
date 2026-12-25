@@ -1,0 +1,26 @@
+name: Report a bug
+description: Something does not work or looks wrong
+labels: [bug]
+body:
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Where does it happen?
+      options:
+        - MakeCard
+        - EscCard
+        - The website, the manual or somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: que
+    attributes:
+      label: What happened, and what did you expect?
+      description: List the steps to make it happen again. You can drag a screenshot here.
+    validations:
+      required: true
+  - type: input
+    id: equipo
+    attributes:
+      label: Version, browser and system
+      placeholder: "For example: Firefox on Windows 11"
