@@ -73,6 +73,7 @@ function temaTrabaja() {
 }
 // Vuelve a dibujar lo que se ve, sin interrumpir a quien está escribiendo
 function temaRefresca() {
+  if (LECTOR) return lectorRefresca();
   if (isTyping()) { clearTimeout(TM.espera); TM.espera = setTimeout(temaRefresca, 600); return; }
   refresh(); if ($('#hoja').style.display === 'flex') renderHoja();
 }

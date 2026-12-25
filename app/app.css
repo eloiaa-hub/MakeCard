@@ -221,6 +221,17 @@ body[data-prog="makecard"] .comp { flex: none; }
 }
 #printarea { display: none; }
 #faces { display: flex; gap: 2px; }
+#stage { container-type: inline-size; }
+@container (max-width: 790px) { /* ventana estrecha: la barra en dos filas, sin tapar la carta */
+  .modoCarta #facebar { width: max-content; max-width: calc(100% - 12px); flex-wrap: wrap; justify-content: center; }
+  .modoCarta #cardwrap { margin-top: 38px; }
+}
+.gzoom { display: flex; gap: 6px; align-items: center; }
+#lnav { display: none; align-items: center; gap: 4px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--borde); }
+#vlayout.modoCarta #lnav { display: flex; }
+#lnum { min-width: 74px; text-align: center; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#lnum b, #lnum small { display: block; }
+#lnum small { font-size: 10px; color: var(--suave); }
 #facebar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; background: var(--panel); padding: 4px 6px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .library { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
 .library .libitem { position: relative; min-width: 0; background: var(--panel2) repeating-conic-gradient(rgba(127,127,127,.18) 0 25%, transparent 0 50%) 0 0/12px 12px; border: 1px solid var(--borde); border-radius: 5px; padding: 2px; cursor: pointer; text-align: center; }

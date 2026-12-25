@@ -107,7 +107,7 @@ function plantillasProyecto() {
   const orden = { cambio: 0, propia: 1, sola: 2, ok: 3 }; ids.sort((a, b) => orden[estadoPl(a)] - orden[estadoPl(b)]);
   const plural = (n, t) => `${n} ${t}${n === 1 ? '' : 's'}`;
   const fila = id => {
-    const e = estadoPl(id), t = P.tipos[id], cs = cartasDePl(id), propias = cs.filter(c => c.props.maq).length, usan = cs.length - propias;
+    const e = estadoPl(id), t = P.tipos[id], cs = cartasDePl(id), propias = cs.filter(conAjustes).length, usan = cs.length - propias;
     const cuenta = cs.length ? `${plural(cs.length, 'carta')}${propias ? ` (${propias} con ajustes propios, que no cambia${propias === 1 ? '' : 'n'})` : ''}` : 'sin cartas';
     if (e === 'ok' || e === 'sola') return `<li class="plok"><b>${esc(t.props.name)}</b> <span class="suave">${cuenta} · ${e === 'ok' ? '✓ al día' : 'solo está en este proyecto'}</span></li>`;
     const c = cs.find(x => !x.props.maq && x.kind !== 'especial'), porMaq = t.origen && t.origen.rev === revPl(t.props);
@@ -121,7 +121,7 @@ function plantillasProyecto() {
   m.querySelector('.mbox').classList.add('plancha'); ajusta(m);
   const marcas = () => [...m.querySelectorAll('[data-marca]')], elegidas = () => marcas().filter(x => x.checked).map(x => x.dataset.marca);
   const cuentaMarcas = () => { // cartas que cambian de verdad: sin las de ajustes propios y sin contar dos veces la misma
-    const b = m.querySelector('[data-todas]'); if (!b) return; const s = elegidas(), n = new Set(s.flatMap(id => cartasDePl(id).filter(c => !c.props.maq))).size;
+    const b = m.querySelector('[data-todas]'); if (!b) return; const s = elegidas(), n = new Set(s.flatMap(id => cartasDePl(id).filter(c => !conAjustes(c)))).size;
     b.disabled = !s.length; b.textContent = s.length ? `Actualizar ${plural(s.length, 'plantilla')} (cambia ${plural(n, 'carta')})` : 'Ninguna plantilla marcada';
   };
   cuentaMarcas(); m.querySelector('.mbody').onchange = cuentaMarcas;
@@ -129,17 +129,22 @@ function plantillasProyecto() {
     const bt = e.target.closest('button');
     if (bt?.dataset.marcar != null) { marcas().forEach(x => { x.checked = !!bt.dataset.marcar; }); return cuentaMarcas(); }
     if (bt?.dataset.todas != null) {
-      const s = elegidas(); s.forEach(id => { P.tipos[id] = buildTipo(id); }); trasCambioPl();
+      const s = elegidas(); alDiaPl(s); trasCambioPl();
       if (pendientesPl().length) plantillasProyecto(); else m.style.display = 'none';
       return status(s.length === 1 ? 'Actualizada 1 plantilla. Se puede deshacer con Ctrl+Z' : `Actualizadas ${s.length} plantillas. Se puede deshacer con Ctrl+Z`);
     }
     const b = e.target.closest('button'), id = b?.closest('[data-id]')?.dataset.id; if (!id) return;
-    if (b.dataset.act != null) { P.tipos[id] = buildTipo(id); status(`Plantilla «${nombrePl(id)}» actualizada en este proyecto`); }
+    if (b.dataset.act != null) { alDiaPl([id]); status(`Plantilla «${nombrePl(id)}» actualizada en este proyecto`); }
     else if (b.dataset.man != null) P.tipos[id].visto = LIB[id].rev;
     else if (b.dataset.mia != null) { if (!await guardarComoMia(id)) return; }
     trasCambioPl(); if (pendientesPl().length) plantillasProyecto(); else m.style.display = 'none';
   };
 }
+// Pone en el proyecto las plantillas de la biblioteca. La carta abierta en el editor, si no tenía ajustes propios, también cambia
+function alDiaPl(ids) {
+  const c = cartaL(), libre = c && !cartaCambiada(); ids.forEach(id => { P.tipos[id] = buildTipo(id); }); if (libre) ponCopia(c);
+}
+const conAjustes = c => !!c.props.maq && (c !== cartaL() || cartaCambiada()); // la copia de la carta abierta no cuenta si está igual
 function trasCambioPl() { registraPropios(); G.thumbCache.clear(); BD.cache.clear(); invalidate(); commit(); refresh(); pintaAvisoPl(); }
 // La versión de este proyecto pasa a ser una plantilla mía; las mismas cartas la siguen usando, así que no cambia ninguna
 async function guardarComoMia(id) {

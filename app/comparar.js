@@ -5,10 +5,10 @@ const CMP = { a: '', b: '*', arch: {}, r: null }; // '*' = lo que está abierto 
 function conProyecto(p, fn) { const mio = P; P = p; registraPropios(); invalidate(); try { return enIdioma('es', fn); } finally { P = mio; registraPropios(); invalidate(); } }
 function preparaProyecto(o) { // como al abrirlo
   if (!esProyecto(o)) throw new Error('Ese archivo no es un proyecto de EscCard.');
-  return conProyecto(o, () => { P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; ensureTipos(); board('mapa'); board('avance'); ensureGroups(true); return P; });
+  return conProyecto(o, () => { P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; ensureTipos(); limpiaCopias(); board('mapa'); board('avance'); ensureGroups(true); return P; });
 }
 async function cmpLee(v) {
-  if (v === '*') return preparaProyecto(clone(P));
+  if (v === '*') return preparaProyecto(clone(sinCopia(P)));
   if (v.startsWith('f:')) return preparaProyecto(clone(CMP.arch[v]));
   const r = await pide((v[0] === 'c' ? 'proyectos/copias/' : 'proyectos/') + encodeURIComponent(v.slice(2)), { cache: 'no-store' }); if (!r.ok) throw new Error('No se puede leer ese archivo.');
   return preparaProyecto(await r.json());
