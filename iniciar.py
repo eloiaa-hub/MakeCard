@@ -13,7 +13,7 @@ Abre los programas en tu navegador desde esta carpeta (http://127.0.0.1:8765) pa
   python iniciar.py --makecard  abre MakeCard, el diseño de plantillas
 Solo escucha en tu ordenador (127.0.0.1); nadie más puede conectarse.
 """
-import io, json, os, re, shutil, sys, threading, time, traceback, unicodedata, urllib.parse, webbrowser, zipfile
+import io, json, os, re, shutil, sys, threading, time, traceback, unicodedata, urllib.parse, webbrowser, zipfile, zlib
 from contextlib import redirect_stdout
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
@@ -255,13 +255,19 @@ def preview_for(p):
     return out
 
 
+def firma(p):
+    """Para saber si una imagen ha cambiado desde la última exportación. En las pequeñas, el contenido: la fecha cambia al descargar otra versión."""
+    st = p.stat()
+    return f'{zlib.crc32(p.read_bytes()):x}' if st.st_size < 1_000_000 else f'{int(st.st_mtime)}-{st.st_size}'
+
+
 def pieces():
     res = []
     for p in sorted(DIRS['piezas'].rglob('*')):
         if p.suffix.lower() not in IMG_EXT or any(part.startswith('.') or part.lower() == 'old' for part in p.relative_to(ROOT).parts):  # carpetas OLD: se ignoran
             continue
         sub = p.relative_to(DIRS['piezas']).parts
-        res.append({'nombre': p.stem, 'archivo': rel(p), 'tipo': p.suffix.lower().lstrip('.'), 'carpeta': sub[0] if len(sub) > 1 else '',
+        res.append({'nombre': p.stem, 'archivo': rel(p), 'tipo': p.suffix.lower().lstrip('.'), 'carpeta': sub[0] if len(sub) > 1 else '', 'firma': firma(p),
                     'previa': ('api/previa?f=' + urllib.parse.quote(rel(p))) if p.suffix.lower() in ('.tif', '.tiff') else urllib.parse.quote(rel(p))})
     return res
 
@@ -436,13 +442,13 @@ class H(SimpleHTTPRequestHandler):
                 cmyk, rgb = icc_paths()
                 args = type('A', (), dict(paquete=str(pk), tiff=str(DIRS['piezas']), salida=str(out), icc=str(cmyk) if cmyk else None,
                                           rgb_icc=str(rgb) if rgb else None, pdf=q.get('pdf', ['1'])[0] == '1', sin_tiff=q.get('tiff', ['1'])[0] == '0',
-                                          no_negro_k=False, sin_sobreimpresion=False, tinta=entero(q, 'tinta', 0, 0, 400)))()
+                                          no_negro_k=False, sin_sobreimpresion=False, tinta=entero(q, 'tinta', 0, 0, 400), bajar_tinta=q.get('bajar', ['0'])[0] == '1'))()
                 buf = io.StringIO()
                 with redirect_stdout(buf):
                     X.cmd_export(args)
                 if q.get('guardar_paquete', ['0'])[0] != '1':
                     pk.unlink()
-                return self.send_json({'ok': True, 'log': buf.getvalue(), 'carpeta': str(out)})
+                return self.send_json({'ok': True, 'log': buf.getvalue(), 'carpeta': str(out), 'nombre': out.name})
             return self.send_json({'ok': False, 'error': 'ruta desconocida'}, 404)
         except Exception as e:
             traceback.print_exc()
