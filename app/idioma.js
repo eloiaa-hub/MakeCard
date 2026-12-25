@@ -8,8 +8,11 @@ const TRADUCIBLES = new Set(['titulo', 'subtitulo', 'rasgos', 'texto', 'ambienta
 const traducible = (k, card) => campoPropio(card?.kind, k) ? campoPropio(card.kind, k).clase !== 'cifra' : TRADUCIBLES.has(sinB(k)) || !FIELD_LBL[k] && !FIELD_OPTS[k] && !AUTO_FIELDS.includes(k) && !/^(_|ficha\d)|_img(_b)?$/.test(k) && !!card && !assetByName(String(card.props.data[k] || ''));
 // Textos fijos de las cartas: se traducen solos si no se escribe otra cosa
 const FIJOS_EN = { 'peligro': 'Hazard', 'adversario': 'Foe', 'lugar': 'Location', 'objeto': 'Item', 'apoyo': 'Ally', 'acción': 'Action', 'talento': 'Talent', 'defecto': 'Flaw', 'amenaza': 'Threat', 'objetivo': 'Goal', 'personaje': 'Character', 'historia': 'Story', 'fácil / normal': 'Easy / Standard', 'difícil / experto': 'Hard / Expert' };
+// Textos de muestra con los que nace una carta: no cuentan como escritos en español
+const MUESTRA_EN = { 'Mi escenario': 'My scenario', 'Escribe aquí lo que hace.': 'Write here what it does.', 'Subtítulo': 'Subtitle', 'Aliado.': 'Ally.', 'Objeto.': 'Item.' };
 function fijoEN(k, v) {
   const b = sinB(k), s = String(v ?? '').trim();
+  if (MUESTRA_EN[s] && TRADUCIBLES.has(b)) return MUESTRA_EN[s];
   if (b === 'victoria') { const m = /^Victoria\s+(.+)$/i.exec(s); return m ? 'Victory ' + m[1] : null; }
   if (b === 'titulo') { const m = /^(.+) (\d+)$/.exec(s), e = m && Object.values(CARD_TYPES).some(t => t.label === m[1]) || ['Texto libre', 'Personaje no jugador', 'Objeto del escenario'].includes(m?.[1]) ? INTERFAZ_EN[m[1]] : null; return e ? `${e} ${m[2]}` : null; } // título provisional: «Peligro 2»
   if (!['tipo', 'subtipo', 'etiqueta', 'dificultad'].includes(b)) return null;
@@ -21,7 +24,7 @@ function propiosDe(card) {
   const o = { ...d }; for (const [k, v] of Object.entries(card.props.en)) if (v !== '' && v != null) o[k] = v; return o;
 }
 function traduceFijos(card, d) {
-  if (IDIOMA === 'en') for (const k in d) if (!card.props.en?.[k]) { const e = fijoEN(k, d[k]); if (e) d[k] = e; }
+  if (enIngles()) for (const k in d) if (!card.props.en?.[k]) { const e = fijoEN(k, d[k]); if (e) d[k] = e; }
   return d;
 }
 // Hace algo en un idioma y vuelve al que estaba
@@ -33,10 +36,14 @@ function setIdioma(i) {
   if (MAQ) return status(i === 'en' ? 'Programa en inglés' : 'Programa en español');
   IDIOMA = i; G.thumbCache.clear(); BD.cache.clear(); invalidate();
   if (MODE === 'layout') renderLayout(); else { renderMain(); renderInspector(); }
-  status(i === 'en' ? 'Programa y textos en inglés: lo que escribas ahora se guarda como traducción' : 'Programa y textos en español');
+  status(i === 'en' ? enIngles() ? 'Programa y textos en inglés: lo que escribas ahora se guarda como traducción' : 'Programa en inglés. Las cartas siguen en español hasta que escribas la primera traducción' : 'Programa y textos en español');
 }
 const pintaIdioma = () => { document.body.dataset.idioma = INTERFAZ; document.querySelectorAll('#idioma [data-i]').forEach(b => b.classList.toggle('on', b.dataset.i === INTERFAZ)); };
-const hayIngles = () => P.nodes.some(n => n.props.en && Object.keys(n.props.en).length);
+const hayIngles = () => P.nodes.some(n => n.props.en && Object.keys(n.props.en).length) || !!P.guia && [P.guia, ...P.guia.secciones].some(o => Object.keys(o).some(k => k.endsWith('_en') && o[k]));
+// Un proyecto escrito en español y sin nada traducido se ve y sale entero en español aunque el programa esté en inglés: «Hazard» sobre un texto en español no sirve
+const conLetras = v => /[a-záéíóúñü]{2}/i.test(String(v ?? '').replace(/\[[^\]]*\]/g, ''));
+const hayEspanol = () => P.nodes.some(n => isCard(n) && Object.entries(n.props.data).some(([k, v]) => TRADUCIBLES.has(sinB(k)) && conLetras(v) && !fijoEN(k, v))) || !!P.guia && [P.guia, ...P.guia.secciones].some(o => ['titulo', 'subtitulo', 'texto'].some(k => conLetras(o[k]) && !o[k + '_en'] && !guiaFijo(o[k]) && !fijoEN(k, o[k])));
+const enIngles = () => IDIOMA === 'en' && (hayIngles() || !hayEspanol());
 // Huella del texto en español que se tradujo, para avisar si luego cambia
 const huellaTxt = s => { let h = 5381; for (const ch of String(s ?? '')) h = (h * 33 ^ ch.codePointAt(0)) >>> 0; return h.toString(36); };
 function ponEN(card, k, v) {

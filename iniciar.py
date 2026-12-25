@@ -13,7 +13,7 @@ Abre los programas en tu navegador desde esta carpeta (http://127.0.0.1:8765) pa
   python iniciar.py --makecard  abre MakeCard, el diseño de plantillas
 Solo escucha en tu ordenador (127.0.0.1); nadie más puede conectarse.
 """
-import io, json, os, re, sys, threading, time, traceback, unicodedata, urllib.parse, webbrowser, zipfile
+import io, json, os, re, shutil, sys, threading, time, traceback, unicodedata, urllib.parse, webbrowser, zipfile
 from contextlib import redirect_stdout
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
@@ -281,6 +281,24 @@ def guardar_pieza(carpeta, nombre, datos):
     return rel(p)
 
 
+def nombre_proyecto(nombre):
+    name = re.sub(r'[^\w\- áéíóúñÁÉÍÓÚÑ.()]', '_', nombre).strip() or 'proyecto'
+    return name if name.endswith('.json') else name + '.makecard.json'
+
+
+def fecha_ms(p):
+    return p.stat().st_mtime_ns // 1_000_000
+
+
+def mismo_proyecto(p, datos):
+    """¿El archivo dice lo mismo que lo que llega, sin contar el zoom de la pantalla?"""
+    try:
+        a, b = json.loads(p.read_text(encoding='utf-8')), json.loads(datos.decode('utf-8'))
+        return {**a, 'view': 0} == {**b, 'view': 0}
+    except (ValueError, TypeError):
+        return False
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
@@ -339,6 +357,10 @@ class H(SimpleHTTPRequestHandler):
                 return self.send_json({'ok': True, 'texto': p.read_text(encoding='utf-8') if p.is_file() else None})
             if u.path == '/api/hola':
                 return self.send_json({'ok': True, 'app': 'makecard', 'carpeta': str(ROOT)})
+            if u.path == '/api/proyecto-info':  # fecha del archivo de un proyecto
+                name = Path(q.get('archivo', [''])[0]).name
+                p = DIRS['proyectos'] / name
+                return self.send_json({'ok': True, 'archivo': name, 'fecha': fecha_ms(p) if name and p.is_file() else None})
             if u.path == '/api/proyectos' and q.get('copias'):
                 d = DIRS['proyectos'] / 'copias'
                 return self.send_json({'ok': True, 'proyectos': [p.name for p in sorted(d.glob('*.json'), key=lambda p: -p.stat().st_mtime)] if d.is_dir() else []})
@@ -356,10 +378,16 @@ class H(SimpleHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         try:
             if u.path == '/api/proyecto':
-                name = re.sub(r'[^\w\- áéíóúñÁÉÍÓÚÑ.]', '_', q.get('nombre', ['proyecto'])[0]).strip() or 'proyecto'
-                if not name.endswith('.json'): name += '.makecard.json'
-                (DIRS['proyectos'] / name).write_bytes(self.body())
-                return self.send_json({'ok': True, 'archivo': 'proyectos/' + name})
+                name = nombre_proyecto(q.get('nombre', ['proyecto'])[0]); datos = self.body()
+                p = DIRS['proyectos'] / name; tmp = p.with_name(name + '.tmp')
+                # «de» y «fecha»: el archivo del que sale lo que se guarda. Si el de la carpeta es otro o ha cambiado, no se toca y se pregunta
+                if p.is_file() and (q.get('de', [''])[0] != name or q.get('fecha', [''])[0] != str(fecha_ms(p))) and not mismo_proyecto(p, datos):
+                    if not q.get('encima'):
+                        return self.send_json({'ok': False, 'conflicto': True, 'archivo': name, 'fecha': fecha_ms(p)})
+                    d = DIRS['proyectos'] / 'copias'; d.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(p, d / f"{re.sub(r'[.]makecard[.]json$|[.]json$', '', name)}-{time.strftime('%Y%m%d-%H%M%S')}.makecard.json")
+                tmp.write_bytes(datos); os.replace(tmp, p)  # si algo falla a medias, el archivo anterior queda entero
+                return self.send_json({'ok': True, 'nombre': name, 'archivo': 'proyectos/' + name, 'fecha': fecha_ms(p)})
             if u.path == '/api/pieza':
                 return self.send_json({'ok': True, 'archivo': guardar_pieza(q.get('carpeta', [''])[0], q.get('nombre', [''])[0], self.body())})
             if u.path == '/api/tipografia':
@@ -373,7 +401,7 @@ class H(SimpleHTTPRequestHandler):
                 return self.send_json({'ok': True, 'plantilla': guardar_plantilla(datos)})
             if u.path == '/api/copia':
                 # copia de seguridad automática: proyectos/copias/<nombre>-AAAAMMDD-HHMMSS.makecard.json (30 últimas)
-                base = re.sub(r'[^\w\- áéíóúñÁÉÍÓÚÑ.]', '_', q.get('nombre', ['proyecto'])[0]).strip() or 'proyecto'
+                base = re.sub(r'[^\w\- áéíóúñÁÉÍÓÚÑ.()]', '_', q.get('nombre', ['proyecto'])[0]).strip() or 'proyecto'
                 base = re.sub(r'\.makecard\.json$|\.json$', '', base)
                 d = DIRS['proyectos'] / 'copias'; d.mkdir(parents=True, exist_ok=True)
                 name = f"{base}-{time.strftime('%Y%m%d-%H%M%S')}.makecard.json"

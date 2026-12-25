@@ -17,9 +17,9 @@ function guia() {
   }
   return P.guia;
 }
-function guiaFijo(v) { const s = String(v || '').trim(), m = /^Resolución\s+(.+)$/i.exec(s), e = /^Escenario\s+([IVXLC\d]+.*)$/i.exec(s); return GUIA_EN[s.toLowerCase()] || (m ? 'Resolution ' + m[1] : e ? 'Scenario ' + e[1] : null); }
+function guiaFijo(v) { const s = String(v || '').trim(), m = /^Resolución\s+(.+)$/i.exec(s), e = /^Escenario\s+((?:[IVXLC]+|\d+)(?![\p{L}\d]).*)$/iu.exec(s); return GUIA_EN[s.toLowerCase()] || (m ? 'Resolution ' + m[1] : e ? 'Scenario ' + e[1] : null); }
 // Texto de la guía o de una sección en el idioma que se ve
-const guiaV = (o, k) => IDIOMA === 'en' ? o[k + '_en'] || guiaFijo(o[k]) || o[k] || '' : o[k] || '';
+const guiaV = (o, k) => enIngles() ? o[k + '_en'] || guiaFijo(o[k]) || o[k] || '' : o[k] || '';
 const guiaSinTraducir = () => !P.guia ? 0 : [[P.guia, 'titulo'], [P.guia, 'subtitulo'], ...P.guia.secciones.flatMap(s => [[s, 'titulo'], [s, 'texto']])].filter(([o, k]) => /[a-záéíóúñ]{2}/i.test(o[k] || '') && !o[k + '_en'] && !guiaFijo(o[k]) && o[k] !== 'Guía de campaña').length;
 GUIA_EN['guía de campaña'] = 'Campaign Guide';
 
@@ -50,7 +50,7 @@ function guiaPonSalto(id, n) {
 }
 function guiaConjuntos() {
   const ref = referencias()[0], cs = [...(ref ? [{ n: cardTitle(ref), i: ref.props.icono }] : []), ...P.nodes.filter(n => n.kind === 'coleccion').map(n => ({ n: n.props.nombre || 'Colección', i: n.props.icono }))];
-  return cs.length ? `<p>${IDIOMA === 'en' ? 'Gather all cards from the following sets:' : 'Reúne todas las cartas de los siguientes conjuntos:'}</p><div class="gconj">${cs.map(c => `<span>${c.i && assetByName(c.i) ? `<img src="${assetByName(c.i)}">` : ''}${esc(c.n)}</span>`).join('')}</div>` : '';
+  return cs.length ? `<p>${enIngles() ? 'Gather all cards from the following sets:' : 'Reúne todas las cartas de los siguientes conjuntos:'}</p><div class="gconj">${cs.map(c => `<span>${c.i && assetByName(c.i) ? `<img src="${assetByName(c.i)}">` : ''}${esc(c.n)}</span>`).join('')}</div>` : '';
 }
 // Bloques en orden: { h (html), s (sección), nueva (empieza página), pega (no se separa del siguiente), caja }
 function guiaBloques(G, ed, secs) {
