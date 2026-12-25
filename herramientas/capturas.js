@@ -8,6 +8,11 @@ const base = process.argv[2] || 'http://localhost:8123', en = process.argv[3] ==
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 2 });
   const foto = async (p, n) => { await p.waitForFunction('!TM.trabajo'); await p.waitForTimeout(700); return p.screenshot({ path: `img/${en ? 'en/' : ''}${n}.jpg`, type: 'jpeg', quality: 82 }); };
   const abre = async u => { const p = await c.newPage(); p.on('dialog', d => d.accept()); await p.goto(`${base}/${u}?idioma=${en ? 'en' : 'es'}`); await p.waitForSelector('body:not(.cargando)'); await p.waitForTimeout(500); return p; };
+  const h = await abre('herocard.html');
+  await h.click('#gtabs [data-tab="heroes"]'); await h.click('#btnExample'); await h.waitForTimeout(600); await h.click('.hcsuyas .hcfam >> nth=0'); await h.waitForTimeout(400); await foto(h, 'herocard-personajes');
+  await h.click('#gtabs [data-tab="clases"]'); await h.click('.hccol .hcfam:has(.hcniv ~ .hcniv) >> nth=0'); await h.waitForTimeout(400); await foto(h, 'herocard-clases');
+  // con «heroes» detrás del idioma, solo las de HeroCard
+  if (process.argv.includes('heroes')) return b.close();
   const e = await abre('esccard.html');
   await e.click('#btnExample'); await e.waitForTimeout(600); await e.click('#gfit'); await e.waitForTimeout(600); await foto(e, 'esccard-nodos');
   await e.click('#gtabs [data-tab="mapa"]'); await e.waitForTimeout(500); await e.click('.bcard >> nth=0'); await e.waitForTimeout(500); await foto(e, 'esccard-lugares');

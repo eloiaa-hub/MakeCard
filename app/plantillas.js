@@ -103,7 +103,7 @@ function verReversos(tipo) {
 
 // Ventana «Plantillas de este proyecto»
 function plantillasProyecto() {
-  const ids = Object.keys(P.tipos).filter(id => estadoPl(id) === 'cambio' || cartasDePl(id).length || estadoPl(id) === 'propia');
+  const ids = Object.keys(P.tipos).filter(id => !(HERO && baseDe(id) === 'referencia')).filter(id => estadoPl(id) === 'cambio' || cartasDePl(id).length || estadoPl(id) === 'propia');
   const orden = { cambio: 0, propia: 1, sola: 2, ok: 3 }; ids.sort((a, b) => orden[estadoPl(a)] - orden[estadoPl(b)]);
   const plural = (n, t) => `${n} ${t}${n === 1 ? '' : 's'}`;
   const fila = id => {

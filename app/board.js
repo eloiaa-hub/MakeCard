@@ -21,7 +21,7 @@ const zonaDe = c => TAB === 'col' ? KINDS[grupoKind(c)].label : bloqueDe(c);
 const galeriaGrupo = () => TAB === 'col' ? null : groupNode(GALERIA[TAB]);
 const BW = { portrait: 230, landscape: 320 }; // ancho de las cartas en el tablero
 
-function renderMain() { if (TAB === 'nodos') renderGraph(); else if (TAB === 'registro') renderRegistro(); else if (TAB === 'guia') renderGuia(); else renderBoard(); }
+function renderMain() { if (HERO) return renderHero(); if (TAB === 'nodos') renderGraph(); else if (TAB === 'registro') renderRegistro(); else if (TAB === 'guia') renderGuia(); else renderBoard(); }
 
 function markTabs() {
   const cur = MODE === 'layout' ? 'carta' : TAB;
@@ -34,10 +34,10 @@ function markTabs() {
 function setTab(t) {
   if (t === 'carta') return L.lastCard && openCardEditor(L.lastCard);
   leaveCardEdit();
-  if (TAB !== t) BD.multi = new Set(BD.sel && enPestana(gnode(BD.sel), t) ? [BD.sel] : []);
+  if (!HERO && TAB !== t) BD.multi = new Set(BD.sel && enPestana(gnode(BD.sel), t) ? [BD.sel] : []);
   TAB = t; BD.selEdge = null;
   if (MODE !== 'graph') { MODE = 'graph'; $('#vgraph').style.display = ''; $('#vlayout').style.display = 'none'; }
-  markTabs();
+  markTabs(); if (HERO) { renderMain(); renderInspector(); return; }
   $('#graph').style.display = t === 'nodos' ? '' : 'none';
   $('#board').style.display = t === 'nodos' || t === 'registro' || t === 'guia' ? 'none' : '';
   $('#registro').style.display = t === 'registro' ? '' : 'none'; $('#guia').style.display = t === 'guia' ? '' : 'none';
@@ -367,7 +367,8 @@ function boardAdd(kind) {
 // Cinta de componentes (debajo de las pestañas): lo que se puede añadir en la pestaña actual
 const COMP_ICO = { referencia: '☰', amenaza: '⧗', objetivo: '➤', lugar: '⌂', peligro: '✠', adversario: '⚔', adversario_unico: '★', defecto: '✖', personaje: '☺', objeto: '⚒', apoyo_historia: '☻', accion: '✦', talento: '◆', defecto_objeto: '✖', defecto_accion: '✖', defecto_talento: '✖', defecto_adversario: '✖', relato: '✎', especial: '❖', especiales: '❖', apoyos: '⚒', personajes: '☺', coleccion: '◈', avance: '⇶', lugares: '⌘', peligros: '✠', adversarios: '⚔', defectos: '✖' };
 function renderCinta() {
-  const box = $('#comps'); if (!box) return;
+  const box = $('#comps'); if (!box) return; box.classList.remove('solo');
+  if (HERO) { const h = hcCinta(); if (h != null) { box.innerHTML = h; box.classList.add('solo'); return; } }
   const comp = (k, extra = '') => `<button class="comp" data-comp="${k}" style="--c:${KINDS[k].color}" title="${esc(KINDS[k].hint)}"><span class="ico">${COMP_ICO[k] || '●'}</span>${KINDS[k].label}${extra}</button>`;
   let html = '', pista = '';
   if (MODE === 'layout' && cardMode()) {

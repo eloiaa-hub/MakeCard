@@ -205,7 +205,7 @@ let lastTA = null;
 const STAT_FIELDS = ['limite', 'umbral', 'pistas', 'combate', 'vida', 'evitar'];
 function glyphStripHTML(campo) {
   if (STAT_FIELDS.includes(sinB(campo))) return `<button type="button" data-ins="[porjugador]" title="Inserta [porjugador]"><span class="ahi" style="font-family:Iconos">${GLYPHS.porjugador}</span><small>${esc(GLYPH_LBL.porjugador || 'por jugador')}</small></button>`;
-  return Object.entries(GLYPHS).map(([k, g]) => `<button type="button" data-ins="[${k}]" title="Inserta [${k}]"><span class="ahi" style="font-family:Iconos">${g}</span><small>${esc(GLYPH_LBL[k] || k)}</small></button>`).join('') +
+  return Object.keys(GLYPHS).map(k => `<button type="button" data-ins="[${k}]" title="Inserta [${k}]">${glifoHTML(k)}<small>${esc(nomSim(k))}</small></button>`).join('') +
     Object.entries(typeof SIMBOLOS_TY !== 'undefined' ? SIMBOLOS_TY : {}).map(([k, v]) => `<button type="button" data-ins="[${k}]" title="Inserta [${k}] (tu tipografía ${esc(v.familia)})"><span style="font-family:'${esc(v.familia)}'">${v.ch}</span><small>${esc(k)}</small></button>`).join('');
 }
 function insertAtCursor(ta, ins) {
@@ -242,7 +242,7 @@ function hideGlyphStrip(inp) { setTimeout(() => { if (GSTRIP && GSTRIP_TA === in
 function iconPalette(p) {
   p.insertAdjacentHTML('beforeend', `<details class="pal"><summary>Iconos y formato (clic para insertar)</summary><div class="hint">**negrita**, *cursiva*, iconos [mente], otra fuente [f=Teutonic]texto[/f], color [c=#7a2a1c]…[/c], tamaño [t=1.2]…[/t]. Línea que empieza por &gt; = ambientación.</div><div class="palette"></div></details>`);
   const pal = p.lastElementChild.querySelector('.palette');
-  Object.entries(GLYPHS).forEach(([k, g]) => pal.insertAdjacentHTML('beforeend', `<button title="[${k}]" data-ins="[${k}]"><span class="ahi" style="font-family:Iconos">${g}</span></button>`));
+  Object.keys(GLYPHS).forEach(k => pal.insertAdjacentHTML('beforeend', `<button title="[${k}]" data-ins="[${k}]">${glifoHTML(k)}</button>`));
   Object.entries(typeof SIMBOLOS_TY !== 'undefined' ? SIMBOLOS_TY : {}).forEach(([k, v]) => pal.insertAdjacentHTML('beforeend', `<button title="[${k}]" data-ins="[${k}]"><span style="font-family:'${esc(v.familia)}'">${v.ch}</span></button>`));
   pal.addEventListener('mousedown', e => e.preventDefault());
   pal.addEventListener('click', e => {
@@ -263,7 +263,8 @@ function caraAbierta(i) {
 }
 
 // Editor de campos de una carta (o de los valores por defecto de su tipo), separados por cara.
-function fieldsEditor(p, target, onLive) {
+// op (herocard.js): { claves } = solo dice qué campos hay · { keys, prep } = solo esos campos, sin secciones; prep(elemento, campo) los retoca
+function fieldsEditor(p, target, onLive, op) {
   const isC = isCard(target);
   const tpl = isC ? templateOf(target) : target;
   const store = isC ? target.props.data : target.props.defaults;
@@ -275,6 +276,7 @@ function fieldsEditor(p, target, onLive) {
   const kindE = isC ? target.kind : tpl.tipo;
   // el marco (pieza con hueco) solo se cambia en la pestaña Personaje; el reverso (trasera) en todas las cartas que lo usan
   const hidden = new Set([...AUTO_FIELDS, ...ICONK, ...(imgKeys.includes('trasera') ? [] : ['trasera']), ...(INV_KINDS.includes(kindE) ? [] : kindE === 'apoyo_historia' ? ['marco_b'] : ['marco', 'marco_b']), 'reverso']);
+  if (HERO && isC) { if (target.props.deInv) hidden.add('nivel'); if (target.props.mejoraDe) HC_JUNTOS.forEach(k => hidden.add(k)); } // lo que es de toda la familia se cambia en su carta básica
   const seen = new Set();
   const esp = isC && target.kind === 'especial'; // «Otras»: anverso y reverso a elegir
   if (esp) { ['cara_a', 'cara_b', ...[...INV_AUTO, 'marco'].map(k => k + '_b')].forEach(k => hidden.add(k)); for (let i = 1; i <= MAX_CON; i++) hidden.delete('con' + i); }
@@ -288,14 +290,16 @@ function fieldsEditor(p, target, onLive) {
   const extra = esp ? [] : Object.keys(store).filter(k => !seen.has(k) && !hidden.has(k));
   groups.push({ name: 'Otros', keys: [...extra, ...(isC && !seen.has('copias') && !extra.includes('copias') ? ['copias'] : [])] });
   if (ICONK.length) groups.push({ name: 'Iconos de escenario y colección', keys: ICONK });
-  if (isC && IDIOMA === 'en') p.insertAdjacentHTML('beforeend', '<div class="avisoEN">Estás escribiendo los textos en <b>inglés</b>. Imágenes, números y capas son los mismos en los dos idiomas.</div>');
-  iconPalette(p);
+  if (op?.claves) return groups;
+  if (!op && isC && IDIOMA === 'en') p.insertAdjacentHTML('beforeend', '<div class="avisoEN">Estás escribiendo los textos en <b>inglés</b>. Imágenes, números y capas son los mismos en los dos idiomas.</div>');
+  if (!op) iconPalette(p);
   const field = k => {
     const d = document.createElement('div'); d.className = 'field';
     const enIng = isC && IDIOMA === 'en' && traducible(k, target), guarda = v => { if (enIng) ponEN(target, k, v); else store[k] = v; };
     const own = (enIng ? target.props.en?.[k] : store[k]) ?? '', val = k === 'reverso' ? (isC ? reversoDe(target) : resolved[k] || opcReverso(kindE)[0]) : resolved[k] || (resolved[k] ?? '');
     const org = isC ? originOf(target, k) : '';
     const tag = enIng ? (own ? '' : `<span class="org">${store[k] ? (fijoEN(k, store[k]) ? 'traducido solo' : 'sin traducir') : 'por defecto'}</span>`) : isC && org !== 'propio' ? `<span class="org">${org}</span>` : '';
+    if (HERO && k === 'iconos') { hcIconos(d, `Iconos de habilidad ${tag}`, val, v => { store[k] = v; invalidate(); onLive(); commit(); refreshAfterData(); }); return d; }
     if (imgKeys.includes(k)) {
       const autoM = (k === 'marco' || k === 'marco_b') && CARD_TYPES[isC ? target.kind : tpl.tipo]?.[k];
       if (autoM) { d.innerHTML = `<label>${esc(lblCampo(k, kindE))} ${tag}</label><div class="row"><select><option value="" ${own ? '' : 'selected'}>— según la clase (${esc(val)}) —</option>${assetOptions(String(own), false, folderFor(k), k, isC ? target.kind : tpl.tipo)}</select>${val ? `<img class="thumb" src="${assetByName(val) || ''}"/>` : ''}</div>`;
@@ -304,9 +308,13 @@ function fieldsEditor(p, target, onLive) {
       d.innerHTML = `<label>${esc(lblCampo(k, kindE))} ${tag}</label><div class="row"><select>${isC && ICONK.includes(k) ? `<option value="" ${own ? '' : 'selected'}>— el de la ${k === 'icono_set' ? 'Colección' : 'Ficha de escenario'} —</option>` : ''}${isC && ICONK.includes(k) ? assetOptions(String(own), false, folderFor(k), k, isC ? target.kind : tpl.tipo) : (k === 'trasera' ? `<option value="" ${own ? '' : 'selected'}>— por defecto (${esc(CARD_TYPES[kindE]?.trasera || '')}) —</option>` + assetOptions(String(own), false, folderFor(k), k, kindE) : assetOptions(String(val), true, folderFor(k), k, kindE))}</select>` +
         `${val ? `<img class="thumb" src="${assetByName(val) || ''}"/>` : ''}</div>`;
       d.querySelector('select').onchange = e => { if (e.target.value === '') delete store[k]; else store[k] = e.target.value; if (k === 'trasera' && conReversos(kindE)) delete store.reverso; invalidate(); commit(); onLive(); refreshAfterData(true); };
+      if (HERO && isC && /^ilustracion/.test(k)) { // elegir la imagen del ordenador: se guarda dentro del proyecto
+        d.insertAdjacentHTML('beforeend', `<button data-imgpc>📁 ${own ? 'Cambiar por otra' : 'Elegir una imagen'} del ordenador…</button>`);
+        d.querySelector('[data-imgpc]').onclick = () => pickFiles('image/*', false, async fs => { const n = fs[0]?.name.replace(/\.[^.]+$/, ''); await importPieces(fs); if (!P.library[n]) return; store[k] = n; invalidate(); commit(); onLive(); refreshAfterData(true); });
+      }
     } else if (FIELD_OPTS[k]) { // campos de lista (clase, nivel, ranura…)
       const lista = k === 'reverso' ? opcReverso(kindE) : FIELD_OPTS[k], opts = lista.includes(String(val)) ? lista : [String(val), ...lista];
-      d.innerHTML = `<label>${esc(lblCampo(k, kindE))} <span class="key">{${k}}</span> ${tag}</label><select style="width:100%">${opts.map(o => `<option value="${esc(o)}" ${String(o) === String(val) ? 'selected' : ''}>${o === '' ? '(ninguno)' : esc(o === 'unico' ? 'Sí (único)' : o)}</option>`).join('')}</select>`;
+      d.innerHTML = `<label>${esc(lblCampo(k, kindE))} <span class="key">{${k}}</span> ${tag}</label><select style="width:100%">${opts.map(o => `<option value="${esc(o)}" ${String(o) === String(val) ? 'selected' : ''}>${o === '' ? '(ninguno)' : esc(o === 'unico' ? 'Sí (único)' : k === 'clase' ? nomClase(o) : o)}</option>`).join('')}</select>`;
       if (k === 'reverso' && conReversos(kindE)) {
         d.insertAdjacentHTML('beforeend', `<div class="hint">${esc(REVERSOS[val]?.txt || '')}</div>${isC ? '' : '<div class="row"><button data-reversos>▤ Ver los cinco reversos</button></div>'}`);
         const b = d.querySelector('[data-reversos]'); if (b) b.onclick = () => verReversos(target);
@@ -324,6 +332,7 @@ function fieldsEditor(p, target, onLive) {
     }
     return d;
   };
+  if (op) return op.keys.forEach(k => { const d = field(k); op.prep?.(d, k); p.appendChild(d); });
   groups.forEach((g, i) => {
     if (!g.keys.length) return;
     const det = document.createElement('details'); det.open = caraAbierta(i); det.className = 'fgroup';

@@ -61,6 +61,7 @@ async function lectorTintas() { // los iconos de escenario y de colección se ce
 // ---------- abrir ----------
 async function lectorAbre(o, guardar) {
   if (!esProyecto(o)) return modal('No se puede abrir', '<p>Este archivo no es un escenario de EscCard. Elige el que has descargado del programa: su nombre termina en <b translate="no">.makecard.json</b></p>');
+  if (esDeHeroes(o)) return modal('No se puede abrir', '<p>Aquí solo se leen escenarios.</p>');
   const texto = guardar && JSON.stringify(o);
   P = o; P.library ||= {}; registraPropios(); ensureTipos(); board('mapa'); board('avance'); ensureGroups(true); invalidate();
   await lectorPiezas(); await lectorTintas(); invalidate(); GU.cache.clear();

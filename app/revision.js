@@ -5,7 +5,7 @@ const REV_ICO = { grave: '⛔', aviso: '⚠', info: 'ℹ' };
 
 function revisar(hoja) {
   if (hoja) REV.hoja = hoja;
-  const m = modal('Revisión del escenario', `<div class="revtabs">${Object.entries(REV_HOJAS).map(([k, l]) => `<button data-rev="${k}" class="${k === REV.hoja ? 'on' : ''}">${l}</button>`).join('')}</div><div id="revcuerpo"></div>`);
+  const m = modal(HERO ? 'Revisión de las cartas' : 'Revisión del escenario', `<div class="revtabs">${Object.entries(REV_HOJAS).filter(([k]) => !HERO || k !== 'guia').map(([k, l]) => `<button data-rev="${k}" class="${k === REV.hoja ? 'on' : ''}">${l}</button>`).join('')}</div><div id="revcuerpo"></div>`);
   m.querySelector('.mbox').classList.add('ancha');
   const pinta = async () => {
     m.querySelectorAll('[data-rev]').forEach(b => b.classList.toggle('on', b.dataset.rev === REV.hoja));

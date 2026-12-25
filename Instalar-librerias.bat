@@ -10,5 +10,5 @@ if errorlevel 1 (
   exit /b 1
 )
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-if errorlevel 1 ( echo No se han podido instalar las librerias. ) else ( echo Listo. Abre MakeCard o EscCard con Iniciar. )
+if errorlevel 1 ( echo No se han podido instalar las librerias. ) else ( echo Listo. Abre MakeCard, EscCard o HeroCard con Iniciar. )
 pause

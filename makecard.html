@@ -16,7 +16,7 @@
 <div id="modal"></div>
 <div id="app">
   <header class="barra">
-    <div class="marca"><img class="logo" src="app/icono-makecard.svg" alt="" width="24" height="24"><a href="index.html" title="Página de MakeCard"><b class="soloCreador">EscCard</b><b class="soloMaq">MakeCard</b></a><span class="vers"></span></div>
+    <div class="marca"><img class="logo" src="app/icono-makecard.svg" alt="" width="24" height="24"><a href="index.html" title="Página de MakeCard"><b class="soloCreador noHero">EscCard</b><b class="soloMaq">MakeCard</b><b class="soloHero">HeroCard</b></a><span class="vers"></span></div>
     <input id="pname" class="nombreProy soloCreador" spellcheck="false" title="Nombre del proyecto (se usa al guardar)">
     <div class="grupo">
       <span class="grupo soloCreador">
@@ -33,20 +33,22 @@
       <button id="btnReload" title="Vuelve a leer fuentes, piezas y plantillas">⟳ Recargar</button><button id="btnLib" title="Añadir tus imágenes: ilustraciones, marcos, iconos">⇪ Piezas</button><button id="btnTipos" title="Editor de tipografías: diseña tus propias fuentes y símbolos">Aa Tipos</button><button id="btnFuentes" title="Qué fuentes usan las cartas, quién las ha hecho y con qué licencia">Fuentes</button>
       <span class="grupo soloCreador">
       <span class="sep"></span>
-      <button id="btnHoja" title="Todas las cartas del escenario en una hoja, con su número (y PDF de prueba)">▦ Hoja</button>
-      <button id="btnImport" title="Crear o actualizar cartas desde un Excel o CSV, o exportar los textos a Excel">⇪ Importar</button>
+      <button id="btnHoja" title="Todas las cartas en una hoja, con su número (y PDF de prueba)">▦ Hoja</button>
+      <button id="btnImport" class="noHero" title="Crear o actualizar cartas desde un Excel o CSV, o exportar los textos a Excel">⇪ Importar</button>
       <button id="btnRevisar" title="Cartas (textos que no caben, piezas que faltan, números repetidos), textos de juego y control antes de imprenta">⚠ Revisar</button>
-      <button id="btnResumen" title="Cuántas cartas hay de cada tipo y las medias de combate, vida, esfuerzo y pistas">📊 Resumen</button>
-      <button id="btnRobar" title="Baraja el mazo de escenario y roba cartas en pantalla, para probar el escenario sin imprimir">🎴 Robar</button>
-      <button id="btnNotas" title="Notas de partida: lo que has apuntado en cada carta al probar el escenario">📝 Notas</button>
+      <button id="btnResumen" class="noHero" title="Cuántas cartas hay de cada tipo y las medias de combate, vida, esfuerzo y pistas">📊 Resumen</button>
+      <button id="btnRobar" class="noHero" title="Baraja el mazo de escenario y roba cartas en pantalla, para probar el escenario sin imprimir">🎴 Robar</button>
+      <button id="btnNotas" class="noHero" title="Notas de partida: lo que has apuntado en cada carta al probar el escenario">📝 Notas</button>
       <span class="sep"></span>
       <button id="btnPrint" title="Hojas A4 a doble cara para imprimir en casa y recortar">🖨 Prueba</button>
       <button id="btnPack" class="primario" title="PDF o PNG para imprimir, con o sin sangrado, y TIFF en CMYK con la versión descargable">⇩ Exportar</button>
       </span>
       <span class="sep"></span>
       <button id="btnPlant" class="soloCreador" title="Plantillas que usa este proyecto y si han cambiado en MakeCard">▣ Plantillas</button>
-      <button id="btnMaq" class="soloCreador" title="Abre MakeCard: el diseño de las plantillas, aparte de tus escenarios">MakeCard ↗</button>
-      <button id="btnCreador" class="soloMaq" title="Abre EscCard, el creador de escenarios">EscCard ↗</button>
+      <button id="btnMaq" class="soloCreador" title="Abre MakeCard: el diseño de las plantillas, aparte de tus proyectos">MakeCard ↗</button>
+      <button id="btnCreador" class="noEsc" title="Abre EscCard, el creador de escenarios">EscCard ↗</button>
+      <button id="btnHero" class="noHero" title="Abre HeroCard: personajes con sus cartas y defectos, y cartas de clase con niveles">HeroCard ↗</button>
+      <button id="btnClases" class="soloHero" title="El nombre, el color y el símbolo de cada clase y de cada habilidad">🛡 Clases</button>
       <button id="btnTema" title="Cambia el aspecto de todas las cartas a la vez">🎨 Tema</button>
       <span id="idioma" class="fuver" title="Idioma del programa y de los textos de las cartas"><button data-i="es" class="on">ES</button><button data-i="en">EN</button></span>
       <button id="btnTheme" title="Tema claro u oscuro">🌓</button>
@@ -54,7 +56,7 @@
     </div>
   </header>
   <nav class="cinta">
-    <div id="gtabs" class="pestanasCinta soloCreador"><button data-tab="nodos" class="activo">Nodos</button><button data-tab="avance">Amenaza y Objetivo</button><button data-tab="mapa">Lugares</button><button data-tab="peligros">Peligros</button><button data-tab="adversarios">Adversarios</button><button data-tab="apoyos" title="Apoyos Historia: personajes y objetos que se encuentran durante la historia y ayudan a los jugadores">Ap. Historia</button><button data-tab="defectos" title="Defectos de todos los tipos: Peligro, Objeto, Acción, Talento y Adversario">Defectos</button><button data-tab="personajes" title="Cartas de jugador: Personaje, Objeto, Acción y Talento">Personajes</button><button data-tab="otras" title="Cartas de Historia y cartas especiales con cualquier combinación de anverso y reverso">Historia y otras</button><button data-tab="registro" title="Hoja de registro de campaña: A4 imprimible y editable">📜 Registro</button><button data-tab="guia" title="Guía de campaña: A4 imprimible con introducción, preparación y resoluciones">📖 Guía</button><button data-tab="col" id="tabCol" style="display:none">◈ Colección</button><button data-tab="carta" id="tabCarta" style="display:none">✎ Carta</button><div class="buscar"><input id="buscar" type="search" spellcheck="false" autocomplete="off" placeholder="🔍 Buscar carta (título o texto)…" title="Busca en todas las pestañas por título, rasgos o texto"><div id="buscaRes"></div></div></div>
+    <div id="gtabs" class="pestanasCinta soloCreador"><button data-tab="clases" class="soloHero" title="Objeto, Acción, Talento y Defecto, con sus niveles">Cartas por clase</button><button data-tab="heroes" class="soloHero" title="Cada personaje con su carta, sus cartas propias y sus defectos">Personajes</button><button data-tab="nodos" class="noHero activo">Nodos</button><button class="noHero" data-tab="avance">Amenaza y Objetivo</button><button class="noHero" data-tab="mapa">Lugares</button><button class="noHero" data-tab="peligros">Peligros</button><button class="noHero" data-tab="adversarios">Adversarios</button><button class="noHero" data-tab="apoyos" title="Apoyos Historia: personajes y objetos que se encuentran durante la historia y ayudan a los jugadores">Ap. Historia</button><button class="noHero" data-tab="defectos" title="Defectos de todos los tipos: Peligro, Objeto, Acción, Talento y Adversario">Defectos</button><button class="noHero" data-tab="personajes" title="Cartas de jugador: Personaje, Objeto, Acción y Talento">Personajes</button><button class="noHero" data-tab="otras" title="Cartas de Historia y cartas especiales con cualquier combinación de anverso y reverso">Historia y otras</button><button class="noHero" data-tab="registro" title="Hoja de registro de campaña: A4 imprimible y editable">📜 Registro</button><button class="noHero" data-tab="guia" title="Guía de campaña: A4 imprimible con introducción, preparación y resoluciones">📖 Guía</button><button class="noHero" data-tab="col" id="tabCol" style="display:none">◈ Colección</button><button class="noHero" data-tab="carta" id="tabCarta" style="display:none">✎ Carta</button><div class="buscar"><input id="buscar" type="search" spellcheck="false" autocomplete="off" placeholder="🔍 Buscar carta (título o texto)…" title="Busca en todas las pestañas por título, rasgos o texto"><div id="buscaRes"></div></div></div>
     <div id="comps" class="compsCinta"></div>
     <div id="maqbar" class="soloMaq"></div>
   </nav>
@@ -69,6 +71,7 @@
     </div>
     <div id="registro" style="display:none"></div>
     <div id="guia" style="display:none"></div>
+    <div id="hero" class="soloHero"></div>
     <div id="graph">
       <div id="gworld"></div>
       <div id="addmenu"></div>
@@ -112,7 +115,7 @@
       <div id="lpanel"></div>
     </div>
   </div>
-<footer class="estado"><span id="status"></span><span class="crece"></span><a id="aFallo" href="https://github.com/eloiaa-hub/MakeCard/issues/new?template=fallo.yml" target="_blank" rel="noopener" title="Cuéntanos en GitHub qué ha fallado (hace falta una cuenta gratuita)">Avisar de un fallo</a><span class="suave soloCreador" id="estadoPista">Doble clic: añadir · Arrastra de un enchufe a otro: conectar · Rueda: zoom · Botón derecho o espacio: mover · Supr: borrar</span></footer>
+<footer class="estado"><span id="status"></span><span class="crece"></span><a id="aFallo" href="https://github.com/eloiaa-hub/MakeCard/issues/new?template=fallo.yml" target="_blank" rel="noopener" title="Cuéntanos en GitHub qué ha fallado (hace falta una cuenta gratuita)">Avisar de un fallo</a><span class="suave soloCreador noHero" id="estadoPista">Doble clic: añadir · Arrastra de un enchufe a otro: conectar · Rueda: zoom · Botón derecho o espacio: mover · Supr: borrar</span></footer>
 </div>
 <div id="hoja"></div>
 <div id="robar" style="display:none"></div>
@@ -146,6 +149,8 @@
 <script src="app/comparar.js"></script>
 <script src="app/revguia.js"></script>
 <script src="app/lector.js"></script>
+<script src="app/clases.js"></script>
+<script src="app/herocard.js"></script>
 <script src="app/main.js"></script>
 </body>
 </html>

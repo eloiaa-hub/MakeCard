@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual de MakeCard y EscCard</title>
+<title>Manual de MakeCard, EscCard y HeroCard</title>
 <link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
 <link rel="alternate" hreflang="es" href="https://eloiaa-hub.github.io/MakeCard/manual.html">
 <link rel="alternate" hreflang="en" href="https://eloiaa-hub.github.io/MakeCard/manual-en.html">
@@ -13,17 +13,17 @@
 <header class="envoltura">
   <nav class="idiomas" aria-label="Idioma"><a href="manual.html" lang="es" aria-current="page" onclick="try{localStorage.setItem('makecard.idioma','es')}catch(e){}">ES</a><a href="manual-en.html" lang="en" onclick="try{localStorage.setItem('makecard.idioma','en')}catch(e){}">EN</a></nav>
   <p class="firma"><a href="index.html">← MakeCard</a></p>
-  <h1>Manual de <span>MakeCard y EscCard</span></h1>
-  <div class="acciones"><a class="bt prim" href="makecard.html">Abrir MakeCard</a><a class="bt azul" href="esccard.html">Abrir EscCard</a></div>
+  <h1>Manual de <span>MakeCard, EscCard y HeroCard</span></h1>
+  <div class="acciones"><a class="bt prim" href="makecard.html">Abrir MakeCard</a><a class="bt azul" href="esccard.html">Abrir EscCard</a><a class="bt verde" href="herocard.html">Abrir HeroCard</a></div>
 </header>
 <div class="envoltura manual">
 <nav aria-label="Apartados">
-  <a href="#empezar">Empezar</a><a href="#guardar">Guardar tu trabajo</a><a href="#plantillas">Plantillas</a><a href="#tipos">Tipos propios</a><a href="#temas">Temas</a><a href="#capas">Capas</a><a href="#piezas">Piezas</a><a href="#texto">Texto e iconos</a><a href="#escenario">Montar un escenario</a><a href="#numeracion">Numeración</a><a href="#excel">Importar de Excel</a><a href="#idiomas">Dos idiomas</a><a href="#revisar">Revisar y probar</a><a href="#exportar">Exportar</a><a href="#registro">Registro y Guía</a><a href="#fuentes">Tipografías</a><a href="#descargable">Versión descargable</a><a href="#atajos">Atajos</a><a href="#problemas">Problemas frecuentes</a>
+  <a href="#empezar">Empezar</a><a href="#guardar">Guardar tu trabajo</a><a href="#plantillas">Plantillas</a><a href="#tipos">Tipos propios</a><a href="#temas">Temas</a><a href="#capas">Capas</a><a href="#piezas">Piezas</a><a href="#texto">Texto e iconos</a><a href="#escenario">Montar un escenario</a><a href="#personajes">Crear personajes</a><a href="#numeracion">Numeración</a><a href="#excel">Importar de Excel</a><a href="#idiomas">Dos idiomas</a><a href="#revisar">Revisar y probar</a><a href="#exportar">Exportar</a><a href="#registro">Registro y Guía</a><a href="#fuentes">Tipografías</a><a href="#descargable">Versión descargable</a><a href="#atajos">Atajos</a><a href="#problemas">Problemas frecuentes</a>
 </nav>
 <main>
 <section id="empezar"><h2>Empezar</h2>
   <p class="nota">¿Es tu primera carta? Sigue la <a href="primera-carta.html">guía en 5 pasos</a>, con capturas.</p>
-  <p><b>MakeCard</b> es para diseñar las plantillas, es decir, el aspecto de cada tipo de carta. <b>EscCard</b> es para escribir las cartas y montar el escenario con esas plantillas. Se pasa de uno a otro con el botón de la barra de arriba.</p>
+  <p><b>MakeCard</b> es para diseñar las plantillas, es decir, el aspecto de cada tipo de carta. <b>EscCard</b> es para escribir las cartas y montar el escenario con esas plantillas. <b>HeroCard</b> es para <a href="#personajes">los personajes y las cartas de los jugadores</a>. Se pasa de uno a otro con los botones de la barra de arriba.</p>
   <p>La forma más rápida de verlo es abrir EscCard y pulsar <b>🃏 Ejemplo</b>: carga un escenario pequeño con cartas de varios tipos.</p>
   <h3>Los tipos de carta</h3>
   <div class="tabla"><table>
@@ -82,7 +82,7 @@
   </ul>
 </section>
 <section id="capas"><h2>Capas</h2>
-  <p>Una carta es una pila de capas de texto, imagen, forma o icono. La de arriba de la lista está delante. El editor es igual en los dos programas, pero lo que cambias en una carta de EscCard solo afecta a esa carta: las capas cambiadas llevan un punto naranja y <b>↺ Resetear a la plantilla</b> lo deshace.</p>
+  <p>Una carta es una pila de capas de texto, imagen, forma o icono. La de arriba de la lista está delante. El editor es igual en los tres programas, pero lo que cambias en una carta de EscCard solo afecta a esa carta: las capas cambiadas llevan un punto naranja y <b>↺ Resetear a la plantilla</b> lo deshace.</p>
   <ul>
     <li>Arrastra una capa para moverla y el cuadrado amarillo para cambiar su tamaño.</li>
     <li>La línea discontinua azul es el corte. Lo que queda fuera es el sangrado.</li>
@@ -127,6 +127,24 @@
     <li>En las demás pestañas puedes mover las cartas y agruparlas como quieras. <b>▤ Recolocar en filas</b> las ordena.</li>
     <li><b>▦ Hoja</b> enseña todas las cartas a la vez.</li>
   </ul>
+</section>
+<section id="personajes"><h2>Crear personajes</h2>
+  <p><b>HeroCard</b> es para las cartas de los jugadores: los personajes, sus cartas y las cartas de cada clase. Pulsa <b>🃏 Ejemplo</b> para ver un proyecto ya hecho. Sus proyectos se guardan aparte de los de EscCard; si abres uno en el programa que no es, te avisa y no cambia nada.</p>
+  <h3>Personajes</h3>
+  <ul>
+    <li>Elige una clase en <b>Personaje nuevo</b>. Se crea su carta, con el anverso y el reverso.</li>
+    <li>Al lado van <b>sus cartas propias</b>, que solo puede llevar ese personaje y no tienen nivel, y <b>sus defectos</b>. Añádelos con los botones <b>+</b>.</li>
+    <li>Haz clic en una carta para cambiar sus datos a la derecha. Con doble clic se abre en grande.</li>
+  </ul>
+  <h3>Cartas por clase y niveles</h3>
+  <ul>
+    <li>Cada clase es una columna, con sus Objetos, Acciones y Talentos. En <b>Defecto</b> están los defectos básicos, que le pueden tocar a cualquiera.</li>
+    <li><b>+ Añadir nivel</b> copia el último nivel. Después cambias solo lo que sea distinto: lo demás sigue igual en todos los niveles y se cambia una sola vez. Hay niveles de 0 a 5.</li>
+    <li>Los <b>iconos de habilidad</b> se eligen carta a carta, con + y −.</li>
+    <li>El número de cada carta se pone solo. Las copias de una carta llevan el mismo.</li>
+  </ul>
+  <h3>Tus clases y habilidades</h3>
+  <p>Con <b>🛡 Clases</b> cambias el nombre, el color y el símbolo de cada clase y de cada habilidad. Los marcos y los iconos de todas las cartas cambian a la vez. Si tu juego tiene menos clases, quita las que no uses. Para poner un símbolo dibujado por ti, créalo antes en <b>Aa Tipos</b>. También funciona en EscCard, y cada proyecto guarda sus clases.</p>
 </section>
 <section id="numeracion"><h2>Numeración</h2>
   <p>Con <b>№ Numeración</b>, en la pestaña Nodos, cada grupo y cada colección es un bloque de números seguidos.</p>
@@ -198,7 +216,7 @@
     <li><a href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Descarga el ZIP</a> y descomprímelo en una carpeta.</li>
     <li>Instala Python. En Windows, marca «Add python.exe to PATH» al instalarlo.</li>
     <li>Abre <code>Instalar-librerias</code> una sola vez. Usa el archivo <code>.bat</code> en Windows, <code>.command</code> en Mac y <code>.sh</code> en Linux.</li>
-    <li>Abre <code>Iniciar-MakeCard</code> o <code>Iniciar-EscCard</code>. Deja abierta la ventana negra mientras trabajas.</li>
+    <li>Abre <code>Iniciar-MakeCard</code>, <code>Iniciar-EscCard</code> o <code>Iniciar-HeroCard</code>. Deja abierta la ventana negra mientras trabajas.</li>
   </ol>
   <h3>Carpetas</h3>
   <div class="tabla"><table>
@@ -234,6 +252,6 @@
 </section>
 </main>
 </div>
-<footer><div class="envoltura">MakeCard y EscCard · © 2026 Eloi A.A. · <a href="index.html#licencias">Licencias</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
+<footer><div class="envoltura">MakeCard, EscCard y HeroCard · © 2026 Eloi A.A. · <a href="index.html#licencias">Licencias</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
 </body>
 </html>

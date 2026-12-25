@@ -7,9 +7,9 @@ const TRADUCIBLES = new Set(['titulo', 'subtitulo', 'rasgos', 'texto', 'ambienta
 // Los campos que añade el usuario («+ Campo») también se traducen, salvo si son una pieza
 const traducible = (k, card) => campoPropio(card?.kind, k) ? campoPropio(card.kind, k).clase !== 'cifra' : TRADUCIBLES.has(sinB(k)) || !FIELD_LBL[k] && !FIELD_OPTS[k] && !AUTO_FIELDS.includes(k) && !/^(_|ficha\d)|_img(_b)?$/.test(k) && !!card && !assetByName(String(card.props.data[k] || ''));
 // Textos fijos de las cartas: se traducen solos si no se escribe otra cosa
-const FIJOS_EN = { 'peligro': 'Hazard', 'adversario': 'Foe', 'lugar': 'Location', 'objeto': 'Item', 'apoyo': 'Ally', 'acción': 'Action', 'talento': 'Talent', 'defecto': 'Flaw', 'amenaza': 'Threat', 'objetivo': 'Goal', 'personaje': 'Character', 'historia': 'Story', 'fácil / normal': 'Easy / Standard', 'difícil / experto': 'Hard / Expert' };
+const FIJOS_EN = { 'peligro': 'Hazard', 'adversario': 'Foe', 'lugar': 'Location', 'objeto': 'Item', 'apoyo': 'Ally', 'acción': 'Action', 'talento': 'Talent', 'defecto': 'Flaw', 'defecto básico': 'Basic flaw', 'amenaza': 'Threat', 'objetivo': 'Goal', 'personaje': 'Character', 'historia': 'Story', 'fácil / normal': 'Easy / Standard', 'difícil / experto': 'Hard / Expert' };
 // Textos de muestra con los que nace una carta: no cuentan como escritos en español
-const MUESTRA_EN = { 'Mi escenario': 'My scenario', 'Escribe aquí lo que hace.': 'Write here what it does.', 'Subtítulo': 'Subtitle', 'Aliado.': 'Ally.', 'Objeto.': 'Item.' };
+const MUESTRA_EN = { 'Objeto nuevo': 'New item', 'Acción nueva': 'New action', 'Talento nuevo': 'New talent', 'Personaje nuevo': 'New character', 'Defecto nuevo': 'New flaw', 'Adversario nuevo': 'New foe', 'Mi escenario': 'My scenario', 'Escribe aquí lo que hace.': 'Write here what it does.', 'Subtítulo': 'Subtitle', 'Aliado.': 'Ally.', 'Objeto.': 'Item.' };
 function fijoEN(k, v) {
   const b = sinB(k), s = String(v ?? '').trim();
   if (MUESTRA_EN[s] && TRADUCIBLES.has(b)) return MUESTRA_EN[s];
@@ -60,8 +60,8 @@ function traducciones() {
 function inglesHTML() {
   const T = REV.ingles = traducciones(), malas = T.filter(t => t.est !== 'ok'), ok = T.length - malas.length, porCarta = [], corto = s => esc(s.length > 150 ? s.slice(0, 150).replace(/\s+\S*$/, '') + '…' : s);
   allCards().forEach(c => { const list = T.map((t, j) => [t, j]).filter(([t]) => t.c === c && t.est !== 'ok').map(([t, j]) => ['aviso', `${esc(lblCampo(t.k, c.kind))}: ${t.est === 'falta' ? 'sin traducir' : 'has cambiado el texto en español después de traducirlo'} <small>${corto(t.es)}</small> <button data-igual="${j}" title="${t.est === 'falta' ? 'Para nombres que no cambian: en inglés sale el mismo texto' : 'La traducción que hay sirve'}">${t.est === 'falta' ? 'Igual en inglés' : 'Sigue bien'}</button>`]); if (list.length) porCarta.push({ c, list }); });
-  return `<p>La maquetación es la misma en los dos idiomas. Pulsa <b>EN</b> arriba para ver y escribir los textos en inglés, o tradúcelos en Excel. «Peligro», «Lugar», «Victoria 1.» y otros textos fijos se traducen solos.</p>
-    <div class="row"><button data-idi="${IDIOMA === 'en' ? 'es' : 'en'}">Ver las cartas en ${IDIOMA === 'en' ? 'español' : 'inglés'}</button><button data-extrad title="Tus textos con una columna _en al lado de cada uno. Rellénala y vuelve a cargar el archivo con «Importar»">⇩ Excel para traducir</button><button data-imtrad>⇪ Importar el Excel traducido</button></div>
+  return `<p>La maquetación es la misma en los dos idiomas. Pulsa <b>EN</b> arriba para ver y escribir los textos en inglés${HERO ? '' : ', o tradúcelos en Excel'}. «Peligro», «Lugar», «Victoria 1.» y otros textos fijos se traducen solos.</p>
+    <div class="row"><button data-idi="${IDIOMA === 'en' ? 'es' : 'en'}">Ver las cartas en ${IDIOMA === 'en' ? 'español' : 'inglés'}</button>${HERO ? '' : `<button data-extrad title="Tus textos con una columna _en al lado de cada uno. Rellénala y vuelve a cargar el archivo con «Importar»">⇩ Excel para traducir</button><button data-imtrad>⇪ Importar el Excel traducido</button>`}</div>
     ${guiaSinTraducir() ? `<p class="rv-aviso nav">⚠ La Guía tiene ${guiaSinTraducir()} texto(s) sin traducir. Pulsa EN y escríbelos en su pestaña.</p>` : ''}${T.length ? `<p><b>${ok}</b> de ${T.length} textos traducidos.${malas.length ? ' Los que faltan salen en español. Doble clic en una carta para abrirla.' : ' ✔ No falta ninguno.'}</p>${listaAvisos(porCarta)}` : '<p>Aún no has escrito textos en las cartas.</p>'}`;
 }
 function accionIngles(b, m, pinta) {

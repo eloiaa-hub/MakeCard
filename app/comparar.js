@@ -5,6 +5,7 @@ const CMP = { a: '', b: '*', arch: {}, r: null }; // '*' = lo que está abierto 
 function conProyecto(p, fn) { const mio = P; P = p; registraPropios(); invalidate(); try { return enIdioma('es', fn); } finally { P = mio; registraPropios(); invalidate(); } }
 function preparaProyecto(o) { // como al abrirlo
   if (!esProyecto(o)) throw new Error('Ese archivo no es un proyecto de EscCard.');
+  if (esDeHeroes(o) !== HERO) throw new Error('Es un proyecto del otro programa.');
   return conProyecto(o, () => { P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; ensureTipos(); limpiaCopias(); board('mapa'); board('avance'); ensureGroups(true); return P; });
 }
 async function cmpLee(v) {
@@ -89,7 +90,7 @@ function cmpCaras(p, f, pre) {
 }
 async function abrirComparar() {
   let ps = [], cs = [];
-  if (SERVER) try { [ps, cs] = await Promise.all(['', '?copias=1'].map(async q => (await (await pide('api/proyectos' + q)).json()).proyectos)); } catch (e) {}
+  if (SERVER) try { [ps, cs] = await Promise.all(['', '?copias=1'].map(async q => soloMios(await (await pide('api/proyectos' + q)).json()))); } catch (e) {}
   const op = (v, t, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''} ${v === '*' ? '' : 'translate="no"'}>${esc(t)}</option>`, corto = a => a.replace(/(\.makecard)?\.json$/, '');
   const ops = cur => `<option value="">Elige una versión…</option>${op('*', 'Lo que tengo abierto', cur)}${ps.length ? `<optgroup label="Proyectos">${ps.map(p => op('p:' + p, corto(p), cur)).join('')}</optgroup>` : ''}${cs.length ? `<optgroup label="Copias de seguridad">${cs.map(p => op('c:' + p, corto(p), cur)).join('')}</optgroup>` : ''}${Object.keys(CMP.arch).map(v => op(v, corto(v.slice(2)), cur)).join('')}<option value="+">Otro archivo…</option>`;
   CMP.b = '*'; const suyo = deArchivo()?.archivo; CMP.a = ps.includes(suyo) ? 'p:' + suyo : '';
