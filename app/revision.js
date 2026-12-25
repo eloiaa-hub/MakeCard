@@ -27,7 +27,7 @@ function revisar(hoja) {
   };
   cuerpo.onchange = e => {
     const k = e.target.dataset.ctl; if (!k) return;
-    const v = Math.round(+e.target.value), [min, max] = k === 'tinta' ? [100, 400] : [50, 1200];
+    const v = Math.round(+e.target.value), [min, max] = k === 'tinta' ? [200, 400] : [50, 1200];
     P.control = { ...ajustesControl(), [k]: v >= min && v <= max ? v : CONTROL_DEF[k] }; commit(); REV.imprenta = null; pinta();
   };
   cuerpo.ondblclick = e => { const li = e.target.closest('[data-id]'); if (li && !e.target.closest('button')) { m.style.display = 'none'; openCardEditor(li.dataset.id); } };
@@ -40,9 +40,9 @@ function listaAvisos(porCarta) {
 }
 
 // ---------- Imprenta: tinta total y resolución de las imágenes ----------
-const CONTROL_DEF = { tinta: 300, ppp: 250 };
+const CONTROL_DEF = { tinta: 300, ppp: 250, bajar: true }; // bajar: bajar la tinta al exportar (exportar.js)
 const ajustesControl = () => ({ ...CONTROL_DEF, ...(P.control || {}) });
-const huella = () => JSON.stringify(P, (k, v) => k === 'view' ? undefined : v); // el proyecto sin lo que solo es desplazarse por el lienzo
+const huella = () => JSON.stringify(P, (k, v) => k === 'view' || k === 'exportes' || k === 'abierto' ? undefined : v); // el proyecto sin lo que no cambia las cartas
 const esVector = name => { const f = ASSET_INFO[name]?.archivo; return P.library[name] ? /^data:image\/svg/.test(P.library[name].src) : f ? /\.svg$/i.test(f) && /^data:image\/svg/.test(assetByName(name) || '') : /^data:image\/svg/.test(assetByName(name) || ''); };
 async function medirImprenta(m, pinta) {
   const cards = allCards(), A = ajustesControl(), d = m.querySelector('#revavance'), b = m.querySelector('[data-medir]');
@@ -61,10 +61,10 @@ async function medirImprenta(m, pinta) {
 function imprentaHTML() {
   const A = ajustesControl(), R = REV.imprenta;
   const cab = `<p>Mide las cartas tal como se exportan en CMYK. No cambia ningún archivo.</p><div class="row revctl">
-    <label>Tinta máxima <input type="number" data-ctl="tinta" min="100" max="400" step="10" value="${A.tinta}"> %</label>
+    <label>Tinta máxima <input type="number" data-ctl="tinta" min="200" max="400" step="10" value="${A.tinta}"> %</label>
     <label>Resolución mínima <input type="number" data-ctl="ppp" min="50" max="1200" step="10" value="${A.ppp}"> ppp</label>
     <button class="primary" data-medir ${WEB ? 'disabled' : ''}>${R ? 'Medir otra vez' : 'Medir ahora'}</button><span id="revavance" class="suave"></span></div>
-    <p class="suave">Pregunta el límite de tinta a tu imprenta: muchas piden entre 280 y 330 %. ${WEB ? 'Este control necesita la <b>versión descargable</b>.' : ''}</p>`;
+    <p class="suave">Pregunta el límite de tinta a tu imprenta: muchas piden entre 280 y 330 %. ${A.bajar ? 'Al exportar, la tinta que pase se baja sola a ese límite.' : 'La bajada de tinta está apagada en la ventana de exportar en CMYK.'} ${WEB ? 'Este control necesita la <b>versión descargable</b>.' : ''}</p>`;
   if (!R) return cab;
   const porCarta = new Map(), pon = (id, a) => { const c = gnode(id); if (!c) return; if (!porCarta.has(id)) porCarta.set(id, { c, list: [] }); porCarta.get(id).list.push(a); };
   const malas = R.caras.filter(f => f.tinta.pasa), lado = f => f.cara === 'a' ? 'anverso' : 'reverso';

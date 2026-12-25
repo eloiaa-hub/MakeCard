@@ -427,6 +427,7 @@ def componer(face, W, H, k, lib, pkg, color, negro_k=True, sobreimprime=True):
 
 
 TINTA_MINIMA = 0.1  # % de la cara: por debajo son puntos sueltos y no se avisa
+NEGRO_REPUESTO = 0.3  # al bajar la tinta, negro que se añade por cada parte que se quita de C, M y Y
 
 
 def medir_tinta(u8, limite, bleed=0, mapa=False):
@@ -443,6 +444,20 @@ def medir_tinta(u8, limite, bleed=0, mapa=False):
         buf = io.BytesIO(); im.save(buf, 'PNG')
         res['mapa'] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
     return res
+
+
+def limitar_tinta(u8, limite):
+    """Baja la tinta total de los puntos que pasan del límite. Quita C, M y Y en proporción y repone
+    parte en negro: así el color casi no cambia. Los demás puntos no se tocan. Devuelve (cara, máximo de antes en %)."""
+    tope = int(limite * 255 / 100)  # se trabaja en 0-255 por tinta
+    total = u8.astype(np.uint16).sum(axis=2); maximo = int(round(int(total.max()) * 100 / 255)); m = total > tope
+    if not m.any():
+        return u8, maximo
+    p = u8[m].astype(np.float32); cmy = p[:, :3]
+    k = np.minimum(255, p[:, 3] + NEGRO_REPUESTO * (total[m] - tope) / (3 - NEGRO_REPUESTO))
+    cmy *= np.clip((tope - k) / np.maximum(cmy.sum(axis=1), 1), 0, 1)[:, None]  # con el negro ya puesto, el resto se reparte en proporción
+    res = u8.copy(); res[m] = np.floor(np.column_stack([cmy, k])).astype(np.uint8)
+    return res, maximo
 
 
 def ppp_capa(L, info):
@@ -498,18 +513,22 @@ def cmd_export(a):
     lib = Library(a.tiff, pkg, color)
     pdf = PDF(color.icc) if a.pdf else None
     n, limite, pasadas = 0, getattr(a, 'tinta', 0), []
+    bajar, bajadas = bool(limite and getattr(a, 'bajar_tinta', False)), []
     for card in man['cards']:
         sz = card.get('size') or {'w': man['base']['w'], 'h': man['base']['h'], 'bleed': 0}
         W, H, bleed = int(round(sz['w'] * k)), int(round(sz['h'] * k)), sz.get('bleed', 0) * k
         for face in card['faces']:
             u8 = componer(face, W, H, k, lib, pkg, color, not a.no_negro_k, not a.sin_sobreimpresion)
+            if bajar:
+                u8, antes = limitar_tinta(u8, limite)
+                if antes > limite: bajadas.append(antes)
             name = f"{card['file']}-{face['face']}"
             if not a.sin_tiff:
                 write_tiff(out / f"{name}.tif", u8, dpi, color.icc)
             if pdf: pdf.page(u8, dpi, bleed)
             n += 1
             print(f"✓ {name}")
-            if limite:
+            if limite and not bajar:
                 t = medir_tinta(u8, limite, bleed)
                 if t['pasa']: pasadas.append(f"{name}: {t['max']} %" + (' (solo en el sangrado)' if t['solo_sangrado'] else ''))
     if pdf:
@@ -519,6 +538,8 @@ def cmd_export(a):
         print("\nAVISO: estas imágenes no tienen TIFF en la carpeta y se usó la vista previa (RGB convertida):")
         for m in sorted(sin_tiff): print("   -", m)
     for w in man.get('warnings', []): print("AVISO:", w)
+    if bajadas:
+        print(f"\nTinta: {len(bajadas)} de {n} caras pasaban del {limite} % (la que más, {max(bajadas)} %) y se han bajado a {limite} %. Tus imágenes originales no se han tocado.")
     if pasadas:
         print(f"\nAVISO: {len(pasadas)} caras pasan del {limite} % de tinta (el detalle, en ⚠ Revisar → Imprenta):")
         for t in pasadas: print("   -", t)
@@ -569,6 +590,7 @@ def main():
     ap.add_argument('--icc'); ap.add_argument('--rgb-icc', help='perfil RGB de las imágenes RGB sin perfil (por defecto sRGB)'); ap.add_argument('--pdf', action='store_true'); ap.add_argument('--sin-tiff', action='store_true')
     ap.add_argument('--no-negro-k', action='store_true', help='no forzar el negro automático a K100')
     ap.add_argument('--tinta', type=int, default=0, help='avisar de las caras que pasan de este %% de tinta total (p. ej. 300)')
+    ap.add_argument('--bajar-tinta', action='store_true', help='bajar hasta --tinta los puntos que pasen (no toca tus imágenes)')
     ap.add_argument('--sin-sobreimpresion', action='store_true', help='el texto negro reserva (no sobreimprime) las tintas de debajo')
     cmd_export(ap.parse_args())
 

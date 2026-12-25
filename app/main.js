@@ -11,7 +11,9 @@ function commit() {
 }
 function undo() { if (!history.length) return; future.push(snapshot()); restore(history.pop()); }
 function redo() { if (!future.length) return; history.push(snapshot()); restore(future.pop()); }
-function restore(s) { P = JSON.parse(s); registraPropios(); lastSnap = s; invalidate(); save(); refresh(); }
+function restore(s) {
+  const { abierto, exportes } = P; P = JSON.parse(s); if (P.abierto === abierto && exportes) P.exportes = exportes; // deshacer no olvida lo ya exportado
+  registraPropios(); lastSnap = snapshot(); invalidate(); save(); refresh(); }
 let saveT;
 function save() {
   if (MAQ) return; // MakeCard guarda plantillas (plantillas.js), no proyectos
@@ -247,11 +249,11 @@ const allCards = () => {
   P.nodes.filter(n => isCard(n) && !ordered.includes(n)).forEach(c => ordered.push(c));
   return ordered.filter(isCard);
 };
-async function printAll() {
-  await temaPrepara(allCards());
+async function printAll(cards) {
+  await temaPrepara(cards);
   const pa = $('#printarea'); pa.innerHTML = '';
-  copyList(allCards()).forEach(([c, ci]) => { const r = resolveCard(c, ci); r.faces.forEach((fc, f) => { if (!fc.nodes.length) return; const d = document.createElement('div'); d.className = 'pc'; const S = sizeOf(r); d.style.cssText = `width:${S.w / 300 * 25.4}mm;height:${S.h / 300 * 25.4}mm`; d.innerHTML = `<div class="card" style="width:${S.w}px;height:${S.h}px;transform:scale(${(96 / 300).toFixed(5)})">${cardHTML(r, f)}</div>`; pa.appendChild(d); }); });
-  const c0 = allCards()[0], S0 = sizeOf(c0 && resolveCard(c0)); $('#pagesize').textContent = `@page { size: ${S0.w / 300 * 25.4}mm ${S0.h / 300 * 25.4}mm; margin: 0 }`;
+  copyList(cards).forEach(([c, ci]) => { const r = resolveCard(c, ci); r.faces.forEach((fc, f) => { if (!fc.nodes.length) return; const d = document.createElement('div'); d.className = 'pc'; const S = sizeOf(r); d.style.cssText = `width:${S.w / 300 * 25.4}mm;height:${S.h / 300 * 25.4}mm`; d.innerHTML = `<div class="card" style="width:${S.w}px;height:${S.h}px;transform:scale(${(96 / 300).toFixed(5)})">${cardHTML(r, f)}</div>`; pa.appendChild(d); }); });
+  const c0 = cards[0], S0 = sizeOf(c0 && resolveCard(c0)); $('#pagesize').textContent = `@page { size: ${S0.w / 300 * 25.4}mm ${S0.h / 300 * 25.4}mm; margin: 0 }`;
   pa.style.cssText = 'display:block;position:fixed;left:-99999px'; pa.querySelectorAll('.card').forEach(autofit); pa.querySelectorAll('[data-over]').forEach(e => delete e.dataset.over); pa.style.cssText = '';
   window.print();
 }
@@ -273,13 +275,13 @@ function layerMode(n, data) {
   if (n.type === 'icon') return 'maskhex:' + (n.color || '#000000');
   return 'rgb';
 }
-// op.escala y op.una (una sola copia de cada carta): para el control antes de imprenta
+// op.escala y op.una (una sola copia de cada carta): para el control antes de imprenta. op.lista: solo esas copias, [[carta, copia]]
 async function printPackage(sel, op = {}) {
   const scale = op.escala || 1, dpi = 300 * scale;
   const files = [], previews = new Set(), warnings = [];
   const manifest = { app: 'makecard', version: 2, dpi, base: { w: DEF_SIZE.w, h: DEF_SIZE.h, dpi: 300 }, cards: [] };
-  await temaPrepara(sel || allCards());
-  const cards = sel || allCards(), lista = op.una ? cards.map(c => [c, 0]) : copyList(cards); let li = 0, done = 0;
+  const cards = op.lista ? [...new Set(op.lista.map(x => x[0]))] : sel || allCards(), lista = op.lista || (op.una ? cards.map(c => [c, 0]) : copyList(cards));
+  await temaPrepara(cards); let li = 0, done = 0;
   for (const [c, ci] of lista) {
     const r = resolveCard(c, ci), base = fileBase(c, ci);
     const entry = { id: c.id, file: base, titulo: r.data.titulo || '', copia: ci + 1, copias: 1, size: sizeOf(r), faces: [] };
@@ -337,33 +339,6 @@ async function printPackage(sel, op = {}) {
   status(`Paquete listo: ${cards.length} cartas${warnings.length ? ' · ' + warnings.length + ' avisos' : ''}`);
   return makeZip(files);
 }
-// Exportar CMYK: todo el escenario o solo una colección
-function exportCMYK(alc) {
-  const fija = typeof alc === 'string', bi = hayIngles();
-  if (!bi && fija) return exportCMYKde(alc);
-  if (!bi && !P.nodes.some(n => n.kind === 'coleccion')) return exportCMYKde('');
-  const m = modal('Exportar en CMYK', `<p>¿Qué quieres exportar?</p><div class="row">${fija ? '' : alcanceSelect('')}${bi ? `<select data-idi title="Idioma de los textos"><option value="es">En español</option><option value="en" ${IDIOMA === 'en' ? 'selected' : ''}>En inglés</option><option value="es,en">En los dos (dos carpetas)</option></select>` : ''}<button class="primary" data-go>⇩ Exportar</button></div>${bi ? `<p class="suave" data-faltan></p>` : ''}`);
-  if (bi) { const n = traducciones().filter(t => t.est !== 'ok').length; if (n) m.querySelector('[data-faltan]').textContent = `Hay ${n} texto(s) sin traducir o con el español cambiado: los que faltan saldrían en español. Míralos en ⚠ Revisar → Inglés.`; }
-  m.querySelector('[data-go]').onclick = () => { const v = fija ? alc : m.querySelector('[data-alc]').value, i = m.querySelector('[data-idi]')?.value; m.style.display = 'none'; exportCMYKde(v, i ? i.split(',') : undefined); };
-}
-async function exportCMYKde(alc, idiomas = [IDIOMA]) {
-  const sel = alcanceCards(alc); if (!sel.length) return modal('Nada que exportar', '<p>No hay cartas en esa selección.</p>');
-  const col = alc && alc !== 'esc' && gnode(alc), antes = IDIOMA, hechos = [];
-  try {
-    for (const i of idiomas) {
-      IDIOMA = i; invalidate();
-      const zip = await printPackage(alc ? sel : null), ing = i === 'en' ? 'EN' : '';
-      if (WEB) { download(zip, `paquete-impresion${ing ? '-EN' : ''}.zip`); continue; }
-      status(`Exportando en CMYK${idiomas.length > 1 ? ' · ' + IDIOMAS[i].toLowerCase() : ''}…`);
-      const nombre = [col ? col.props.nombre || 'coleccion' : alc === 'esc' || ing ? 'escenario' : '', ing].filter(Boolean).join('-');
-      hechos.push({ i, ...await (await pide('api/exportar?pdf=1' + (nombre ? '&nombre=' + encodeURIComponent(nombre) : '') + '&tinta=' + ajustesControl().tinta, { method: 'POST', body: zip })).json() });
-    }
-    if (WEB) return modal('Paquete para CMYK descargado', `<p>Un navegador no puede crear TIFF en CMYK. Se ha descargado un paquete con todas las cartas; para convertirlo:</p><ol><li><a href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Descarga MakeCard</a> y descomprímelo.</li><li>Ejecuta <b>Instalar-librerias</b> (solo la primera vez).</li><li>Pon el paquete en esa carpeta y ejecuta:<pre>python exportar_cmyk.py paquete-impresion.zip --salida salida --pdf</pre></li></ol><p class="suave">También puedes trabajar directamente con la versión descargada: ahí el botón CMYK lo hace todo.</p>`);
-    const bien = hechos.every(r => r.ok); status(bien ? 'Exportación CMYK terminada' : 'Error al exportar');
-    modal(bien ? 'Exportación CMYK terminada' : 'Error al exportar', hechos.map(r => `${r.ok ? `<p>${idiomas.length > 1 ? IDIOMAS[r.i] + ': archivos' : 'Archivos'} en:<br><b>${esc(r.carpeta)}</b></p>` : `<p>${esc(r.error)}</p>`}<pre>${esc(r.log || '')}</pre>`).join('') + (bien ? `<p class="suave">Las fuentes son las mismas que ves en pantalla.</p>` : ''));
-  } catch (e) { status('Error al exportar'); modal('Error al exportar', esc(e.message)); }
-  finally { IDIOMA = antes; invalidate(); }
-}
 function modal(title, html) {
   const m = $('#modal'); m.innerHTML = `<div class="mbox"><h3>${esc(title)}</h3><div class="mbody">${html}</div><div class="row" style="justify-content:flex-end"><button class="primary" data-close>Cerrar</button></div></div>`;
   m.style.display = 'flex'; m.onclick = e => { if (e.target === m || e.target.dataset.close != null) m.style.display = 'none'; };
@@ -390,7 +365,7 @@ async function loadResources() {
       try {
         const u = await toURL(p.previa);
         const im = new Image(); await new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = u; });
-        ASSETS[p.nombre] = u; ASSET_INFO[p.nombre] = { w: im.naturalWidth, h: im.naturalHeight, archivo: p.archivo, carpeta: p.carpeta || '', propia: !!p.propia };
+        ASSETS[p.nombre] = u; ASSET_INFO[p.nombre] = { w: im.naturalWidth, h: im.naturalHeight, archivo: p.archivo, carpeta: p.carpeta || '', propia: !!p.propia, firma: p.firma || (p.previa.startsWith('data:') ? huellaTxt(p.previa) : '') };
         if (/^data:image\/svg/.test(u)) medirTinta(u, im);
       } catch (e) { console.warn('pieza', p, e); }
     }
@@ -481,7 +456,7 @@ function bindMain() {
   $('#btnFuentes').onclick = abrirFuentes;
   $('#btnReload').onclick = async () => { await loadResources(); refresh(); revisarPlantillas(); };
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
-  $('#btnPrint').onclick = printAll; $('#btnPack').onclick = () => exportarMenu();
+  $('#btnPrint').onclick = () => abrirPrueba(); $('#btnPack').onclick = () => exportarMenu();
   $('#btnHoja').onclick = openHoja; $('#btnImport').onclick = importMenu; $('#btnRevisar').onclick = () => revisar(); $('#btnResumen').onclick = () => abrirResumen(); bindBuscar();
   $('#btnLib').onclick = () => pickFiles('image/*,.json,.tif,.tiff', true, MAQ ? subirPiezas : importPieces);
   $('#btnBajar').onclick = bajarProyecto;
