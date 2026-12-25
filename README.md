@@ -1,9 +1,10 @@
 # MakeCard
 
-Crea tus cartas de juego en el navegador. Son dos programas que trabajan juntos:
+Crea tus cartas de juego en el navegador. Son tres programas que trabajan juntos:
 
 - **MakeCard** diseña las plantillas: trece tipos de carta, en vertical y en horizontal.
-- **EscCard** escribe las cartas, monta el escenario y lo exporta en PDF o PNG.
+- **HeroCard** crea los personajes, con sus cartas y defectos, y las cartas de cada clase con sus niveles.
+- **EscCard** escribe las cartas del escenario, lo monta y lo exporta en PDF o PNG.
 
 ![EscCard con una carta de Personaje abierta](img/esccard-carta.jpg)
 
@@ -17,7 +18,7 @@ Es el mismo programa, pero guarda en carpetas de tu ordenador, lee TIFF y export
 
 1. [Descarga el ZIP](https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip) y descomprímelo.
 2. Abre `Instalar-librerias` una sola vez (`.bat` en Windows, `.command` en Mac, `.sh` en Linux).
-3. Abre `Iniciar-MakeCard` o `Iniciar-EscCard`.
+3. Abre `Iniciar-MakeCard`, `Iniciar-EscCard` o `Iniciar-HeroCard`.
 
 El resto está en el [manual](https://eloiaa-hub.github.io/MakeCard/manual.html).
 
@@ -29,7 +30,7 @@ HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
 |---|---|
 | `index.html`, `manual.html` | Página principal y manual |
 | `primera-carta.html` | Tu primera carta en 5 pasos. Sus capturas las hace `node herramientas/primera-carta.js`, que sigue esos mismos pasos |
-| `makecard.html`, `esccard.html` | Los dos programas, que comparten el código de `app/` |
+| `makecard.html`, `esccard.html`, `herocard.html` | Los tres programas, que comparten el código de `app/`. Cada uno se reconoce por `data-prog` en `<body>` |
 | `leer.html`, `leer-sw.js` | Leer un escenario en el móvil, también sin conexión. Su código está en `app/lector.js` |
 | `piezas/` | Marcos, iconos e ilustraciones de ejemplo |
 | `plantillas/oficiales/` | Las plantillas que trae el programa |
@@ -42,6 +43,8 @@ HTML, CSS y JavaScript, sin compilar nada. La parte descargable usa Python.
 Si cambias algo en `piezas/`, `fuentes/` o `plantillas/oficiales/`, ejecuta `python herramientas/recursos.py` para que se vea en la web.
 
 Los tipos de carta propios están en `app/tipos.js`. La definición (nombre, color, composición y campos) va dentro de la plantilla, en `plantilla.propio`, y el marco se dibuja en el navegador a partir de ella.
+
+Lo propio de HeroCard está en `app/herocard.js`, y los nombres, colores y símbolos de las clases y habilidades, en `app/clases.js`.
 
 El programa está escrito en español y sus textos en inglés están en `app/interfaz-en.js`: al añadir o cambiar un texto del programa, añade ahí su traducción. Si falta, ese texto sale en español. La página principal y el manual tienen su versión en inglés en `index-en.html` y `manual-en.html`: al cambiar una, cambia también la otra.
 

@@ -26,6 +26,7 @@ h3{font-size:1.08rem;margin:0 0 8px}
 .bt{display:inline-block;border:1px solid var(--borde);background:var(--panel);color:var(--texto);border-radius:9px;padding:11px 20px;font-weight:600;text-decoration:none}
 .bt:hover{border-color:var(--acento)}
 .bt.prim{background:#8f1f36;border-color:#8f1f36;color:#fff}
+.bt.verde{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
 .bt.azul{background:#1c5aa6;border-color:#1c5aa6;color:#fff}
 .heroimg,.galeria img{border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra)}
 .grupos,.pasos,.galeria,.fuentes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}

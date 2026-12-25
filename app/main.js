@@ -1,5 +1,5 @@
 // Arranque, modos (grafo / maquetación), inspector, biblioteca, guardado y exportaciones.
-const STORE = 'makecard.proyecto';
+const STORE = HERO ? 'makecard.heroes' : 'makecard.proyecto'; // cada programa recuerda su proyecto
 let MODE = 'graph';
 let history = [], future = [], lastSnap = '';
 
@@ -30,7 +30,7 @@ function save() {
 }
 // De qué proyecto guardado salió lo que hay en pantalla y qué fecha tenía: así se nota si otra ventana, otro navegador u otro proyecto con el mismo nombre lo ha cambiado.
 // P.abierto = id de esta apertura (no se escribe en el archivo; va en P para que Deshacer también vuelva al de antes) · ABIERTOS[id] = { archivo, fecha, visto }
-const STORE_ABIERTOS = 'makecard.abiertos', idAbierto = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const STORE_ABIERTOS = HERO ? 'makecard.abiertos.heroes' : 'makecard.abiertos', idAbierto = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let ABIERTOS = {}; try { ABIERTOS = JSON.parse(localStorage.getItem(STORE_ABIERTOS)) || {}; } catch (e) {}
 const deArchivo = () => ABIERTOS[P.abierto];
 const guardaAbiertos = () => { try { localStorage.setItem(STORE_ABIERTOS, JSON.stringify(ABIERTOS)); } catch (e) {} };
@@ -137,13 +137,14 @@ function renderLibrary(box, forLayout) {
 // ---------- inspector (panel derecho del grafo) ----------
 let IFACE = 0;
 function renderInspector() {
-  const p = $('#inspector'); p.innerHTML = '';
+  const p = $('#inspector'); p.innerHTML = ''; p.onclick = p.onchange = null;
   if (TAB === 'registro' && MODE === 'graph') return renderRegistroPanel(p);
   if (TAB === 'guia' && MODE === 'graph') return renderGuiaPanel(p);
   if (G.selLink) { p.innerHTML = '<h3>Enlace</h3><div class="hint">Pulsa Supr para borrar este enlace, o arrastra desde el enchufe de entrada para soltarlo.</div>'; return; }
   if (TAB !== 'nodos' && BD.selEdge) return boardEdgePanel(p);
   if (TAB !== 'nodos' && MODE === 'graph' && selB().length > 1) return boardMultiPanel(p);
   const n = G.sel && gnode(G.sel);
+  if (HERO) { if (!n || n.kind === 'referencia') return hcPanelProyecto(p); if (esClase(n)) return hcPanelFamilia(p, n); p.onclick = p.onchange = null; }
   if (!n) {
     if (TAB !== 'nodos') return boardHelp(p);
     p.innerHTML = ''; referencias().forEach(r => { if (referencias().length > 1) p.insertAdjacentHTML('beforeend', `<h3>Escenario «${esc(cardTitle(r))}»</h3>`); bloquesPanel(r, html => { p.insertAdjacentHTML('beforeend', html); return p.lastElementChild; }); });
@@ -183,17 +184,17 @@ function renderInspector() {
     btns.onclick = async e => {
       const a = e.target.dataset.a;
       if (a === 'card') openCardEditor(n.id);
-      if (a === 'dup') duplicateG(n.id);
+      if (a === 'dup') HERO ? hcDuplicar(n.id) : duplicateG(n.id);
       if (a === 'png') { const c = resolveCard(n); for (let f = 0; f < c.faces.length; f++) if (c.faces[f].nodes.length) download(await facePNG(c, f, 1), fileBase(n) + (f ? '-b' : '-a') + '.png'); }
     };
-    notasPanel(n, row);
+    HERO ? hcDuenoPanel(n, row) : notasPanel(n, row);
     plantillaPanel(n, row);
-    if (GROUP_OF[n.kind]) { // cartas de pestaña: la colección se elige aquí
+    if (GROUP_OF[n.kind] && !HERO) { // cartas de pestaña: la colección se elige aquí
       const cols = P.nodes.filter(c => c.kind === 'coleccion'), cur = colOf(n);
       const d = row(`<div class="field"><label>Colección</label><select style="width:100%"><option value="">(ninguna)</option>${cols.map(c => `<option value="${c.id}" ${cur === c ? 'selected' : ''}>${esc(c.props.nombre)}</option>`).join('')}</select></div>`);
       d.querySelector('select').onchange = e => { setCardColeccion(n, e.target.value); invalidate(); G.thumbCache.clear(); BD.cache.clear(); commit(); renderMain(); renderInspector(); };
     }
-    if (esApoyo(n)) row(`<div class="row">${pasarBtn(n.kind === 'objeto')}</div>`).onclick = e => { if (e.target.closest('[data-apoyos]')) pasarApoyos([n.id], n.kind === 'objeto'); };
+    if (esApoyo(n) && !HERO) row(`<div class="row">${pasarBtn(n.kind === 'objeto')}</div>`).onclick = e => { if (e.target.closest('[data-apoyos]')) pasarApoyos([n.id], n.kind === 'objeto'); };
     if (n.kind === 'referencia') refPanel(n, row, input, imgSelect, p);
     fieldsEditor(p, n, draw);
   } else if (isGroup(n)) {
@@ -208,6 +209,7 @@ function renderInspector() {
   }
   const del = row(`<div class="row" style="margin-top:14px"><button class="danger">Borrar ${isCard(n) ? 'carta' : 'nodo'}</button></div>`);
   del.querySelector('button').onclick = () => {
+    if (HERO) return hcBorrar(n.id);
     if (isGroup(n) && membersOf(n).length && !confirm(`¿Borrar el nodo «${KINDS[n.kind].label}»? Sus cartas siguen en su pestaña, pero dejan de contar en la Ficha de escenario hasta que lo vuelvas a añadir.`)) return;
     removeNode(n.id); G.sel = null; BD.sel = null; invalidate(); commit(); renderMain(); renderInspector();
   };
@@ -249,11 +251,11 @@ function groupPanel(n, row) {
 
 // ---------- exportaciones ----------
 const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\- ]/g, '').trim().replace(/\s+/g, '_').slice(0, 40);
-function fileBase(n, ci = 0) { const r = resolveCard(n, ci); return [r.data.numero ? String(r.data.numero) : '', slug(r.data.titulo || nodeTitle(n))].filter(Boolean).join('-') || n.id; }
+function fileBase(n, ci = 0) { const r = resolveCard(n, ci); return [r.data.numero ? String(r.data.numero) : '', slug(r.data.titulo || nodeTitle(n)), HERO && esClase(n) && nivelDe(n) != null ? 'nivel' + nivelDe(n) : '', HERO && ci ? 'copia' + (ci + 1) : ''].filter(Boolean).join('-') || n.id; }
 const allCards = () => {
   const ordered = [];
   referencias().forEach(r => planNumeros(r).tramos.filter(t => t.k).sort((a, b) => a.ini - b.ini).flatMap(t => t.cards).forEach(c => { if (c && !ordered.includes(c)) ordered.push(c); }));
-  P.nodes.filter(n => isCard(n) && !ordered.includes(n)).forEach(c => ordered.push(c));
+  P.nodes.filter(n => isCard(n) && !n.props.sinCarta && !ordered.includes(n)).forEach(c => ordered.push(c));
   return ordered.filter(isCard);
 };
 async function printAll(cards) {
@@ -387,7 +389,7 @@ async function loadResources() {
 }
 async function saveProject(encima) {
   $('#avisoGuardado')?.remove(); if (!SERVER) return bajarProyecto();
-  const name = (P.nombre && P.nombre.trim()) || prompt(`Nombre del proyecto (se guarda en ${guardadoEn('proyectos')}):`, 'mi-escenario');
+  const name = (P.nombre && P.nombre.trim()) || prompt(`Nombre del proyecto (se guarda en ${guardadoEn('proyectos')}):`, HERO ? 'mis-personajes' : 'mi-escenario');
   if (!name) return;
   P.nombre = name; if (WEB) navigator.storage?.persist?.(); // que el navegador no borre lo guardado cuando le falte sitio
   const b = deArchivo(), id = P.abierto; let r;
@@ -421,14 +423,15 @@ const piezasPropiasDe = json => Object.keys(ASSETS).filter(k => ASSET_INFO[k]?.p
 // Un proyecto de EscCard: todos sus nodos son de un tipo conocido
 const esProyecto = o => !!o && Array.isArray(o.nodes) && Array.isArray(o.links) && o.nodes.every(n => KINDS[n.kind] || n.kind === propioLimpio(o.tipos?.[n.kind]?.props?.propio)?.id);
 function loadProjectObj(o, de) { // de = { archivo, fecha } si sale de los proyectos guardados
-  if (!esProyecto(o)) return alert('Este archivo no es un proyecto de EscCard.');
+  if (!esProyecto(o)) return alert('Este archivo no es un proyecto de ' + (HERO ? 'HeroCard.' : 'EscCard.'));
+  if (deOtroPrograma(o)) return;
   leaveCardEdit(); L.lastCard = null; P = o; P.abierto = idAbierto(); if (de) { ABIERTOS[P.abierto] = de; guardaAbiertos(); } P.library = P.library || {}; P.view = P.view || { x: 40, y: 40, z: 0.8 }; registraPropios(); ensureTipos(); limpiaCopias(); board('mapa'); board('avance'); ensureGroups(true); G.sel = null; G.thumbCache.clear(); invalidate(); commit(); setMode('graph'); lastBackup = snapshot(); AVISO_OCULTO = ''; revisarPlantillas(); miraLibreria();
 }
 const miraLibreria = () => medirLibreria().then(() => { G.thumbCache.clear(); BD.cache.clear(); refresh(); });
 async function openProject() {
   const fromFile = () => pickFiles('.json', false, async ([f]) => { let o; try { o = JSON.parse(await f.text()); } catch (e) {} loadProjectObj(o); });
   if (!SERVER) return fromFile();
-  const r = await (await pide('api/proyectos')).json();
+  const r = await (await pide('api/proyectos')).json(); r.proyectos = soloMios(r); // cada programa enseña los suyos
   const m = modal('Abrir proyecto', `${r.proyectos.length ? `<ul class="plist">${r.proyectos.map(p => `<li data-p="${esc(p)}">${esc(p)}</li>`).join('')}</ul>` : `<p>No hay proyectos en ${guardadoEn('proyectos')}.</p>`}<div class="row"><button data-file>Abrir desde otro archivo…</button><button data-copias>Copias de seguridad…</button></div>`);
   m.querySelector('.mbody').onclick = async e => {
     if (e.target.dataset.file != null) { m.style.display = 'none'; return fromFile(); }
@@ -454,8 +457,8 @@ function bindMain() {
   $('#btnTheme').onclick = () => { const r = document.documentElement, t = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('makecard.tema', t); } catch (e) {} };
   $('#pname').onchange = e => { P.nombre = e.target.value.trim(); commit(); };
   $('#gadd').onclick = e => { const r = $('#graph').getBoundingClientRect(); addMenu({ clientX: r.left + 60, clientY: r.top + 50 }); };
-  $('#btnNewP').onclick = () => { if (!confirm('¿Empezar un proyecto vacío? (Guarda antes el actual si lo necesitas)')) return; leaveCardEdit(); newProject(P.library); L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab('nodos'); refresh(); };
-  $('#btnExample').onclick = () => { if (!confirm('¿Cargar el proyecto de ejemplo? Se sustituye el actual.')) return; leaveCardEdit(); const lib = P.library; exampleProject(); P.library = lib; L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab('nodos'); refresh(); };
+  $('#btnNewP').onclick = () => { if (!confirm('¿Empezar un proyecto vacío? (Guarda antes el actual si lo necesitas)')) return; leaveCardEdit(); HERO ? proyectoHeroes(P.library) : newProject(P.library); L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab(HERO ? 'clases' : 'nodos'); refresh(); };
+  $('#btnExample').onclick = () => { if (!confirm('¿Cargar el proyecto de ejemplo? Se sustituye el actual.')) return; leaveCardEdit(); const lib = P.library; HERO ? exampleHeroes() : exampleProject(); P.library = lib; L.lastCard = null; G.sel = null; G.thumbCache.clear(); commit(); setTab(HERO ? 'heroes' : 'nodos'); refresh(); };
   $('#btnSave').onclick = () => saveProject();
   $('#btnLoad').onclick = openProject;
   $('#btnManual').onclick = () => window.open(enPagina('manual.html'), '_blank');
@@ -482,16 +485,18 @@ function bindMain() {
     if (isTyping()) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+    if (HERO && MODE === 'graph') return heroKey(e);
     if (MODE === 'graph') { if (TAB !== 'registro' && TAB !== 'guia') (TAB === 'nodos' ? graphKey(e) : boardKey(e)); } else layoutKey(e);
   });
 }
 async function init() {
-  bindMain(); bindTema(); bindGraph(); bindLayout(); bindRegistro(); bindGuia(); bindRobar(); bindIdioma(); bindMaq();
+  bindMain(); bindTema(); bindGraph(); bindLayout(); bindRegistro(); bindGuia(); bindRobar(); bindIdioma(); bindMaq(); bindHero();
   await loadResources();
   if (MAQ) { abrirBiblioteca(); document.fonts.ready.then(() => refresh()); return; }
   let saved = null;
   try { saved = JSON.parse(await alm.lee(STORE)); } catch (e) {}
-  if (esProyecto(saved)) P = saved; else newProject();
+  if (HERO) TAB = 'clases';
+  if (esProyecto(saved) && esDeHeroes(saved) === HERO) P = saved; else HERO ? proyectoHeroes() : newProject();
   registraPropios(); ensureTipos(); limpiaCopias(); board('mapa'); board('avance'); ensureGroups(true);
   P.library = P.library || {};
   lastSnap = snapshot();
@@ -518,7 +523,7 @@ function renderHoja() {
   const box = $('#hoja'), cards = alcanceCards(HOJA.alcance), nb = numbering();
   const faces = HOJA.cara === 'a' ? [0] : HOJA.cara === 'b' ? [1] : [0, 1];
   const total = referencias().reduce((s, r) => s + totalCartas(r), 0);
-  box.innerHTML = `<div class="hbar"><b>Hoja del escenario</b>${alcanceSelect(HOJA.alcance)}<span class="suave">${cards.length} cartas distintas · ${HOJA.alcance ? cards.reduce((t, c) => t + copiasDe(c), 0) : total} con copias (cada copia con su posición)</span><span class="crece"></span>
+  box.innerHTML = `<div class="hbar"><b>${HERO ? 'Hoja de cartas' : 'Hoja del escenario'}</b>${alcanceSelect(HOJA.alcance)}<span class="suave">${cards.length} cartas distintas · ${HOJA.alcance ? cards.reduce((t, c) => t + copiasDe(c), 0) : total} con copias${HERO ? '' : ' (cada copia con su posición)'}</span><span class="crece"></span>
     <button data-c="a" class="${HOJA.cara === 'a' ? 'on' : ''}">Anverso</button><button data-c="b" class="${HOJA.cara === 'b' ? 'on' : ''}">Reverso</button><button data-c="ab" class="${HOJA.cara === 'ab' ? 'on' : ''}">Las dos caras</button>
     <button data-t="-">−</button><button data-t="+">+</button>
     <button data-pdf class="primario" title="Abre la impresión: elige «Guardar como PDF». Las cartas salen a tamaño real, 9 por hoja A4">🖨 PDF de prueba</button><button data-x>✕ Cerrar</button></div>
@@ -734,7 +739,7 @@ async function backup(force) {
 setInterval(() => backup(false), 3 * 60 * 1000);
 window.addEventListener('pagehide', () => { if (SERVER && !WEB && !MAQ && !LECTOR && snapshot() !== lastBackup) navigator.sendBeacon('api/copia?nombre=' + encodeURIComponent((P.nombre || '').trim() || 'sin-nombre'), snapshot()); });
 async function openCopias() {
-  const r = await (await pide('api/proyectos?copias=1')).json();
+  const r = await (await pide('api/proyectos?copias=1')).json(); r.proyectos = soloMios(r);
   const m = modal('Copias de seguridad', r.proyectos.length ? `<p class="suave">Se guardan solas cada 3 minutos (si hay cambios) en <b>${WEB ? 'este navegador' : 'proyectos/copias/'}</b>; se conservan las ${WEB ? 10 : 30} últimas de cada proyecto.</p><ul class="plist">${r.proyectos.map(p => `<li data-p="${esc(p)}">${esc(p)}</li>`).join('')}</ul>` : '<p>Aún no hay copias.</p>');
   m.querySelector('.mbody').onclick = async e => {
     const p = e.target.closest('[data-p]')?.dataset.p; if (!p) return;
@@ -756,7 +761,7 @@ function alcanceCards(alc) {
 }
 function alcanceSelect(cur) {
   const cols = P.nodes.filter(n => n.kind === 'coleccion');
-  return `<select data-alc title="Qué cartas se ven y se exportan"><option value="">Todo el escenario</option><option value="esc" ${cur === 'esc' ? 'selected' : ''}>Solo escenario (sin colección)</option>${cols.map(c => `<option value="${c.id}" ${cur === c.id ? 'selected' : ''}>Colección: ${esc(c.props.nombre || 'Colección')}</option>`).join('')}</select>`;
+  return `<select data-alc title="Qué cartas se ven y se exportan">${HERO ? '<option value="">Todas las cartas</option></select>' : `<option value="">Todo el escenario</option><option value="esc" ${cur === 'esc' ? 'selected' : ''}>Solo escenario (sin colección)</option>${cols.map(c => `<option value="${c.id}" ${cur === c.id ? 'selected' : ''}>Colección: ${esc(c.props.nombre || 'Colección')}</option>`).join('')}</select>`}`;
 }
 
 // ---------- Excel con los textos (mismas columnas que lee Importar) ----------
@@ -820,7 +825,7 @@ function buscarCartas(q) {
   return out;
 }
 function irACarta(id) {
-  const c = gnode(id); if (!c) return;
+  const c = gnode(id); if (!c) return; if (HERO) return hcIr(id);
   if (c.kind === 'referencia') { setTab('nodos'); selectG(c.id); return; }
   const tab = KINDS[grupoKind(c)]?.tab; if (!tab) return;
   BD.grupo = null; setTab(tab);
@@ -834,7 +839,7 @@ function bindBuscar() {
   const pinta = () => {
     list = buscarCartas(inp.value); sel = Math.min(sel, Math.max(0, list.length - 1));
     if (inp.value.trim().length < 2) { res.style.display = 'none'; return; }
-    res.innerHTML = list.length ? list.slice(0, 40).map((x, i) => `<div class="bres${i === sel ? ' on' : ''}" data-id="${x.c.id}"><i class="dot" style="background:${KINDS[x.c.kind].color}"></i><span class="bt"><b>${esc(cardTitle(x.c))}</b> <small>${esc(KINDS[x.c.kind].label)}${x.num ? ' · nº ' + esc(x.num) : ''} · ${esc(x.c.kind === 'referencia' ? 'Escenario' : bloqueDe(x.c))}</small>${x.trozo ? `<span class="btz"><span>${esc(x.donde)}</span>: ${esc(x.trozo)}</span>` : ''}</span><button data-ed="${x.c.id}" title="Editar la carta">✎</button></div>`).join('') + (list.length > 40 ? `<div class="suave">… y ${list.length - 40} más</div>` : '')
+    res.innerHTML = list.length ? list.slice(0, 40).map((x, i) => `<div class="bres${i === sel ? ' on' : ''}" data-id="${x.c.id}"><i class="dot" style="background:${KINDS[x.c.kind].color}"></i><span class="bt"><b>${esc(cardTitle(x.c))}</b> <small>${esc(KINDS[x.c.kind].label)}${x.num ? ' · nº ' + esc(x.num) : ''} · ${esc(HERO ? (invDe(x.c) ? cardTitle(invDe(x.c)) : esDeb(x.c) ? DEB_BASICA : nomClase(claseDe(x.c)) + (nivelDe(x.c) != null && esClase(x.c) ? ` · nivel ${nivelDe(x.c)}` : '')) : x.c.kind === 'referencia' ? 'Escenario' : bloqueDe(x.c))}</small>${x.trozo ? `<span class="btz"><span>${esc(x.donde)}</span>: ${esc(x.trozo)}</span>` : ''}</span><button data-ed="${x.c.id}" title="Editar la carta">✎</button></div>`).join('') + (list.length > 40 ? `<div class="suave">… y ${list.length - 40} más</div>` : '')
       : '<div class="suave">Ninguna carta contiene ese texto.</div>';
     res.style.display = 'block';
   };

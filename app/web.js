@@ -4,7 +4,7 @@
 //    y con IndexedDB (lo que hace cada persona, que se queda en su navegador).
 // Todo pasa por pide(url, opciones), que se usa como fetch.
 let WEB = true, RECURSOS = null;
-const VERSION = '1.4'; document.querySelector('.vers').textContent = VERSION; // la que se ve arriba
+const VERSION = '1.5'; document.querySelector('.vers').textContent = VERSION; // la que se ve arriba
 
 // ---------- almacén del navegador: clave → valor ----------
 const alm = (() => {
@@ -43,7 +43,7 @@ const WEB_GET = {
   },
   async terminos() { return { ok: true, texto: await alm.lee('terminos') ?? null }; },
   async 'proyecto-info'(q) { const n = q.get('archivo'); return { ok: true, archivo: n, fecha: (await alm.lee('proyecto/' + n))?.t || null }; },
-  async proyectos(q) { const copias = q.get('copias'), ks = await alm.todo(copias ? 'copia/' : 'proyecto/'); return { ok: true, proyectos: ks.sort((a, b) => b[1].t - a[1].t).map(([n]) => n) }; },
+  async proyectos(q) { const copias = q.get('copias'), ks = await alm.todo(copias ? 'copia/' : 'proyecto/'); return { ok: true, proyectos: ks.sort((a, b) => b[1].t - a[1].t).map(([n]) => n), heroes: ks.filter(([, p]) => p.json.includes('"prog":"herocard"')).map(([n]) => n) }; },
 };
 const WEB_POST = {
   // «de» y «fecha»: el proyecto guardado del que sale lo que se guarda. Si con ese nombre hay otro, o ha cambiado, no se toca y se pregunta
@@ -99,7 +99,7 @@ const guardadoEn = carpeta => WEB ? 'este navegador' : `la carpeta ${carpeta}/`;
 
 // ---------- recordatorio: el trabajo solo está en este navegador hasta que se descarga ----------
 // { huella: lo último descargado, desde: primer cambio sin descargar, luego: no avisar hasta }
-const COPIA = { clave: 'makecard.copia', espera: 30 * 60e3, pausa: 24 * 3600e3 };
+const COPIA = { clave: HERO ? 'makecard.copia.heroes' : 'makecard.copia', espera: 30 * 60e3, pausa: 24 * 3600e3 };
 const copiaLee = () => { try { return JSON.parse(localStorage.getItem(COPIA.clave)) || {}; } catch (e) { return {}; } };
 const copiaPon = o => { try { localStorage.setItem(COPIA.clave, JSON.stringify(o)); } catch (e) {} };
 const copiaHuella = () => { const { view, abierto, exportes, ...o } = sinCopia(P); return huellaTxt(JSON.stringify(o)); };

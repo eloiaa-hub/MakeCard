@@ -21,11 +21,12 @@
   <nav class="idiomas" aria-label="Language"><a href="index.html" lang="es" onclick="try{localStorage.setItem('makecard.idioma','es')}catch(e){}">ES</a><a href="index-en.html" lang="en" aria-current="page" onclick="try{localStorage.setItem('makecard.idioma','en')}catch(e){}">EN</a></nav>
   <p class="firma">By Eloi A.A. · Free and open source</p>
   <h1>MakeCard: <span>make your own game cards</span> in the browser</h1>
-  <p class="entrada">Two programs that work together. With <b>MakeCard</b> you design the templates for your cards. With <b>EscCard</b> you write the cards, build the scenario and export it for printing.</p>
+  <p class="entrada">Three programs that work together. With <b>MakeCard</b> you design the templates for your cards. With <b>HeroCard</b> you create the characters and the player cards. With <b>EscCard</b> you build the scenario. The last two export the cards for printing.</p>
   <ul class="etiquetas"><li>Nothing to install</li><li>No account</li><li>Your cards stay in your browser</li><li>MIT-licensed code</li></ul>
   <div class="acciones">
     <a class="bt prim" href="makecard.html?idioma=en">Open MakeCard</a>
     <a class="bt azul" href="esccard.html?idioma=en">Open EscCard</a>
+    <a class="bt verde" href="herocard.html?idioma=en">Open HeroCard</a>
     <a class="bt" href="primera-carta-en.html">Your first card in 5 steps</a>
     <a class="bt" href="manual-en.html">Manual</a>
   </div>
@@ -46,6 +47,11 @@
       <li>Automatic numbering by blocks.</li>
       <li>Import and export the texts in Excel.</li>
       <li>The program and the card texts, in Spanish and English, with the same layout.</li></ul></div>
+    <div class="tarjeta"><h3>Create characters with HeroCard</h3><ul>
+      <li>Each character with their own cards and flaws, all together.</li>
+      <li>Player cards by class, with upgrades from level 0 to 5.</li>
+      <li>The name, color and symbol of each class and skill, the way you want them.</li>
+      <li>Basic flaws that anyone can draw.</li></ul></div>
     <div class="tarjeta"><h3>Check, try out and print</h3><ul>
       <li>Warnings about texts that don't fit, missing assets and repeated numbers.</li>
       <li>Draw cards on screen to try out the deck.</li>
@@ -63,6 +69,8 @@
     <figure><img loading="lazy" src="img/en/esccard-nodos.jpg" width="2880" height="1620" alt="EscCard with the scenario's node graph"><figcaption>EscCard: the scenario as nodes and the numbering by blocks.</figcaption></figure>
     <figure><img loading="lazy" src="img/en/esccard-lugares.jpg" width="2880" height="1620" alt="EscCard with three connected locations"><figcaption>The map: the connection icons come from the arrows by themselves.</figcaption></figure>
     <figure><img loading="lazy" src="img/en/esccard-hoja.jpg" width="2880" height="1620" alt="EscCard with all the scenario's cards on one sheet"><figcaption>The sheet with all the scenario's cards.</figcaption></figure>
+    <figure><img loading="lazy" src="img/en/herocard-personajes.jpg" width="2880" height="1620" alt="HeroCard with a character, their card, their own cards and their flaws"><figcaption>HeroCard: each character with their own cards and flaws.</figcaption></figure>
+    <figure><img loading="lazy" src="img/en/herocard-clases.jpg" width="2880" height="1620" alt="HeroCard with the cards of each class in columns, with their levels"><figcaption>The cards of each class, with their levels.</figcaption></figure>
   </div>
 
   <h2 id="personajes">Six characters to start with</h2>
@@ -116,7 +124,7 @@
   <ol class="pasos">
     <li class="tarjeta"><h3>Choose the templates</h3><p>Use the ones that come with the program, or duplicate one in MakeCard and change it.</p></li>
     <li class="tarjeta"><h3>Add your assets</h3><p>Upload illustrations, frames and icons with the “⇪ Assets” button.</p></li>
-    <li class="tarjeta"><h3>Write the cards</h3><p>In EscCard, one by one or all at once from an Excel file.</p></li>
+    <li class="tarjeta"><h3>Write the cards</h3><p>In EscCard, one by one or all at once from an Excel file. Character cards go in HeroCard.</p></li>
     <li class="tarjeta"><h3>Check and export</h3><p>Run “⚠ Check” and press “⇩ Export”.</p></li>
   </ol>
 
@@ -126,7 +134,7 @@
     <ol>
       <li>Download the ZIP and unzip it.</li>
       <li>Open <code>Instalar-librerias</code> just once.</li>
-      <li>Open <code>Iniciar-MakeCard</code> or <code>Iniciar-EscCard</code>.</li>
+      <li>Open <code>Iniciar-MakeCard</code>, <code>Iniciar-EscCard</code> or <code>Iniciar-HeroCard</code>.</li>
     </ol>
     <p>There are files for Windows (<code>.bat</code>), Mac (<code>.command</code>) and Linux (<code>.sh</code>). The <a href="manual-en.html#descargable">manual</a> explains it step by step.</p>
     <div class="acciones" style="margin:0"><a class="bt prim" href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Download the ZIP</a><a class="bt" href="https://github.com/eloiaa-hub/MakeCard">See the code on GitHub</a></div>
@@ -154,6 +162,6 @@
     <li><b>opentype.js</b>, to read and create fonts: <a href="app/LICENCIA-opentype.js.txt">MIT license</a>.</li>
     <li><b>Your cards are yours.</b> Make sure you have permission to use the images and fonts you add.</li></ul></div>
 </main>
-<footer><div class="envoltura">MakeCard and EscCard · © 2026 Eloi A.A. · <a href="https://github.com/eloiaa-hub/MakeCard/blob/main/LICENSE">MIT license</a> · <a href="manual-en.html">Manual</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a> · <a href="https://github.com/eloiaa-hub/MakeCard/issues/new?template=bug.yml">Report a bug</a></div></footer>
+<footer><div class="envoltura">MakeCard, EscCard and HeroCard · © 2026 Eloi A.A. · <a href="https://github.com/eloiaa-hub/MakeCard/blob/main/LICENSE">MIT license</a> · <a href="manual-en.html">Manual</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a> · <a href="https://github.com/eloiaa-hub/MakeCard/issues/new?template=bug.yml">Report a bug</a></div></footer>
 </body>
 </html>

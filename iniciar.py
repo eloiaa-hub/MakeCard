@@ -10,6 +10,7 @@ Abre los programas en tu navegador desde esta carpeta (http://127.0.0.1:8765) pa
   - guardar las plantillas de carta en  plantillas/  (oficiales con candado, mías y versiones anteriores).
 
   python iniciar.py             abre EscCard, el creador de escenarios
+  python iniciar.py --herocard  abre HeroCard, personajes y cartas de jugador con niveles
   python iniciar.py --makecard  abre MakeCard, el diseño de plantillas
 Solo escucha en tu ordenador (127.0.0.1); nadie más puede conectarse.
 """
@@ -292,6 +293,12 @@ def nombre_proyecto(nombre):
     return name if name.endswith('.json') else name + '.makecard.json'
 
 
+def lista_proyectos(d):
+    """Proyectos de una carpeta, el último primero. heroes = los que son de HeroCard; los demás, de EscCard."""
+    ps = sorted(d.glob('*.json'), key=lambda p: -p.stat().st_mtime) if d.is_dir() else []
+    return {'ok': True, 'proyectos': [p.name for p in ps], 'heroes': [p.name for p in ps if b'"prog":"herocard"' in p.read_bytes()]}
+
+
 def fecha_ms(p):
     return p.stat().st_mtime_ns // 1_000_000
 
@@ -369,9 +376,9 @@ class H(SimpleHTTPRequestHandler):
                 return self.send_json({'ok': True, 'archivo': name, 'fecha': fecha_ms(p) if name and p.is_file() else None})
             if u.path == '/api/proyectos' and q.get('copias'):
                 d = DIRS['proyectos'] / 'copias'
-                return self.send_json({'ok': True, 'proyectos': [p.name for p in sorted(d.glob('*.json'), key=lambda p: -p.stat().st_mtime)] if d.is_dir() else []})
+                return self.send_json(lista_proyectos(d))
             if u.path == '/api/proyectos':
-                return self.send_json({'ok': True, 'proyectos': [p.name for p in sorted(DIRS['proyectos'].glob('*.json'), key=lambda p: -p.stat().st_mtime)]})
+                return self.send_json(lista_proyectos(DIRS['proyectos']))
             return super().do_GET()
         except Exception as e:
             traceback.print_exc()
@@ -468,7 +475,7 @@ def ya_abierto(port):
 
 def main():
     port = int(os.environ.get('MAKECARD_PUERTO', '8765'))
-    pagina, programa = ('makecard.html', 'MakeCard') if '--makecard' in sys.argv else ('esccard.html', 'EscCard')
+    pagina, programa = ('makecard.html', 'MakeCard') if '--makecard' in sys.argv else ('herocard.html', 'HeroCard') if '--herocard' in sys.argv else ('esccard.html', 'EscCard')
     abre = '--sin-navegador' not in sys.argv
     if abre and ya_abierto(port):  # el otro programa (o este) ya está abierto: se usa el mismo servidor
         url = f'http://127.0.0.1:{port}/{pagina}'

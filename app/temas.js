@@ -44,7 +44,7 @@ const temaInfo = n => ASSET_INFO[n] || (n.startsWith('propio_') ? { carpeta: 'Ma
 function conTema(nombre, src) {
   const t = temaDe(), i = temaInfo(nombre);
   if (TP_CLARO || t === 'clasico' || !i || i.propia || !TEMA_CARPETAS.test(i.carpeta) || !src.startsWith('data:image/svg')) return src;
-  const k = t + '/' + nombre;
+  const k = t + '/' + nombre + (ajustable(nombre) && src !== ASSETS[nombre] ? '/' + ajClave() : ''); // con los colores de este proyecto (clases.js)
   if (TM.hechas.has(k)) return TM.hechas.get(k);
   if (!TM.cola.has(k)) { TM.cola.set(k, { t, nombre, src }); temaTrabaja(); }
   return src;
@@ -85,7 +85,7 @@ async function temaPrepara(cards) {
 
 // ---------- elegir el tema ----------
 function elegirTema() {
-  const m = modal('Tema de las cartas', `<p class="suave">${MAQ ? 'Cambia cómo ves aquí las plantillas. Cada escenario tiene su propio tema, que se elige en EscCard.' : 'Cambia el aspecto de todas las cartas de este escenario. Los textos, las medidas y tus piezas se quedan igual, y puedes volver cuando quieras.'}</p>
+  const m = modal('Tema de las cartas', `<p class="suave">${MAQ ? 'Cambia cómo ves aquí las plantillas. Cada escenario tiene su propio tema, que se elige en EscCard.' : `Cambia el aspecto de todas las cartas de este ${HERO ? 'proyecto' : 'escenario'}. Los textos, las medidas y tus piezas se quedan igual, y puedes volver cuando quieras.`}</p>
     <div class="temas">${Object.entries(TEMAS).map(([k, t]) => `<button data-tema="${k}" class="${k === temaDe() ? 'on' : ''}" aria-pressed="${k === temaDe()}"><img src="img/tema-${k}.jpg" alt="" width="300" height="420"><b>${esc(t.nombre)}</b><small>${esc(t.nota)}</small></button>`).join('')}</div>`);
   m.querySelector('.mbox').classList.add('ancha');
   m.querySelector('.temas').onclick = e => { const k = e.target.closest('[data-tema]')?.dataset.tema; if (k) { m.style.display = 'none'; ponTema(k); } };

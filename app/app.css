@@ -142,8 +142,10 @@ body:has(#banner[style*=block]) #app { height: calc(100vh - 34px); }
 .otras { display: flex; gap: 24px; justify-content: center; margin: 12px 0; }
 .otracol label { display: block; margin-bottom: 8px; } .otracol select { width: 230px; display: block; margin-top: 4px; }
 .otrapv { position: relative; overflow: hidden; border-radius: 6px; }
-/* dos programas con el mismo código: cada uno enseña lo suyo; MakeCard va en granate */
-body[data-prog="esccard"] .soloMaq, body[data-prog="makecard"] .soloCreador { display: none !important; }
+/* tres programas con el mismo código. soloMaq / soloHero = solo en ese · soloCreador = en EscCard y HeroCard · noEsc / noHero = en los otros dos. MakeCard va en granate y HeroCard en verde */
+body[data-prog="esccard"] :is(.soloMaq, .soloHero, .noEsc), body[data-prog="makecard"] :is(.soloCreador, .soloHero), body[data-prog="herocard"] :is(.soloMaq, .noHero, #graph, #board) { display: none !important; }
+body[data-prog="herocard"] { --barra:#17352a; --acento:#1f7a55; --acento2:#e2f4eb; }
+:root[data-theme="dark"] body[data-prog="herocard"] { --barra:#0e241c; --acento:#4fc394; --acento2:#173a2c; }
 body[data-prog="makecard"] { --barra:#4a1f2b; --acento:#a8324f; --acento2:#fbe9ee; }
 :root[data-theme="dark"] body[data-prog="makecard"] { --barra:#34141d; --acento:#dc6a86; --acento2:#4a2230; }
 .barra .marca a { color: inherit; text-decoration: none; }
@@ -709,3 +711,30 @@ body.cargando .barra .grupo, body.cargando .cinta { pointer-events: none; opacit
 .bnota { position: absolute; right: 4px; top: 4px; background: #ffe38a; color: #40300a; border-radius: 8px; padding: 1px 6px; font-size: 13px; pointer-events: auto; z-index: 2; }
 #guiapan .gtitcol { display: flex; gap: 5px; align-items: center; } #guiapan .gtitcol input[type=text] { flex: 1; min-width: 0; } #guiapan .gtitcol input[type=color] { flex: none; width: 34px; height: 28px; padding: 1px; } #guiapan .gtitcol button { flex: none; padding: 3px 7px; }
 .gtab { width: 100%; border-collapse: collapse; margin: 1mm 0; font-size: .94em; line-height: 1.15; } .gtab td, .gtab th { border: .15mm solid #7d7362; padding: .5mm .8mm; text-align: center; } .gtab th { background: #30666122; } .gtab td:first-child, .gtab th:first-child { text-align: left; }
+
+/* ---------- HeroCard: cartas por clase, personajes y su panel ---------- */
+#hero { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--lienzo); }
+.hcfiltros { flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; } .hcfiltros button img { height: 16px; vertical-align: -3px; margin-right: 4px; } .hcfiltros small { color: var(--suave); }
+.hccuerpo { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 24px; }
+.hccols { display: flex; gap: 10px; align-items: flex-start; min-width: min-content; }
+.hccol { flex: 1 0 178px; background: var(--panel); border: 1px solid var(--borde); border-top: 4px solid var(--cl); border-radius: 8px; padding: 8px; }
+.hccol > header, .hcinv > header { display: flex; align-items: center; gap: 6px; font-size: 14px; } .hccol header img, .hcinv header img { height: 22px; } .hccol header small, .hcinv header small { margin-left: auto; color: var(--suave); }
+.hcmas { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .hcmas button { padding: 2px 7px; font-size: 11.5px; }
+.hcfam { width: fit-content; max-width: 100%; margin: 8px auto; padding: 6px; border-radius: 8px; text-align: center; cursor: pointer; border: 2px solid transparent; } .hcfam:hover { background: var(--panel2); } .hcfam.sel { border-color: var(--acento); background: var(--acento2); }
+.hcfam > b, .hcfam > small { display: block; } .hcfam > b { max-width: 150px; margin: 4px auto 1px; font-size: 12px; overflow-wrap: anywhere; } .hcfam > small { color: var(--suave); }
+.hcpila { position: relative; width: fit-content; margin: 0 auto; } .hcniv { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--borde); color: var(--texto); font-weight: 600; }
+.hcmini { position: relative; overflow: hidden; border-radius: 4.5% / 3.3%; box-shadow: 0 1px 4px #0006; background: #fff; pointer-events: none; } .hcmini > .card { transform-origin: 0 0; }
+.hcdebs { margin-top: 14px; background: var(--panel); border: 1px solid var(--borde); border-top: 4px solid #4a4a52; border-radius: 8px; padding: 8px 12px; } .hcdebs h3 { margin: 8px 0 2px; }
+.hcfila { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; } .hcfila .hcfam { margin: 0; } .hcfila > .hcmas { flex-direction: column; align-items: stretch; }
+.hcinv { margin-bottom: 14px; background: var(--panel); border: 1px solid var(--borde); border-left: 5px solid var(--cl); border-radius: 8px; padding: 10px 12px; } .hcinvg { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; } .hcper { margin: 0; display: flex; flex-direction: column; gap: 6px; } .hcsuyas { flex: 1 1 320px; } .hcsuyas h4 { margin: 4px 0 6px; } .hcsuyas h4 small { font-weight: 400; color: var(--suave); }
+.hcvacio { margin: 60px auto; max-width: 420px; text-align: center; color: var(--suave); font-size: 14px; }
+.hcniveles { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; } .hcnivel { padding: 4px; border: 2px solid transparent; border-radius: 8px; } .hcnivel.sel { border-color: var(--acento); } .hcpie { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; } .hcpie button { padding: 2px 6px; } .hcpie select { padding: 2px; }
+.hcbloque { margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: var(--panel2); } .hcbloque.cambia { background: #fff6d9; border: 1px solid #ecd68a; } :root[data-theme="dark"] .hcbloque.cambia { background: #3a3218; border-color: #6b5a22; } .hcbloque h4 { margin: 0 0 6px; }
+.hccampo { margin-bottom: 12px; } .hccab { display: flex; align-items: center; justify-content: space-between; } .hccab button, .hcbloque label button { padding: 1px 7px; font-size: 11px; } .hcbloque label button { float: right; } .hcuno { margin: 4px 0; }
+.hcicos .puestos, .hcicos .poner { display: flex; gap: 4px; align-items: center; min-height: 32px; flex-wrap: wrap; } .hcicos .puestos button { background: #f3ead6; padding: 3px 8px; } .hcicos .poner button { padding: 1px 6px; } .hcicos .poner .hcg { font-size: 17px; background: #f3ead6; border-radius: 3px; margin-left: 2px; padding: 0 2px; } .hcg { display: inline-block; font-size: 22px; line-height: 0; vertical-align: middle; }
+.hcelige { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; } .hclista li { cursor: pointer; } .hclista em { font-style: normal; color: var(--suave); }
+.hcg > * { font-size: 1em; } #hero .suave { font-size: 13px; }
+.simp { display: inline-block; height: 1.1em; vertical-align: .1em; margin: -.3em 0; fill: currentColor; overflow: visible; }
+.clases { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 6px 28px; } .clases h4 { margin: 8px 0 6px; }
+.clfila { display: flex; align-items: center; gap: 8px; margin: 5px 0; } .clfila input[type=text] { flex: 1; min-width: 0; } .clfila input[type=color] { width: 44px; height: 30px; padding: 2px; } .clusa { font-size: 12px; color: var(--suave); white-space: nowrap; } .clfila > span:last-child { width: 30px; }
+.clsim { width: 38px; height: 38px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid #d9c08a; color: #f7efdc; font-size: 21px; line-height: 1; flex: none; } .clsim img { width: 100%; height: 100%; border-radius: 50%; display: block; } .clsims { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0 0 10px; padding: 8px; background: var(--panel2); border-radius: 8px; } .clsims button { width: 36px; height: 36px; padding: 5px; } .clsims svg { width: 100%; height: 100%; fill: currentColor; } .clsims b { flex-basis: 100%; font-size: 12px; }

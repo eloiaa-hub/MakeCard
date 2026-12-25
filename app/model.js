@@ -49,12 +49,13 @@ const FIELD_OPTS = { reverso: ['Trasera', 'Historia'], clase: Object.keys(CLASES
 // Campos que se pueden dejar vacíos a propósito (sin nivel, sin iconos, sin ranura…): vacío no vuelve al valor de ejemplo
 const VACIABLE = /^(nivel|iconos|ranura2?|unico)(_b)?$/;
 // también los campos de los tipos propios y, en un Apoyo Historia, los que no tiene un objeto
-const vaciable = (k, kind) => VACIABLE.test(k) || !!campoPropio(kind, k) || kind === 'apoyo_historia' && /^(subtitulo|salud|animo|coste)$/.test(k);
+const vaciable = (k, kind) => HERO || VACIABLE.test(k) || !!campoPropio(kind, k) || kind === 'apoyo_historia' && /^(subtitulo|salud|animo|coste)$/.test(k);
 const quitaAcentos = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Datos automáticos: cinta del subtítulo y, en las cartas de jugador, marco, círculo de coste, cajas de iconos, ranuras, salud/animo, estrella de único
 function autoInv(card, d, o = 'v') {
   const ct = CARD_TYPES[card.kind]; if (!ct) return;
-  const own = card.props ? card.props.data || {} : {};
+  const own = card.props ? datosFamilia(card) : {};
+  if (card.props?.deInv) { d.nivel = ''; if (!own.clase) d.clase = claseDeInv(card.props.deInv); } // cartas propias de un personaje: sin nivel y, si no se dice otra, de su clase
   d.cinta_sub = d.subtitulo ? 'cinta_subtitulo' : '';
   if (!ct.inv) return;
   d._cl = CLASES[d.clase] || 'neutral';
@@ -65,7 +66,7 @@ function autoInv(card, d, o = 'v') {
   if (!own.coste_img) d.coste_img = 'coste_' + (deb ? 'defecto' : d._cl);
   if (!own.nivel_img) d.nivel_img = !deb && d.nivel !== '' && d.nivel != null ? 'nivel_' + d.nivel : '';
   const habs = quitaAcentos(d.iconos).split(/[\s,;]+/).filter(h => HAB_COLOR[h]).slice(0, 5);
-  for (let i = 0; i < 5; i++) { const h = habs[i]; d['hab' + (i + 1)] = h ? `[c=${HAB_COLOR[h]}][${h}][/c]` : ''; d['caja' + (i + 1)] = h ? `caja_${deb ? 'defecto' : d._cl}` : ''; }
+  for (let i = 0; i < 5; i++) { const h = habs[i]; d['hab' + (i + 1)] = h ? `[c=${habColor(h)}][${h}][/c]` : ''; d['caja' + (i + 1)] = h ? `caja_${deb ? 'defecto' : d._cl}` : ''; }
   d.ranura_img = RANURAS[d.ranura] || ''; d.ranura2_img = RANURAS[d.ranura2] || '';
   d.salud_img = d.salud && card.kind !== 'personaje' ? 'salud' : ''; d.animo_img = d.animo && card.kind !== 'personaje' ? 'animo' : '';
 }
@@ -129,7 +130,7 @@ const tipoNode = id => { ensureTipos(); return P.tipos[id] || (esOficial(id) ? P
 // Plantilla de un tipo en una orientación: la de partida del proyecto si coincide; si no, la oficial
 const tipoEn = (kind, o) => { const t = tipoNode(tipoPartida(kind)); return orientacion(t.props) === o ? t : tipoNode(oficialEn(kind, o)); };
 // Plantilla que usa una carta (P.tipos[id]) y plantilla de partida de un tipo en este proyecto
-const tipoIdDe = c => c.props?.plantilla && P.tipos?.[c.props.plantilla] ? c.props.plantilla : c.kind;
+const tipoIdDe = c => { const p = c.props?.plantilla || basicaDe(c)?.props.plantilla; return p && P.tipos?.[p] ? p : c.kind; };
 const tipoDe = c => tipoNode(tipoIdDe(c));
 const tipoPartida = kind => { const id = P.plantillaDe?.[kind]; return id && P.tipos?.[id] ? id : kind; };
 
@@ -146,7 +147,13 @@ const gnode = id => {
 const linksTo = (id, port) => P.links.filter(l => l.to === id && (port == null || l.port === port)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 const linksFrom = id => P.links.filter(l => l.from === id);
 const srcOf = (id, port) => { const l = linksTo(id, port)[0]; return l ? gnode(l.from) : null; };
-function templateOf(card) { return !isCard(card) ? null : card.props.maq ? cardTpl(card) : tipoDe(card); }
+function templateOf(card) { if (!isCard(card)) return null; const b = !card.props.maq && basicaDe(card); return card.props.maq ? cardTpl(card) : b?.props.maq ? cardTpl(b) : tipoDe(card); }
+// ---- cartas con niveles y cartas de un personaje (HeroCard, herocard.js) ----
+// Una mejora es otra carta con props.mejoraDe = id de su carta básica. En props.data solo guarda lo que cambia; lo demás sale de la básica.
+// props.deInv = id del personaje al que pertenece una carta propia o un defecto.
+const basicaDe = c => c?.props?.mejoraDe ? P.nodes.find(n => n.id === c.props.mejoraDe) : null;
+const datosFamilia = c => { const b = basicaDe(c); return b ? { ...b.props.data, ...c.props.data } : c.props.data || {}; };
+const claseDeInv = id => { const i = P.nodes.find(n => n.id === id && n.kind === 'personaje'); return i ? i.props.data.clase || tipoDe(i).props.defaults.clase : 'Neutral'; };
 
 function inputsOf(n) {
   if (n.kind === 'referencia') return [{ id: 'colecciones', type: 'coleccion', multi: true }, { id: 'cartas', type: 'carta', multi: true }];
@@ -358,7 +365,7 @@ function ordenarGrupo(g, ids) {
   if (col?.kind === 'coleccion' && col.props.orden) col.props.orden = enSuSitio(cardsOfBloque(col).map(c => c.id), ids);
 }
 // Cartas de un escenario en orden: la Ficha de escenario y después sus bloques
-const cardsOfRef = r => [r, ...bloquesDe(r).flatMap(cardsOfBloque)];
+const cardsOfRef = r => r.props.sinCarta ? ordenHeroes(r) : [r, ...bloquesDe(r).flatMap(cardsOfBloque)];
 const copiasDe = c => Math.max(1, parseInt(baseData(c).copias) || 1);
 // Cada copia física de las cartas (una entrada por copia: cambia su posición 1/4, 2/4…)
 const copyList = cards => cards.flatMap(c => Array.from({ length: copiasDe(c) }, (_, i) => [c, i]));
@@ -370,6 +377,7 @@ const totalCartas = r => cardsOfRef(r).reduce((s, c) => s + copiasDe(c), 0);
 // tramos: {b, cards, k (con copias), ini, fin, fijo} · pisan: [a, b, desde, hasta] · huecos: {de, a, antes}
 function planNumeros(r) {
   let num = parseInt(r.props.inicio) || 1; const pad = parseInt(r.props.cifras) || 0, nums = {};
+  if (r.props.sinCarta) return planHeroes(r, num, pad); // en HeroCard la Ficha de escenario no es una carta (herocard.js)
   const tramos = [{ b: r, cards: [r] }, ...bloquesDe(r).map(b => ({ b, cards: cardsOfBloque(b) }))];
   tramos.forEach(t => {
     t.k = t.cards.reduce((s, c) => s + copiasDe(c), 0); t.fijo = t.b !== r && parseInt(t.b.props.inicioFijo) > 0;
@@ -401,7 +409,7 @@ function baseData(card) {
   const el = refOf(card);
   if (el) { d.escenario = propiosDe(el).titulo || tipoNode('referencia').props.defaults.titulo; if (el.props.copyright) d.copyright = el.props.copyright; if (el.props.icono && !CARD_TYPES[card.kind]?.iconoPropio) d.icono_escenario = el.props.icono; }
   if (!g && el && el.props.icono && GROUP_OF[card.kind]) d.icono_set = el.props.icono; // carta del escenario (sin colección): icono grande = el del escenario
-  const own = propiosDe(card); // en el idioma que se ve (idioma.js)
+  const bas = basicaDe(card), own = bas ? { ...propiosDe(bas), ...propiosDe(card) } : propiosDe(card); // en el idioma que se ve (idioma.js)
   for (const [k, v] of Object.entries(own)) if (v != null && (v !== '' || vaciable(k, card.kind))) d[k] = v;
   if (card.kind === 'especial') return traduceFijos(card, datosCaras(card, d, own));
   if (conReversos(card.kind)) datosReverso(card, d, own);
@@ -414,6 +422,7 @@ function baseData(card) {
     if (!HISTCACHE) HISTCACHE = ordenHistoria();
     if (!card.props.data.orden) d.orden = String(HISTCACHE[card.id] || 1);
   }
+  if (HERO && card.kind === 'personaje' && !d.ilustracion_b) d.ilustracion_b = d.ilustracion; // sin otra, el retrato es el mismo en las dos caras
   return traduceFijos(card, d);
 }
 // ---- cartas especiales (kind especial): cada cara es la de un tipo de carta, con su marco y sus textos ----
@@ -496,7 +505,7 @@ const camposOcultos = nombre => { const c = CARAS[nombre]; return c.trasera ? []
 // ¿Número con «a»/«b»? (texto en las dos caras)
 const llevaSufijo = card => card.kind === 'especial' ? !CARAS[caraDe(card, 'b')].trasera : !!CARD_TYPES[card.kind]?.sufijo || !!reversoTexto(card);
 // Capas de partida de una carta (las de su tipo o, en «Otras», las de las caras elegidas) y puesta al día de su maquetación propia
-const carasBase = card => card.kind === 'especial' ? ['a', 'b'].map(s => caraEspecial(card, s)) : tipoDe(card).props.faces;
+const carasBase = card => card.kind === 'especial' ? ['a', 'b'].map(s => caraEspecial(card, s)) : basicaDe(card)?.props.maq?.faces || tipoDe(card).props.faces; // una mejora parte de los ajustes de su carta básica
 // Lo mismo, contando el reverso con texto (Historia, Adversario único o Peligro): es a lo que vuelve una carta al resetearla
 const facesBase = card => reversoTexto(card) ? [carasBase(card)[0], caraTexto(card)] : carasBase(card);
 function syncCarasMaq(c) {
@@ -545,7 +554,10 @@ function tipoCtx(t) { const d = { ...t.props.defaults }; autoInv({ kind: t.tipo,
 
 const AUTO_FIELDS = [...INV_AUTO, 'numero', 'posicion', 'cara', 'orden', 'coleccion', 'escenario', 'icono_escenario', 'copyright', 'icono_set', ...Array.from({ length: MAX_CON }, (_, i) => 'con' + (i + 1))];
 function originOf(card, k) {
+  if (HERO && k === 'ilustracion_b' && card.kind === 'personaje' && !card.props.data[k]) return 'la del anverso';
   if (card.props.data[k] || card.props.data[k] === '' && vaciable(k, card.kind)) return 'propio';
+  if (basicaDe(card)?.props.data[k] != null) return 'de su carta básica';
+  if (k === 'clase' && card.props.deInv) return 'la de su personaje';
   if (['numero', 'posicion'].includes(k) && (NUMCACHE || numbering())[card.id]) return 'Ficha de escenario (automático)';
   if (/^con\d$/.test(k)) return 'Lugares (automático)';
   if (k === 'orden') return 'Amenaza y Objetivo (automático)';
@@ -559,7 +571,7 @@ const cardTitle = c => { const r = resolveCard(c); return r.data.titulo || CARD_
 const cuentaCartas = cs => { const t = cs.reduce((s, c) => s + copiasDe(c), 0); return `${t} carta${t === 1 ? '' : 's'}${t !== cs.length ? ` (${cs.length} distinta${cs.length === 1 ? '' : 's'})` : ''}`; };
 const nodeTitle = n => isCard(n) ? cardTitle(n) : n.kind === 'tipo' ? n.props.name : isGroup(n) ? cuentaCartas(membersOf(n)) : n.props.nombre;
 
-const lblCampo = (k, kind) => campoPropio(kind, k)?.nombre || FIELD_LBL[k] || k;
+const lblCampo = (k, kind) => campoPropio(kind, k)?.nombre || HAB_COLOR[k] && ajusteDe(k).nombre || FIELD_LBL[k] || k;
 const FIELD_LBL = { titulo: 'Título', titulo_b: 'Título (reverso)', tipo: 'Tipo', subtipo: 'Subtipo', rasgos: 'Rasgos', texto: 'Texto de reglas', texto_b: 'Texto (reverso)', ilustracion: 'Ilustración', ilustracion_b: 'Ilustración (reverso)', icono_set: 'Icono de la colección',
   ilustrador: 'Ilustrador', copyright: 'Copyright', posicion: 'Posición en la colección (1/4…)', numero: 'Nº único en el escenario', coleccion: 'Colección', copias: 'Copias',
   marco: 'Marco (pieza con hueco)', marco_b: 'Marco del reverso', ambientacion: 'Texto de ambientación', ambientacion_b: 'Ambientación (reverso)', trasera: 'Reverso (trasera)', reverso: 'Tipo de reverso', combate: 'Combate', vida: 'Vida', evitar: 'Evitar',

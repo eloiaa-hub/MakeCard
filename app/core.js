@@ -3,8 +3,8 @@
 // llevaría dentro la imagen entera y con muchas piezas el programa se queda parado. Los SVG sí van en dataURI: pesan poco y los temas leen su dibujo.
 // Las piezas y las fuentes (FONT_CSS) se cargan desde las carpetas al arrancar (main.js).
 let ASSETS = {}, ASSET_INFO = {}, FONT_CSS = '', CARD_CSS = '', SERVER = false;
-// Un mismo código para los dos programas: «EscCard» (esccard.html) y «MakeCard» (makecard.html)
-const MAQ = document.body?.dataset?.prog === 'makecard', LECTOR = document.body?.dataset?.prog === 'lector'; // LECTOR: leer.html, solo para leer (lector.js)
+// Un mismo código para los tres programas: «EscCard» (esccard.html), «HeroCard» (herocard.html) y «MakeCard» (makecard.html)
+const MAQ = document.body?.dataset?.prog === 'makecard', HERO = document.body?.dataset?.prog === 'herocard', LECTOR = document.body?.dataset?.prog === 'lector'; // LECTOR: leer.html, solo para leer (lector.js)
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -33,7 +33,7 @@ function inline(s) {
   s = s.replace(/\[(img|col):([^\]]+)\]/gi, (m, t, k) => { const n = k.trim().replace(/&(amp|lt|gt|quot|#39);/g, (x, y) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[y]), a = assetByName(t.toLowerCase() === 'col' ? iconoDeColeccion(n) : n); return a ? `<img class="inl${t.toLowerCase() === 'col' ? ' icol' : ''}" src="${a}"/>` : m; });
   s = s.replace(/\[([\w:\-]+)\]/g, (m, k) => {
     const key = k.toLowerCase();
-    if (GLYPHS[key]) return `<span class="ahi">${GLYPHS[key]}</span>`;
+    if (GLYPHS[key]) return simTexto(key) || `<span class="ahi">${GLYPHS[key]}</span>`;
     if (typeof SIMBOLOS_TY !== 'undefined' && SIMBOLOS_TY[key]) return `<span class="simb" style="font-family:'${SIMBOLOS_TY[key].familia}'">${SIMBOLOS_TY[key].ch}</span>`;  // símbolos de tus tipografías
     const a = key.startsWith('img:') ? k.slice(4) : k;
     const asset = assetByName(a);
@@ -54,6 +54,7 @@ function fillText(str, data) {
 const BOLO = '<svg class="bolo" viewBox="0 0 10 10"><path d="M5 .4 9.6 5 5 9.6 .4 5Z"/></svg>';
 function richText(str) {
   return str.split('\n').map(l => {
+    if (/^\*{2,}$/.test(l)) l = ''; // «*{campo}*» con el campo vacío
     if (l.startsWith('[centro]')) return `<p class="centro">${inline(l.slice(8).trim()) || '&#160;'}</p>`; // párrafo centrado
     if (/^>\s*$/.test(l)) return '';                       // ambientación vacía
     if (l.startsWith('>')) return `<p class="flavor">${inline(l.slice(1).trim())}</p>`;
@@ -70,12 +71,12 @@ function assetByName(name) {
   if (!name) return null; if (USADAS) USADAS.add(name);
   if (name.startsWith('data:')) return name;
   if (P.library[name]) return P.library[name].src;
-  if (ASSETS[name]) return conTema(name, ASSETS[name]);
+  if (ASSETS[name]) return conTema(name, piezaAjustada(name, ASSETS[name]));
   if (name.startsWith('propio_')) { const m = marcoPropio(name); return m && conTema(name, m); } // marco de un tipo propio (tipos.js)
   const all = { ...ASSETS }; for (const k in P.library) all[k] = P.library[k].src;
   const nn = normName(name); // sin mayúsculas, acentos, espacios ni guiones
   const k = Object.keys(all).find(k => normName(k) === nn);
-  return !k ? null : P.library[k] ? all[k] : conTema(k, all[k]);
+  return !k ? null : P.library[k] ? all[k] : conTema(k, piezaAjustada(k, all[k]));
 }
 
 // ---------- render de nodos ----------
@@ -173,7 +174,7 @@ function nodeHTML(n, data) {
     const count = Math.max(0, Math.min(20, parseInt(fill(n.repeat, data)) || 0));
     const src = assetByName(fill(n.src, data));
     let one = '';
-    if (n.glyph) one = `<span class="ahi" style="color:${n.color}">${esc(GLYPHS[n.glyph] || n.glyph)}</span>`;
+    if (n.glyph) one = simDe(n.glyph) ? `<span class="ahi" style="color:${n.color}">${simTexto(n.glyph)}</span>` : `<span class="ahi" style="color:${n.color}">${esc(GLYPHS[n.glyph] || n.glyph)}</span>`;
     else if (src && n.tint) one = `<span class="tint" style="background:${n.tint};-webkit-mask:url('${src}') center/contain no-repeat;mask:url('${src}') center/contain no-repeat;width:${Math.min(n.w, n.h)}px"></span>`;
     else if (src) one = `<img src="${src}"/>`;
     const cj = !n.glyph && src && count === 1 ? cajaTinta(n, src) : null;

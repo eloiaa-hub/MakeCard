@@ -7,7 +7,7 @@ const EXPORTES_MAX = 6;
 // La fecha y el tamaño del archivo de una pieza (iniciar.py) o la imagen incluida en el proyecto
 function firmaPieza(nombre) {
   if (!nombre) return '';
-  const lib = P.library[nombre]; return nombre + ':' + (lib ? huellaTxt(lib.src) : regInfo(nombre)?.firma || '');
+  const lib = P.library[nombre]; return nombre + ':' + (!lib && ajustable(nombre) ? ajClave() : '') + (lib ? huellaTxt(lib.src) : regInfo(nombre)?.firma || '');
 }
 function piezasDeTexto(t) {
   return [...t.matchAll(/\[(?:(img|col):)?([^\]=]+)\]/gi)].map(m => m[1]?.toLowerCase() === 'col' ? iconoDeColeccion(m[2].trim()) : m[2].trim()).filter(n => n && assetByName(n));

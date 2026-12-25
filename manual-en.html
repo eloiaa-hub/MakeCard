@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MakeCard and EscCard manual</title>
+<title>MakeCard, EscCard and HeroCard manual</title>
 <link rel="icon" type="image/svg+xml" href="app/icono-makecard.svg">
 <link rel="alternate" hreflang="es" href="https://eloiaa-hub.github.io/MakeCard/manual.html">
 <link rel="alternate" hreflang="en" href="https://eloiaa-hub.github.io/MakeCard/manual-en.html">
@@ -13,17 +13,17 @@
 <header class="envoltura">
   <nav class="idiomas" aria-label="Language"><a href="manual.html" lang="es" onclick="try{localStorage.setItem('makecard.idioma','es')}catch(e){}">ES</a><a href="manual-en.html" lang="en" aria-current="page" onclick="try{localStorage.setItem('makecard.idioma','en')}catch(e){}">EN</a></nav>
   <p class="firma"><a href="index-en.html">← MakeCard</a></p>
-  <h1><span>MakeCard and EscCard</span> manual</h1>
-  <div class="acciones"><a class="bt prim" href="makecard.html?idioma=en">Open MakeCard</a><a class="bt azul" href="esccard.html?idioma=en">Open EscCard</a></div>
+  <h1><span>MakeCard, EscCard and HeroCard</span> manual</h1>
+  <div class="acciones"><a class="bt prim" href="makecard.html?idioma=en">Open MakeCard</a><a class="bt azul" href="esccard.html?idioma=en">Open EscCard</a><a class="bt verde" href="herocard.html?idioma=en">Open HeroCard</a></div>
 </header>
 <div class="envoltura manual">
 <nav aria-label="Sections">
-  <a href="#empezar">Getting started</a><a href="#guardar">Saving your work</a><a href="#plantillas">Templates</a><a href="#tipos">Custom types</a><a href="#temas">Themes</a><a href="#capas">Layers</a><a href="#piezas">Assets</a><a href="#texto">Text and icons</a><a href="#escenario">Building a scenario</a><a href="#numeracion">Numbering</a><a href="#excel">Importing from Excel</a><a href="#idiomas">Two languages</a><a href="#revisar">Checking and trying out</a><a href="#exportar">Exporting</a><a href="#registro">Log and Guide</a><a href="#fuentes">Fonts</a><a href="#descargable">Downloadable version</a><a href="#atajos">Shortcuts</a><a href="#problemas">Common problems</a>
+  <a href="#empezar">Getting started</a><a href="#guardar">Saving your work</a><a href="#plantillas">Templates</a><a href="#tipos">Custom types</a><a href="#temas">Themes</a><a href="#capas">Layers</a><a href="#piezas">Assets</a><a href="#texto">Text and icons</a><a href="#escenario">Building a scenario</a><a href="#personajes">Creating characters</a><a href="#numeracion">Numbering</a><a href="#excel">Importing from Excel</a><a href="#idiomas">Two languages</a><a href="#revisar">Checking and trying out</a><a href="#exportar">Exporting</a><a href="#registro">Log and Guide</a><a href="#fuentes">Fonts</a><a href="#descargable">Downloadable version</a><a href="#atajos">Shortcuts</a><a href="#problemas">Common problems</a>
 </nav>
 <main>
 <section id="empezar"><h2>Getting started</h2>
   <p class="nota">Is this your first card? Follow the <a href="primera-carta-en.html">guide in 5 steps</a>, with screenshots.</p>
-  <p><b>MakeCard</b> is for designing the templates, that is, the look of each card type. <b>EscCard</b> is for writing the cards and building the scenario with those templates. You go from one to the other with the button in the top bar.</p>
+  <p><b>MakeCard</b> is for designing the templates, that is, the look of each card type. <b>EscCard</b> is for writing the cards and building the scenario with those templates. <b>HeroCard</b> is for <a href="#personajes">the characters and the players' cards</a>. You go from one to another with the buttons in the top bar.</p>
   <p>The quickest way to see it is to open EscCard and press <b>🃏 Example</b>: it loads a small scenario with cards of several types. Its cards are written in Spanish.</p>
   <h3>Card types</h3>
   <div class="tabla"><table>
@@ -82,7 +82,7 @@
   </ul>
 </section>
 <section id="capas"><h2>Layers</h2>
-  <p>A card is a stack of text, image, shape or icon layers. The one at the top of the list is in front. The editor is the same in both programs, but what you change on a card in EscCard only affects that card: changed layers have an orange dot, and <b>↺ Reset to template</b> undoes it.</p>
+  <p>A card is a stack of text, image, shape or icon layers. The one at the top of the list is in front. The editor is the same in all three programs, but what you change on a card in EscCard only affects that card: changed layers have an orange dot, and <b>↺ Reset to template</b> undoes it.</p>
   <ul>
     <li>Drag a layer to move it, and the yellow square to change its size.</li>
     <li>The dashed blue line is the cut. Whatever is outside it is the bleed.</li>
@@ -127,6 +127,24 @@
     <li>In the other tabs you can move the cards and group them however you like. <b>▤ Arrange in rows</b> tidies them up.</li>
     <li><b>▦ Sheet</b> shows all the cards at once.</li>
   </ul>
+</section>
+<section id="personajes"><h2>Creating characters</h2>
+  <p><b>HeroCard</b> is for the players' cards: the characters, their cards and the cards of each class. Press <b>🃏 Example</b> to see a finished project. Its projects are saved separately from EscCard's; if you open one in the wrong program, it tells you and changes nothing.</p>
+  <h3>Characters</h3>
+  <ul>
+    <li>Choose a class under <b>New character</b>. Their card is created, with front and back.</li>
+    <li>Next to it are <b>their own cards</b>, which only that character can use and have no level, and <b>their flaws</b>. Add them with the <b>+</b> buttons.</li>
+    <li>Click a card to change its details on the right. Double-click to open it large.</li>
+  </ul>
+  <h3>Cards by class and levels</h3>
+  <ul>
+    <li>Each class is a column, with its Items, Actions and Talents. <b>Flaw</b> holds the basic flaws, which anyone can draw.</li>
+    <li><b>+ Add level</b> copies the last level. Then you change only what is different: the rest stays the same at every level and is changed just once. Levels go from 0 to 5.</li>
+    <li><b>Skill icons</b> are chosen card by card, with + and −.</li>
+    <li>Card numbers are set automatically. Copies of a card share the same number.</li>
+  </ul>
+  <h3>Your classes and skills</h3>
+  <p>With <b>🛡 Classes</b> you change the name, color and symbol of each class and each skill. The frames and icons of every card change at once. If your game has fewer classes, turn off the ones you do not use. To use a symbol you have drawn, create it first in <b>Aa Type</b>. It also works in EscCard, and each project keeps its own classes.</p>
 </section>
 <section id="numeracion"><h2>Numbering</h2>
   <p>With <b>№ Numbering</b>, in the Nodes tab, each group and each collection is a block of consecutive numbers.</p>
@@ -198,7 +216,7 @@
     <li><a href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Download the ZIP</a> and unzip it into a folder.</li>
     <li>Install Python. On Windows, tick “Add python.exe to PATH” when installing it.</li>
     <li>Open <code>Instalar-librerias</code> just once. It installs the libraries. Use the <code>.bat</code> file on Windows, <code>.command</code> on Mac and <code>.sh</code> on Linux.</li>
-    <li>Open <code>Iniciar-MakeCard</code> or <code>Iniciar-EscCard</code>. Leave the black window open while you work.</li>
+    <li>Open <code>Iniciar-MakeCard</code>, <code>Iniciar-EscCard</code> or <code>Iniciar-HeroCard</code>. Leave the black window open while you work.</li>
   </ol>
   <h3>Folders</h3>
   <div class="tabla"><table>
@@ -227,13 +245,13 @@
 </section>
 <section id="problemas"><h2>Common problems</h2>
   <h3>I can't find my projects</h3><p>They are in the browser where you saved them. Check that you are using the same one, and that it isn't a private window. If you have the downloaded file, open it with “📂 Open”.</p>
-  <h3>The downloaded version opens without assets</h3><p>Open it with <code>Iniciar-MakeCard</code> or <code>Iniciar-EscCard</code>, not by double-clicking the HTML file.</p>
+  <h3>The downloaded version opens without assets</h3><p>Open it with <code>Iniciar-MakeCard</code>, <code>Iniciar-EscCard</code> or <code>Iniciar-HeroCard</code>, not by double-clicking the HTML file.</p>
   <h3>Mac won't open the .command files</h3><p>Open it once and, if Mac blocks it, go to System Settings, Privacy &amp; Security, and press “Open Anyway”.</p>
   <h3>The CMYK colors aren't the ones on screen</h3><p>Ink can't reach every color on the screen. Use your print shop's profile and ask for a proof before printing the full run.</p>
   <h3>I found a bug</h3><p><a href="https://github.com/eloiaa-hub/MakeCard/issues/new?template=bug.yml">Report it on GitHub</a>, in English or Spanish (you need a free account). The “Report a bug” link at the bottom of the program fills in the version and browser for you.</p>
 </section>
 </main>
 </div>
-<footer><div class="envoltura">MakeCard and EscCard · © 2026 Eloi A.A. · <a href="index-en.html#licencias">Licenses</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
+<footer><div class="envoltura">MakeCard, EscCard and HeroCard · © 2026 Eloi A.A. · <a href="index-en.html#licencias">Licenses</a> · <a href="https://github.com/eloiaa-hub/MakeCard">GitHub</a></div></footer>
 </body>
 </html>
