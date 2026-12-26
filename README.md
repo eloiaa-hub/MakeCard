@@ -48,6 +48,8 @@ Los tipos de carta propios están en `app/tipos.js`. La definición (nombre, col
 
 PrintCard: el montaje, el retoque y los TIFF están en `app/montaje.js`, que también se ejecuta en hilos; el color en pantalla, en `app/icc.js`; los PDF ya montados, en `app/pdfmontado.js`, y la ventana, en `app/printcard.js`. Sus cartas de ejemplo las hace `herramientas/ejemplo_printcard.py`.
 
+EscCard y HeroCard le mandan las cartas con `app/enviar.js`. En la web las pasa a CMYK `app/tintas.js`, en hilos y con las mismas reglas que `exportar_cmyk.py`: si cambias una, cambia la otra.
+
 Lo propio de HeroCard está en `app/herocard.js`, y los nombres, colores y símbolos de las clases y habilidades, en `app/clases.js`.
 
 El programa está escrito en español y sus textos en inglés están en `app/interfaz-en.js`: al añadir o cambiar un texto del programa, añade ahí su traducción. Si falta, ese texto sale en español. La página principal y el manual tienen su versión en inglés en `index-en.html` y `manual-en.html`: al cambiar una, cambia también la otra.

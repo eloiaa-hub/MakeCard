@@ -357,7 +357,13 @@ def place_png(canvas, pkg, L, color, black_k, overprint=True):
             k = canvas[:, :, 3]; k *= (1 - alpha); k += cm[:, :, 3]
             return
     else:
-        cm = color.rgb_to_cmyk(np.asarray(im.convert('RGB'))) * alpha[:, :, None]
+        rgb = np.asarray(im.convert('RGB')); cm = color.rgb_to_cmyk(rgb) * alpha[:, :, None]
+        if L.get('negro') and black_k:  # texto de varios colores: lo negro va solo con K, como en las máscaras
+            m = rgb.max(axis=2).astype(int); neg = (m < 70) & (m - rgb.min(axis=2) < 30) & (alpha > 0)
+            cm[neg] = np.outer(alpha[neg], [0, 0, 0, 1])
+            if overprint:
+                k = canvas[:, :, 3]; k[neg] = k[neg] * (1 - alpha[neg]) + alpha[neg]
+                cm[neg] = 0; alpha = np.where(neg, 0, alpha)
     paste(canvas, cm, alpha, 0, 0)
 
 

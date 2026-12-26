@@ -278,7 +278,7 @@ function layerMode(n, data) {
   if (cm) return 'mask:' + cm.split(/[ ,;]+/).map(Number).join(',');
   if (n.type === 'text') {
     const t = fillText(n.text, data);
-    if (n.shadow || n.stroke && +n.strokeWidth || /\[c=|\[img:/i.test(t) || /\[(\w+)\]/.test(t) && [...t.matchAll(/\[([\w:-]+)\]/g)].some(m => !GLYPHS[m[1].toLowerCase()] && !SIMBOLOS_TY[m[1].toLowerCase()] && assetByName(m[1]))) return 'rgb';
+    if (n.shadow || n.stroke && +n.strokeWidth || /\[c=|\[img:/i.test(t) || /\[(\w+)\]/.test(t) && [...t.matchAll(/\[([\w:-]+)\]/g)].some(m => !GLYPHS[m[1].toLowerCase()] && !SIMBOLOS_TY[m[1].toLowerCase()] && assetByName(m[1]))) return 'rgbtexto'; // de varios colores: se convierte entero, menos lo negro
     return 'maskhex:' + (n.color || '#000000');
   }
   if (n.type === 'icon') return 'maskhex:' + (n.color || '#000000');
@@ -303,6 +303,7 @@ async function printPackage(sel, op = {}) {
         const name = `capas/${base}-${f ? 'b' : 'a'}-${String(++li).padStart(4, '0')}.png`;
         files.push({ name, data: await facePNG(r, f, scale, run.nodes) });
         const L_ = { type: run.mode.startsWith('rgb') ? 'rgb' : 'mask', file: name, nodes: run.nodes.map(n => n.name) };
+        if (run.mode === 'rgbtexto') L_.negro = true;
         if (run.mode.startsWith('mask:')) L_.cmyk = run.mode.slice(5).split(',').map(Number);
         if (run.mode.startsWith('maskhex:')) L_.hex = run.mode.slice(8);
         layers.push(L_); run = null;
@@ -360,7 +361,7 @@ async function loadResources() {
   const avisa = html => { $('#banner').innerHTML = html; $('#banner').style.display = 'block'; };
   try { R = await conecta(); SERVER = !!R.ok; } catch (e) { SERVER = false; }
   if (!SERVER) return avisa(`⚠ No se han podido cargar las piezas del programa. Si lo has descargado, ábrelo con <b>Iniciar</b>, no con doble clic en el archivo HTML. <a href="${enPagina('manual.html')}" target="_blank">Manual</a>`);
-  if (!R.librerias) avisa('⚠ Faltan librerías de Python: no se pueden leer los TIFF ni exportar en CMYK. Instálalas con <b>Instalar-librerias</b>.');
+  PYTHON = !WEB && !!R.librerias; if (!R.librerias) avisa('⚠ Faltan librerías de Python: no se pueden leer los TIFF ni exportar en CMYK. Instálalas con <b>Instalar-librerias</b>.');
   const toURL = async url => url.startsWith('data:image/svg') ? url : direccionDe(await (await pide(url)).blob());
   await cargarFuentes(R);
   // piezas (vistas previas)
