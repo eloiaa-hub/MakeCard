@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="app/icono-printcard.svg">
+<title>PrintCard · Hojas A4 en CMYK para la imprenta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{const t=localStorage.getItem('makecard.tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="app/printcard.css">
+</head>
+<body data-prog="printcard">
+<div id="modal"></div>
+<div id="app">
+  <header class="barra">
+    <div class="marca"><img class="logo" src="app/icono-printcard.svg" alt="" width="24" height="24"><a href="index.html" title="Página de MakeCard"><b>PrintCard</b></a></div>
+    <div class="grupo">
+      <button id="btnCarpeta" title="Abre la carpeta con los TIFF en CMYK de tus cartas (…-a.tif y …-b.tif), los que crea «Exportar» en la versión descargable">📁 Carpeta de cartas</button>
+      <button id="btnSueltas" title="Abre archivos TIFF en CMYK sueltos: …-a.tif para el anverso y …-b.tif para el reverso">🗎 Archivos</button>
+      <button id="btnPDF" title="Abre un PDF con las hojas ya montadas, de este programa o de otro, y retoca el color de sus cartas en las páginas que elijas">📑 PDF montado</button>
+      <button id="btnEjemplo" title="Abre unas cartas de ejemplo, para probar">🃏 Ejemplo</button>
+      <span class="sep"></span>
+      <a class="bot" href="makecard.html" target="makecard" title="Abre MakeCard: el diseño de las plantillas">MakeCard ↗</a>
+      <a class="bot" href="esccard.html" target="esccard" title="Abre EscCard, el creador de escenarios">EscCard ↗</a>
+      <a class="bot" href="herocard.html" target="herocard" title="Abre HeroCard: personajes con sus cartas y defectos, y cartas de clase con niveles">HeroCard ↗</a>
+      <span class="sep"></span>
+      <span id="idioma" class="fuver" title="Idioma del programa"><button data-i="es">ES</button><button data-i="en">EN</button></span>
+      <button id="btnTheme" title="Tema claro u oscuro">🌓</button>
+      <button id="btnManual" title="Manual">? Ayuda</button>
+    </div>
+  </header>
+  <main id="pc" class="vacio">
+    <section id="pcLista" class="panel">
+      <h3 id="tLista">Cartas</h3>
+      <select id="carpetas" title="Carpeta" translate="no" hidden></select>
+      <div id="lista" role="listbox" aria-multiselectable="true" aria-label="Cartas" tabindex="0"></div>
+      <div id="fCopias"><div class="row"><span title="De las cartas elegidas en la lista (con Ctrl o Mayús, varias)">Copias:</span><button data-c="-1" title="Una copia menos">−</button><button data-c="1" title="Una copia más">+</button><button data-c="0">Quitar</button><button id="todas">Elegir todas</button></div></div>
+      <div id="fPaginas" hidden><div class="row"><span>Retocar:</span><button data-p="todas">Todas</button><button data-p="impares">Impares</button><button data-p="pares">Pares</button><button data-p="ninguna">Ninguna</button></div><div class="row"><label for="solo">Solo estas:</label><input id="solo" type="text" placeholder="1-5, 8, 12" title="Por ejemplo: 1-5, 8, 12"><button id="aplicaSolo">Aplicar</button></div></div>
+      <p id="total" class="suave"></p>
+    </section>
+    <section id="pcVista">
+      <div id="cabecera"><button id="ant" title="Anterior · RePág">◀</button><button id="sig" title="Siguiente · AvPág">▶</button><b id="nombre" translate="no"></b><span id="nota" class="suave"></span>
+        <span id="caras" class="fuver"><button data-r="0" class="on">Anverso</button><button data-r="1">Reverso</button></span><span class="crece"></span>
+        <button id="menos" title="Alejar">−</button><span id="zoom" title="Acerca con la rueda del ratón y arrastra para moverte.">100 %</span><button id="mas" title="Acercar">+</button><button id="entera">Entera</button><button id="completa" title="Solo las cartas y los mandos de color. Se sale con Esc">⛶ Pantalla completa</button></div>
+      <div id="lados"><figure><figcaption>Antes</figcaption><div class="lienzo"><canvas></canvas></div></figure><figure><figcaption>Después</figcaption><div class="lienzo"><canvas></canvas></div></figure></div>
+      <div id="bienvenida">
+        <h1>Prepara tus cartas para la imprenta</h1>
+        <p>Coloca tus cartas en hojas A4 a doble cara, nueve por hoja, y crea un PDF en CMYK con sus marcas de corte. Antes puedes retocar el color de todas a la vez.</p>
+        <div class="opciones"><button id="b1"><b>📁 Carpeta de cartas</b><small>Los TIFF en CMYK que crea «Exportar» en la versión descargable</small></button><button id="b2"><b>📑 PDF montado</b><small>Para retocar el color de unas hojas que ya tienes</small></button><button id="b3"><b>🃏 Ejemplo</b><small>Unas cartas de MakeCard, para probar</small></button></div>
+        <p class="suave">También puedes arrastrarlos aquí. Tus archivos no se suben a ningún sitio: todo se hace en tu navegador.</p>
+        <p class="suave">Los TIFF en CMYK salen de la <a href="index.html#descargar">versión descargable</a>: en la web, MakeCard, EscCard y HeroCard exportan en RGB.</p>
+      </div>
+      <div id="espera" class="suave" hidden></div>
+    </section>
+    <section id="pcMandos" class="panel">
+      <h3>Color de todas las cartas</h3>
+      <div id="mandos"></div>
+      <div class="row"><button id="sinRetoque">Quitar el retoque</button><button id="prueba" title="Una hoja A4 para probar varios retoques sobre el papel antes de la tirada">Hoja de prueba…</button></div>
+      <select id="casillas" title="Pone el retoque de la casilla que más te haya gustado en la última hoja de 9 retoques"></select>
+      <h3>Lupa</h3>
+      <div id="lupa"><div class="lupas"><figure><canvas width="117" height="117"></canvas><figcaption>Antes</figcaption></figure><figure><canvas width="117" height="117"></canvas><figcaption>Después</figcaption></figure></div>
+        <table><thead><tr><th></th><th>Antes</th><th>Después</th><th>Cambia</th></tr></thead><tbody></tbody></table><p id="tLupa" class="hint"></p></div>
+      <div id="imprenta">
+        <h3>Para la imprenta</h3>
+        <div class="prop"><label for="titulo" class="soloCartas">Nombre</label><input id="titulo" class="soloCartas" type="text" maxlength="80" spellcheck="false" title="Sale en el nombre del archivo y al pie de cada hoja">
+          <label for="medidas" class="soloCartas">Tamaño de corte</label><select id="medidas" class="soloCartas"></select>
+          <label for="calidad">Archivo</label><select id="calidad"><option value="95">PDF ligero (JPEG de calidad alta)</option><option value="0">PDF sin pérdida (ocupa mucho más)</option></select>
+          <label for="tinta">Tinta</label><span><label class="rchk"><input type="checkbox" id="limita" checked> No pasar del</label> <input id="tinta" type="number" min="200" max="400" step="10" value="300"> %</span></div>
+        <button id="crear" class="primario" disabled>Crear el PDF</button>
+        <progress id="avance" max="1" value="0" hidden></progress>
+        <div id="resultado" role="status"></div>
+      </div>
+    </section>
+  </main>
+<footer class="estado"><span id="status"></span><span class="crece"></span><a id="aFallo" href="https://github.com/eloiaa-hub/MakeCard/issues/new?template=fallo.yml" target="_blank" rel="noopener" title="Cuéntanos en GitHub qué ha fallado (hace falta una cuenta gratuita)">Avisar de un fallo</a></footer>
+</div>
+<div id="suelta" hidden><b>Suelta aquí tus cartas o tu PDF</b></div>
+<input id="fCarpeta" type="file" webkitdirectory multiple hidden><input id="fSueltas" type="file" multiple accept=".tif,.tiff,.jpg,.jpeg" hidden><input id="fPDF" type="file" accept=".pdf,application/pdf" hidden>
+<script src="app/interfaz-en.js"></script>
+<script src="app/interfaz.js"></script>
+<script src="app/montaje.js"></script>
+<script src="app/icc.js"></script>
+<script src="app/pdfmontado.js"></script>
+<script src="app/printcard.js"></script>
+</body>
+</html>

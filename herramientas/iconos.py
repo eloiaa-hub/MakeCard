@@ -169,9 +169,10 @@ def piezas():
     svg(S / 'cinta_subtitulo.svg', '<path d="M12 1H388L399 20 388 39H12L1 20Z" fill="#efe3c8" stroke="#5c4a30" stroke-width="2"/>', 400, 40, 800)
 
 def logos():
-    """Icono de cada programa: dos cartas, con el rombo de las plantillas o los nodos del escenario."""
+    """Icono de cada programa: dos cartas, con el rombo de las plantillas los nodos del escenario o la hoja con nueve cartas."""
     for n, c, dentro in (('makecard', '#a8324f', regular(4, 21, 57, 55).difference(regular(4, 10, 57, 55))),
-                         ('esccard', '#1f6fb2', une(circ(45, 40, 7), circ(69, 55, 7), circ(45, 70, 7), linea(4, (45, 40), (69, 55)), linea(4, (45, 70), (69, 55))))):
+                         ('esccard', '#1f6fb2', une(circ(45, 40, 7), circ(69, 55, 7), circ(45, 70, 7), linea(4, (45, 40), (69, 55)), linea(4, (45, 70), (69, 55)))),
+                         ('printcard', '#a85f12', une(*(redondo(x, y, 8, 11, 1) for x in (41, 53, 65) for y in (34, 49.5, 65))))):
         detras = gira(redondo(20, 14, 50, 70, 8), -14, (45, 49))
         svg(RAIZ / 'app' / f'icono-{n}.svg', mancha(detras, '#d9c08a') + mancha(redondo(31, 16, 52, 78, 8), c) + mancha(redondo(35, 20, 44, 70, 5), '#f7efdc') + mancha(dentro, c), px=256)
 
