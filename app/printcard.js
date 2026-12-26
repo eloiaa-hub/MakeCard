@@ -11,12 +11,12 @@ const espera = t => { $('#espera').hidden = !t; $('#espera').textContent = t || 
 
 // ---------- hilos: el trabajo pesado se reparte y la ventana sigue respondiendo ----------
 const HILOS = {
-  libres: [], n: 0, cola: [], max: Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1)),
+  libres: [], n: 0, cola: [], sinPrisa: [], max: Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1)),
   // prepara() da la tarea y se llama cuando hay un hilo libre: así no se leen todos los archivos a la vez
-  haz(prepara) { return new Promise((ok, ko) => { this.cola.push([prepara, ok, ko]); this.sigue(); }); },
+  haz(prepara, sinPrisa) { return new Promise((ok, ko) => { (sinPrisa ? this.sinPrisa : this.cola).push([prepara, ok, ko]); this.sigue(); }); }, // sinPrisa: las miniaturas, cuando no hay otra cosa
   async sigue() {
-    if (!this.cola.length || !this.libres.length && this.n >= this.max) return;
-    const [prepara, ok, ko] = this.cola.shift(), w = this.libres.pop() || (this.n++, new Worker('app/montaje.js')); let roto = false;
+    if (!this.cola.length && !this.sinPrisa.length || !this.libres.length && this.n >= this.max) return;
+    const [prepara, ok, ko] = this.cola.shift() || this.sinPrisa.shift(), w = this.libres.pop() || (this.n++, new Worker('app/montaje.js')); let roto = false;
     try {
       const t = await prepara(), pasa = [t.datos || t.p?.datos].filter(Boolean).map(d => d.buffer || d);
       ok(await new Promise((si, no) => { w.onmessage = e => e.data.error ? no(new Error(e.data.error)) : si(e.data.r); w.onerror = e => { roto = true; no(new Error(e.message || 'Falta memoria para abrir ese archivo.')); }; w.postMessage(t, pasa); }));
@@ -32,7 +32,7 @@ const retoque = Object.fromEntries(RETOQUES.map(k => [k, Math.max(-50, Math.min(
 let casillas = (Array.isArray(guardado.casillas) ? guardado.casillas : []).filter(r => r && typeof r === 'object').slice(0, 9);
 const medidas = () => MEDIDAS.find(m => m.id === $('#medidas').value) || MEDIDAS[0];
 const limite = () => { if (!$('#limita').checked) return 0; const n = +$('#tinta').value; return n >= 200 && n <= 400 ? n : null; };
-const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ retoque, casillas, medidas: $('#medidas').value, calidad: $('#calidad').value, guardados, apartes: anotaApartes(), limita: $('#limita').checked, tinta: limite() || 300 })); } catch (e) {} pintaGuardados(); };
+const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ retoque, casillas, medidas: $('#medidas').value, calidad: $('#calidad').value, guardados, ...anotaGrupos(), limita: $('#limita').checked, tinta: limite() || 300 })); } catch (e) {} pintaGuardados(); };
 
 function modal(titulo, clase = '') {
   const m = $('#modal'), caja = el('div', { className: 'mbox ' + clase }), cierra = () => { m.style.display = 'none'; m.replaceChildren(); };
@@ -57,22 +57,22 @@ function abreArchivos(archivos) {
   $('#carpetas').hidden = exportaciones.length < 2; $('#carpetas').replaceChildren(...exportaciones.map((e, i) => el('option', { value: i, textContent: e.nombre }))); abreCartas(exportaciones[0]);
 }
 function abreCartas(e) {
-  turnoAbrir++; cierraPDF(); cartas = e.cartas; vistas.clear(); const una = cartas.find(c => c.nombre.startsWith('1-')); $('#titulo').value = e.titulo ?? (una ? una.nombre.slice(2).replace(/_/g, ' ') : '');
-  for (const c of cartas) c.aparte = apartes.get(c.nombre) || null; const n = conAparte(cartas).length; entra('cartas'); if (n) resultado([['', `Cartas que conservan su retoque aparte de la última vez: ${n}.`]]);
+  turnoAbrir++; cierraPDF(); cartas = e.cartas; vistas.clear(); abreCaras(); const una = cartas.find(c => c.nombre.startsWith('1-')); $('#titulo').value = e.titulo ?? (una ? una.nombre.slice(2).replace(/_/g, ' ') : '');
+  entra('cartas'); if (usados().length) resultado([['', `Siguen los grupos de retoque de la última vez: ${usados().length}.`]]);
 }
 async function abrePDF(archivo) {
   const turno = ++turnoAbrir; $('#pc').classList.contains('vacio') || espera('Abriendo el PDF…'); status('Abriendo el PDF…');
   try {
     const p = await PDFMontado.abrir(archivo, HILOS); if (turno !== turnoAbrir) return p.cerrar();
     if (!p.paginas.some(q => q.lista.length)) { p.cerrar(); return aviso('No hay cartas en CMYK', 'Las imágenes de ese PDF no están en CMYK, y este retoque trabaja sobre las tintas. No se puede retocar aquí.'); }
-    cierraPDF(); pdf = p; cartas = []; vistas.clear(); paginas = new Set([...p.paginas.keys()].filter(i => p.paginas[i].lista.length)); $('#carpetas').hidden = true; entra('pdf');
+    cierraPDF(); pdf = p; cartas = []; caras = []; turnoMinis++; $('#tMinis').hidden = true; galeriaGrande(false); vistas.clear(); paginas = new Set([...p.paginas.keys()].filter(i => p.paginas[i].lista.length)); $('#carpetas').hidden = true; entra('pdf');
     const otras = p.paginas.filter(q => q.otras).length; if (otras) resultado([['aviso', `Hay imágenes que no están en CMYK (páginas con alguna: ${otras}). Esas se quedarán como están.`]]);
   } catch (e) { aviso('No se puede abrir', e.message); } finally { if (turno === turnoAbrir) { espera(); status(''); } }
 }
 function cierraPDF() { pdf?.cerrar(); pdf = null; }
 function entra(modo) {
-  const p = modo === 'pdf'; $('#pc').classList.remove('vacio'); document.body.classList.toggle('sinCartas', p); $('#fCopias').hidden = p; $('#fPaginas').hidden = !p; $('#caras').hidden = p; $('#prueba').disabled = $('#revisa').disabled = p; $('#tLista').textContent = p ? 'Páginas' : 'Cartas'; $('#crear').textContent = p ? 'Guardar el PDF retocado' : 'Crear el PDF'; $('#crear').disabled = false;
-  resultado([]); sel = new Set(); actual = p ? Math.max(0, pdf.paginas.findIndex(q => q.lista.length)) : 0; sel.add(actual); zoom = 0; fijo = false; lugar = null; medidaVista = ''; donde = base = null; lienzos.forEach(c => { c.width = c.width; }); pintaLista(); pintaMandos(); pinta();
+  const p = modo === 'pdf'; $('#pc').classList.remove('vacio'); document.body.classList.toggle('sinCartas', p); $('#fCopias').hidden = $('#grande').hidden = p; $('#fPaginas').hidden = !p; $('#caras').hidden = p; $('#prueba').disabled = $('#revisa').disabled = p; $('#tLista').textContent = p ? 'Páginas' : 'Cartas'; $('#crear').textContent = p ? 'Guardar el PDF retocado' : 'Crear el PDF'; $('#crear').disabled = false;
+  resultado([]); sel = new Set(); actual = p ? Math.max(0, pdf.paginas.findIndex(q => q.lista.length)) : 0; reverso = !p && !cartas[0].anverso; sel.add(p ? actual : vista()); zoom = 0; fijo = false; lugar = null; medidaVista = ''; donde = base = null; lienzos.forEach(c => { c.width = c.width; }); pintaLista(); pintaCaras(); pintaMandos(); pinta();
 }
 async function abreEjemplo() {
   status('Abriendo el ejemplo…');
@@ -99,26 +99,24 @@ function pideEnvio() {
   setTimeout(() => { if (!esperado) return; esperado = null; status(''); aviso('No han llegado las cartas', 'La ventana desde la que se mandaron ya no las tiene. Vuelve a ella y pulsa otra vez ⇩ Exportar → PrintCard.'); }, 15000);
 }
 
-// ---------- lista ----------
+// ---------- lista: las miniaturas (galeria.js) o las páginas de un PDF ----------
 const bonito = n => n.replace(/_/g, ' ');
 function pintaLista() {
-  const L = $('#lista'), sube = L.scrollTop;
-  if (pdf) L.replaceChildren(...pdf.paginas.map((q, i) => { const hay = q.lista.length > 0, ch = el('input', { type: 'checkbox', checked: paginas.has(i), disabled: !hay, title: 'Retocar esta página', tabIndex: -1, onclick: e => { e.stopPropagation(); paginas.has(i) ? paginas.delete(i) : paginas.add(i); pintaLista(); pinta(); } }); return fila(i, [el('span', { textContent: `Página ${i + 1}` + (hay ? '' : ' (sin cartas en CMYK)') }), ch], !paginas.has(i)); }));
-  else L.replaceChildren(...cartas.map((c, i) => { const n = el('span', { textContent: bonito(c.nombre), title: bonito(c.nombre) }); n.setAttribute('translate', 'no'); return fila(i, [n, ...(c.aparte ? [el('i', { textContent: '●', title: 'Tiene un retoque aparte' })] : []), el('b', { textContent: '×' + c.copias })], !c.copias); }));
-  L.scrollTop = sube;
+  const L = $('#lista'), sube = L.scrollTop; L.classList.toggle('minis', !pdf); if (!pdf) return pintaGaleria(), total();
+  L.replaceChildren(...pdf.paginas.map((q, i) => { const hay = q.lista.length > 0, ch = el('input', { type: 'checkbox', checked: paginas.has(i), disabled: !hay, title: 'Retocar esta página', tabIndex: -1, onclick: e => { e.stopPropagation(); paginas.has(i) ? paginas.delete(i) : paginas.add(i); pintaLista(); pinta(); } }); return fila(i, [el('span', { textContent: `Página ${i + 1}` + (hay ? '' : ' (sin cartas en CMYK)') }), ch], !paginas.has(i)); }));
+  L.scrollTop = sube; total();
+}
+function total() {
   if (pdf) { $('#total').textContent = `Páginas que se retocan: ${paginas.size} de ${pdf.paginas.length}`; return; }
   const n = cartas.reduce((s, c) => s + c.copias, 0), h = Math.ceil(n / POR_HOJA), libres = h * POR_HOJA - n;
   $('#total').textContent = !n ? 'Ninguna carta' : `${n} carta${s_(n)} en ${h} hoja${s_(h)} A4 a doble cara.` + (libres ? ` Huecos libres en la última: ${libres}.` : '');
 }
-function fila(i, hijos, fuera) { const d = el('div', { className: (sel.has(i) ? 'sel' : '') + (fuera ? ' fuera' : ''), onclick: e => elige(i, e) }, ...hijos); d.setAttribute('role', 'option'); d.setAttribute('aria-selected', sel.has(i)); return d; }
-function elige(i, e = {}) {
-  if (e.shiftKey && !pdf) { const [a, b] = [Math.min(i, actual), Math.max(i, actual)]; for (let k = a; k <= b; k++) sel.add(k); }
-  else if ((e.ctrlKey || e.metaKey) && !pdf) { if (sel.has(i) && sel.size > 1) { sel.delete(i); i = [...sel].at(-1); } else sel.add(i); }
-  else sel = new Set([i]);
-  actual = i; pintaLista(); $('#lista').children[i]?.scrollIntoView({ block: 'nearest' }); pintaMandos(); pinta();
-}
-const ponCara = r => { reverso = r; $$('#caras button').forEach(b => b.classList.toggle('on', (b.dataset.r === '1') === r)); pintaMandos(); };
-const cuantas = () => pdf ? pdf.paginas.length : cartas.length, otra = d => { const n = cuantas(); if (n) elige((actual + d + n) % n); };
+function fila(i, hijos, fuera) { const d = el('div', { className: (sel.has(i) ? 'sel' : '') + (fuera ? ' fuera' : ''), onclick: () => eligePagina(i) }, ...hijos); d.setAttribute('role', 'option'); d.setAttribute('aria-selected', sel.has(i)); return d; }
+function eligePagina(i) { sel = new Set([i]); actual = i; pintaLista(); $('#lista').children[i]?.scrollIntoView({ block: 'nearest' }); pinta(); }
+const pintaCaras = () => $$('#caras button').forEach(b => { const r = b.dataset.r === '1'; b.classList.toggle('on', r === reverso); b.disabled = !caraDe(actual, r); });
+const cuantas = () => pdf ? pdf.paginas.length : caras.length, otra = d => { const n = cuantas(); if (n) pdf ? eligePagina((actual + d + n) % n) : otraCara(d); };
+// Los mandos, con el retoque de lo que se ve
+function pintaMandos() { const r = puesto(); for (const k of RETOQUES) $('#r_' + k).value = $('#n_' + k).value = r[k] || 0; pintaGuardados(); pintaGrupos(); }
 
 // ---------- vista: una cara o una página, con zoom ----------
 const vistas = new Map(); let zoom = 0, cx = 0, cy = 0, donde = null, medidaVista = '', base = null, turno = 0, pedida = 0, lugar = null, fijo = false, arrastre = null, TABLA0 = null; const TABLAS = new Map();
@@ -139,7 +137,7 @@ const aplica = u8 => pdf && !paginas.has(actual) ? u8 : limitarTinta(retocar(u8,
 async function dibuja() {
   if (!cuantas()) return; const mio = ++turno; let f, tapa;
   const c = cartas[actual], cara = c && (reverso ? c.reverso : c.anverso);
-  $('#nombre').textContent = pdf ? '' : bonito(c.nombre); $('#nota').textContent = pdf ? `Página ${actual + 1}` + (paginas.has(actual) ? '' : ' (no se retoca)') : '';
+  $('#nombre').textContent = pdf ? '' : bonito(c.nombre); if (vista()?.cartas.length > 1 && reverso) $('#nombre').textContent = TR(nombreCara(vista())); $('#nota').textContent = pdf ? `Página ${actual + 1}` + (paginas.has(actual) ? '' : ' (no se retoca)') : '';
   if (pdf) { const q = pdf.paginas[actual]; f = { w: q.w, h: q.h, T: await tablaDe(pdf.icc), id: actual }; }
   else { if (!cara) throw new Error('A esta carta le falta esa cara.'); tapa = setTimeout(() => mio === turno && espera('Abriendo la carta…'), 250); try { f = await leeVista(cara); } catch (e) { if (mio !== turno) return; throw new Error(`${cara.nombreCara}: ${TR(e.message)}`); } finally { clearTimeout(tapa); } f = { ...f, id: cara.idCara }; }
   if (mio !== turno) return; const r = dpr(), w = lados[0].clientWidth, h = lados[0].clientHeight; if (w < 20 || h < 20) return;
@@ -185,28 +183,6 @@ async function pintaLupa() {
 }
 
 const retoqueLimpio = r => ({ nombre: String(r?.nombre ?? '').trim().slice(0, 60), ...Object.fromEntries(RETOQUES.map(k => [k, Math.max(-50, Math.min(50, Math.round(+r?.[k] || 0)))])) });
-
-// ---------- retoque aparte: algunas cartas llevan el suyo y las demás, el de todas ----------
-// carta.aparte = { claridad, …, reverso: si también va en el reverso }. No se cambia por dentro: se pone uno nuevo. Se recuerda por el nombre de la carta
-const conAparte = l => l.filter(c => c.aparte), elegidas = () => [...sel].map(i => cartas[i]).filter(Boolean);
-const apartes = new Map((Array.isArray(guardado.apartes) ? guardado.apartes : []).filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[1]).map(([n, r]) => { const { nombre, ...v } = retoqueLimpio(r); return [n, { ...v, reverso: !!r.reverso }]; }));
-function anotaApartes() { for (const c of cartas) { apartes.delete(c.nombre); if (c.aparte) apartes.set(c.nombre, c.aparte); } return [...apartes].slice(-500); }
-const puesto = () => pdf ? retoque : retoqueDe(cartas[actual], reverso, retoque), suyo = () => puesto() !== retoque; // el de la cara que se está viendo
-// Los mandos cambian el de todas o, si la carta que se ve tiene el suyo, el de las elegidas que lo tengan
-function cambia(r) {
-  if (!suyo()) Object.assign(retoque, r); else for (const c of elegidas()) if (retoqueDe(c, reverso, null)) c.aparte = { ...c.aparte, ...r };
-  guarda(); pinta();
-}
-function ponAparte() { const de = cartas[actual].aparte || { ...retoque, reverso }; for (const c of elegidas()) c.aparte ||= { ...de }; guarda(); pintaLista(); pintaMandos(); pinta(); }
-function quitaAparte() { for (const c of elegidas()) c.aparte = null; guarda(); pintaLista(); pintaMandos(); pinta(); }
-function pintaMandos() {
-  const r = puesto(), el_ = pdf ? [] : elegidas(), con = conAparte(el_), n = el_.length, total = conAparte(cartas).length, mio = suyo(), k = el_.filter(c => retoqueDe(c, reverso, null)).length;
-  for (const t of RETOQUES) $('#r_' + t).value = $('#n_' + t).value = r[t] || 0; pintaGuardados();
-  $('#tColor').textContent = !mio ? 'Color de todas las cartas' : k === 1 ? 'Color aparte de esta carta' : `Color aparte de ${k} cartas`; $('#tColor').classList.toggle('mio', mio);
-  $('#alcance').hidden = !n; $('#aparte').hidden = con.length === n; $('#aparte').textContent = n === 1 ? 'Retoque aparte para esta carta' : `Retoque aparte para las ${n} elegidas`;
-  $('#quitaAparte').hidden = $('#fAparteRev').hidden = !con.length; $('#aparteRev').checked = !!(cartas[actual]?.aparte || con[0]?.aparte)?.reverso;
-  $('#tAparte').textContent = mio ? 'Las demás cartas no cambian.' : cartas[actual]?.aparte ? 'Este reverso lleva el retoque de todas las cartas.' : total ? `Cartas con retoque aparte, que aquí no cambian: ${total}.` : 'Para cambiar solo algunas, elígelas en la lista (con Ctrl, varias).';
-}
 
 // ---------- mandos ----------
 function montaMandos() {
@@ -275,20 +251,22 @@ function trabaja(si) { ocupado = si; $('#revisa').disabled = si || !!pdf; for (c
 // ---------- revisión: avisa antes de crear el PDF, pero no lo impide ----------
 let revision = null; // la última: { clave, R, vista }
 const limiteRevision = () => limite() || Math.max(200, Math.min(400, +$('#tinta').value || 300)); // con el límite quitado se mide igual
-const claveRevision = () => JSON.stringify([retoque, limiteRevision(), limite(), medidas().id, cartas.map(c => [c.nombre, !!c.copias, c.anverso?.idCara, c.reverso?.idCara, c.aparte])]);
+const claveRevision = () => JSON.stringify([retoque, limiteRevision(), limite(), medidas().id, cartas.map(c => [c.nombre, !!c.copias, c.anverso?.idCara, c.reverso?.idCara, ...conRetoques(c).retoques.map(r => r && firmaRetoque(r))])]);
 const GRUPOS = [['error', () => 'No se pueden leer:', x => TR(x.texto)], ['falta', () => 'Les falta una cara, que saldrá en blanco:', x => ''], ['corta', () => 'No llegan al sangrado elegido: quedará un borde blanco fuera del corte.', x => ''], ['ppp', () => `Tienen poca resolución (menos de ${PPP_MIN} ppp) y pueden verse borrosas:`, x => x.ppp + ' ppp'],
   ['tinta', () => limite() ? `Pasan del ${limite()} % de tinta. Se bajará sola al crear el PDF:` : `Pasan del ${limiteRevision()} % de tinta y pueden manchar el papel. Para bajarla, marca «No pasar del»:`, x => x.max + ' %']];
 const hayAvisos = R => R.error.length + R.falta.length + R.corta.length + R.ppp.length + (limite() ? 0 : R.tinta.length); // la tinta que se baja sola no hace parar
+const conRetoques = c => ({ ...c, retoques: c.f.map(f => f?.g ? { ...f.g } : null) }); // como están ahora, para el motor
 async function revisa() {
+  await listas; // hasta tener las miniaturas no se sabe qué traseras son la misma
   const clave = claveRevision(); if (revision?.clave === clave) return revision; const r = { ...retoque }, t = limiteRevision(), hechas = new Map(); status('Revisando las cartas…');
   const medida = (a, c, rev) => { const suyo = retoqueDe(c, rev, r), k = `${a.idCara} ${firmaRetoque(suyo)}`; if (!hechas.has(k)) hechas.set(k, HILOS.haz(async () => ({ tarea: 'medir', datos: await a.arrayBuffer(), retoque: { ...suyo }, tinta: t })).catch(e => ({ error: e.message }))); return hechas.get(k); };
-  const R = await revisar({ cartas: cartas.map(c => ({ ...c })), medidas: medidas(), medida, avance: v => { $('#avance').value = v; } }); return revision = { clave, R, vista: false };
+  const R = await revisar({ cartas: cartas.map(conRetoques), medidas: medidas(), medida, avance: v => { $('#avance').value = v; } }); return revision = { clave, R, vista: false };
 }
 function ventanaRevision({ R }, seguir) {
   revision.vista = true; const { caja, cierra } = modal('Revisión de las cartas', 'revision'), hay = GRUPOS.filter(([k]) => R[k].length);
   for (const [k, titulo, dato] of hay) {
     const suave = k === 'tinta' && limite(), l = el('div', { className: 'rgrupo' + (suave ? ' suave' : '') }, el('p', { textContent: titulo() }));
-    l.append(el('div', {}, ...R[k].map(x => { const n = el('b', { textContent: bonito(cartas[x.i].nombre) }), d = dato(x); n.setAttribute('translate', 'no'); return el('button', { title: 'Ver esta carta', onclick: () => { cierra(); if (k !== 'falta') ponCara(x.cara === 'b'); else ponCara(x.cara === 'a'); elige(x.i); } }, n, ' ', el('span', { textContent: x.cara === 'a' ? 'anverso' : 'reverso' }), d ? ' · ' + d : ''); }))); caja.append(l);
+    l.append(el('div', {}, ...R[k].map(x => { const n = el('b', { textContent: bonito(cartas[x.i].nombre) }), d = dato(x); n.setAttribute('translate', 'no'); return el('button', { title: 'Ver esta carta', onclick: () => { cierra(); const f = caraDe(x.i, (x.cara === 'b') !== (k === 'falta')); if (!f) return; actual = x.i; galeriaGrande(false); eligeCara(f); } }, n, ' ', el('span', { textContent: x.cara === 'a' ? 'anverso' : 'reverso' }), d ? ' · ' + d : ''); }))); caja.append(l);
   }
   if (!hayAvisos(R)) caja.append(el('p', { textContent: '✔ Todo bien: ninguna carta sin reverso, sin sangrado ni con poca resolución.' }));
   if (cartas.some(c => c.copias && !c.ppp)) caja.append(el('p', { className: 'suave', textContent: 'La resolución es la del archivo. Si una ilustración se agrandó dentro de la carta, aquí no se nota.' }));
@@ -311,11 +289,11 @@ async function crear(seguro) {
       const x = await pdf.guardar(new Set(paginas), r, tinta, jpeg, avance); descarga(x.pdf, `${pdf.nombre.replace(/\.pdf$/i, '').replace(/ (retocado|adjusted) \d{4}-\d\d-\d\d [\d.]+$/, '')} ${TR('retocado')} ${hoy()}.pdf`);
       resultado([['listo', `Listo: ${paginas.size} página${s_(paginas.size)} de ${pdf.paginas.length} con el retoque, ${megas(x.pdf)} MB. El PDF original no ha cambiado.`], ...(x.bajadas ? [['', `Imágenes en las que se ha bajado la tinta al ${tinta} %: ${x.bajadas}.`]] : [])]);
     } else {
-      const usa = cartas.filter(c => c.copias).map(c => ({ ...c })), propias = conAparte(usa), cara = hazCara(tinta, jpeg), nombres = l => l.slice(0, 6).join(', ') + (l.length > 6 ? '…' : '');
+      await listas; const usa = cartas.filter(c => c.copias).map(conRetoques), propias = new Set(usa.flatMap(c => c.f).map(f => f?.g).filter(Boolean)), cara = hazCara(tinta, jpeg), nombres = l => l.slice(0, 6).join(', ') + (l.length > 6 ? '…' : '');
       const x = await montar({ cartas: usa, medidas: m, retoque: r, cara, rotulo, avance, textos: { hoja: (n, t, rev) => [titulo.slice(0, 40), TR(`Hoja ${n} de ${t}`), TR(rev ? 'Reverso' : 'Anverso')].filter(Boolean).join(' · ') } });
       descarga(x.pdf, `${TR('Imprenta A4')} ${limpio(titulo) ? limpio(titulo) + ' ' : ''}${hoy()}.pdf`);
       const sin = usa.filter(c => !c.anverso || !c.reverso).map(c => bonito(c.nombre)), cortas = [...x.tam].filter(([, t]) => Math.min(...t) < m.ancho + 2 * m.sangre - .1 || Math.max(...t) < m.alto + 2 * m.sangre - .1).map(([a]) => a.nombreCara);
-      resultado([['listo', `Listo: ${x.cartas} carta${s_(x.cartas)} en ${x.hojas} hoja${s_(x.hojas)}, ${megas(x.pdf)} MB.`], ...(hayRetoque(r) || propias.some(c => hayRetoque(c.aparte)) ? [['', 'Lleva el retoque de color. Tus archivos no han cambiado.']] : []), ...(propias.length ? [['', `Cartas con su retoque aparte: ${propias.length}.`]] : []), ...(x.bajadas ? [['', `Caras en las que se ha bajado la tinta al ${tinta} %: ${x.bajadas}.`]] : []),
+      resultado([['listo', `Listo: ${x.cartas} carta${s_(x.cartas)} en ${x.hojas} hoja${s_(x.hojas)}, ${megas(x.pdf)} MB.`], ...(hayRetoque(r) || [...propias].some(hayRetoque) ? [['', 'Lleva el retoque de color. Tus archivos no han cambiado.']] : []), ...(propias.size ? [['', `Grupos de retoque: ${propias.size}.`]] : []), ...(x.bajadas ? [['', `Caras en las que se ha bajado la tinta al ${tinta} %: ${x.bajadas}.`]] : []),
         ...(sin.length ? [['aviso', `Les falta una cara, que saldrá en blanco: ${nombres(sin)}.`]] : []), ...(cortas.length ? [['aviso', `No llegan al sangrado elegido y quedará un borde blanco fuera del corte: ${nombres(cortas)}.`]] : [])]);
     }
   } catch (e) { console.error(e); resultado([['error', `No se ha podido crear el PDF. ${e.message}`]]); }
@@ -328,17 +306,17 @@ function hojaPrueba() {
   if (pdf || !cartas.length) return; const { caja, cierra } = modal('Hoja de prueba', 'prueba'), cv = el('canvas'), nota = el('p', { className: 'hint' }), paso = el('input', { type: 'number', min: 5, max: 25, step: 5, value: 10 }), bot = el('button', { className: 'primario', textContent: 'Crear la hoja de prueba' }), av = el('p'); let modo = 'retoques', lista = [], turno = 0;
   const radios = MODOS.map(([k, t]) => el('label', {}, el('input', { type: 'radio', name: 'modo', value: k, checked: k === modo, onchange: () => { modo = k; ve(); } }), ' ', t)), filaPaso = el('label', {}, 'Diferencia entre casillas', ' ', paso); paso.oninput = () => ve();
   caja.append(el('div', { className: 'hprueba' }, el('div', {}, ...radios, filaPaso, nota, el('p', { textContent: 'Sale una hoja A4 por una cara, a tamaño real, con el número y los valores debajo de cada carta.' }), bot, av), cv));
-  const cara = c => (reverso ? c.reverso : c.anverso) || c.anverso || c.reverso, corto = c => bonito(c.nombre.replace(/^\d+-/, '')).slice(0, 40);
+  const corto = f => { const c = cartas[f.cartas[0]]; return f.rev && f.cartas.length > 1 ? TR(nombreCara(f)) : bonito(c.nombre.replace(/^\d+-/, '')).slice(0, 40); };
   const prepara = () => {
-    const de = c => retoqueDe(c, reverso && !!c.reverso, retoque); if (modo === 'retoques') return variantes(de(cartas[actual]), Math.max(1, Math.min(25, Math.round(+paso.value || 10)))).map(x => ({ archivo: cara(cartas[actual]), retoques: [x], texto: textoRetoque(x) }));
-    let q = [...sel].sort((a, b) => a - b).map(i => cartas[i]); // sin elegir varias: nueve repartidas por todo el pedido, sin repetir carta
-    if (q.length < 2) { q = [...new Map(cartas.filter(c => c.copias && !c.nombre.startsWith('00-')).map(c => [corto(c), c])).values()]; if (!q.length) q = cartas; if (q.length > 9) q = Array.from({ length: 9 }, (_, i) => q[Math.round(i * (q.length - 1) / 8)]); }
-    return q.slice(0, 9).map(c => ({ archivo: cara(c), retoques: modo === 'cartas' ? [{ ...de(c) }] : [{}, { ...de(c) }], texto: corto(c) + (de(c) === retoque ? '' : ': ' + textoRetoque(de(c))) + (modo === 'cartas' ? '' : ` (${TR('antes | después')})`) }));
+    const de = f => ({ ...retoqueCara(f) }); if (modo === 'retoques') return variantes(puesto(), Math.max(1, Math.min(25, Math.round(+paso.value || 10)))).map(x => ({ archivo: vista().archivo, retoques: [x], texto: textoRetoque(x) }));
+    let q = ordenadas().filter(f => sel.has(f)); // sin elegir varias: nueve repartidas por todo el pedido, sin repetir carta
+    if (q.length < 2) { const de = caras.filter(f => f.rev === reverso); q = [...new Map(de.filter(f => f.cartas.some(i => cartas[i].copias && !cartas[i].nombre.startsWith('00-'))).map(f => [corto(f), f])).values()]; if (!q.length) q = de; if (q.length > 9) q = Array.from({ length: 9 }, (_, i) => q[Math.round(i * (q.length - 1) / 8)]); }
+    return q.slice(0, 9).map(f => ({ archivo: f.archivo, retoques: modo === 'cartas' ? [de(f)] : [{}, de(f)], texto: corto(f) + (f.g ? ': ' + textoRetoque(f.g) : '') + (modo === 'cartas' ? '' : ` (${TR('antes | después')})`) }));
   };
   const K = 1240 / A4[0]; // la vista previa, a 150 ppp
   async function ve() {
     const mio = ++turno, m = medidas(), lim = limite() || 0; lista = prepara(); filaPaso.hidden = modo !== 'retoques'; cv.classList.toggle('pulsa', modo === 'retoques');
-    nota.replaceChildren(...[MODOS.find(q => q[0] === modo)[2], modo !== 'retoques' && 'Para elegirlas tú, marca hasta 9 en la lista (con Ctrl) antes de abrir esta ventana.', modo === 'medias' && !lista.some(c => hayRetoque(c.retoques[1])) && 'Ahora no hay ningún retoque puesto: las dos mitades saldrán iguales.'].filter(Boolean).flatMap(t => [el('span', { textContent: t }), ' ']));
+    nota.replaceChildren(...[MODOS.find(q => q[0] === modo)[2], modo !== 'retoques' && 'Para elegirlas tú, marca hasta 9 miniaturas antes de abrir esta ventana.', modo === 'medias' && !lista.some(c => hayRetoque(c.retoques[1])) && 'Ahora no hay ningún retoque puesto: las dos mitades saldrán iguales.'].filter(Boolean).flatMap(t => [el('span', { textContent: t }), ' ']));
     const h = el('canvas', { width: Math.round(A4[0] * K), height: Math.round(A4[1] * K) }), g = h.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, h.width, h.height); g.fillStyle = '#222'; g.textAlign = 'center'; g.font = `${2.1 * K}px Arial, sans-serif`;
     try {
       for (const [i, c] of lista.entries()) {
@@ -365,19 +343,20 @@ function completa(si) { document.body.classList.toggle('completa', si); $('#comp
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('completa')) completa(false); });
 
 // ---------- arrancar ----------
-montaMandos(); pintaCasillas(); pintaGuardados(); miraPunto();
+leeGrupos(guardado); montaMandos(); pintaCasillas(); pintaGuardados(); miraPunto();
 $('#medidas').append(...MEDIDAS.map(m => el('option', { value: m.id, textContent: m.nombre }))); if (MEDIDAS.some(m => m.id === guardado.medidas)) $('#medidas').value = guardado.medidas; if (guardado.calidad === '0') $('#calidad').value = '0'; $('#limita').checked = guardado.limita !== false; if (guardado.tinta >= 200 && guardado.tinta <= 400) $('#tinta').value = guardado.tinta;
 for (const [b, f] of [['#btnCarpeta', '#fCarpeta'], ['#b1', '#fCarpeta'], ['#btnSueltas', '#fSueltas'], ['#btnPDF', '#fPDF'], ['#b2', '#fPDF']]) $(b).onclick = () => $(f).click();
 for (const f of ['#fCarpeta', '#fSueltas', '#fPDF']) $(f).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) f === '#fPDF' ? abrePDF(l[0]) : abreArchivos(l); };
 $('#btnEjemplo').onclick = $('#b3').onclick = abreEjemplo; $('#carpetas').onchange = e => abreCartas(exportaciones[+e.target.value]);
-$('#fCopias').onclick = e => { const d = e.target.dataset.c; if (d === undefined) return; for (const i of sel) cartas[i].copias = d === '0' ? 0 : Math.max(0, Math.min(99, cartas[i].copias + +d)); pintaLista(); }; $('#todas').onclick = () => { sel = new Set(cartas.keys()); pintaLista(); pintaMandos(); };
-$('#aparte').onclick = ponAparte; $('#quitaAparte').onclick = quitaAparte; $('#aparteRev').onchange = e => { for (const c of conAparte(elegidas())) c.aparte = { ...c.aparte, reverso: e.target.checked }; guarda(); pintaMandos(); pinta(); };
+$('#fCopias').onclick = e => { const d = e.target.dataset.c; if (d === undefined) return; 
+  for (const i of new Set([...sel].filter(f => !f.rev || f.cartas.length === 1).flatMap(f => f.cartas))) cartas[i].copias = d === '0' ? 0 : Math.max(0, Math.min(99, cartas[i].copias + +d)); for (const f of caras) pintaFicha(f); total(); }; // una trasera común no cambia las copias de sus cartas
+$('#grande').onclick = () => galeriaGrande(!document.body.classList.contains('galeria')); $('#nuevoGrupo').onclick = grupoNuevo; $('#pasa').onchange = e => { const v = e.target.value; if (v !== '') ponGrupo(grupos.find(g => g.id === +v) || null); };
 $('#fPaginas').onclick = e => { const k = e.target.dataset.p; if (k) ponPaginas(i => k === 'todas' || k !== 'ninguna' && i % 2 === (k === 'pares' ? 1 : 0)); };
 const ponPaginas = f => { paginas = new Set([...pdf.paginas.keys()].filter(i => pdf.paginas[i].lista.length && f(i))); pintaLista(); pinta(); }, solo = () => { try { const s = intervalo($('#solo').value, pdf.paginas.length); ponPaginas(i => s.has(i)); } catch (e) { aviso('Páginas', e.message); } }; $('#aplicaSolo').onclick = solo; $('#solo').onkeydown = e => { if (e.key === 'Enter') solo(); };
-$('#ant').onclick = () => otra(-1); $('#sig').onclick = () => otra(1); $('#caras').onclick = e => { const r = e.target.dataset.r; if (r !== undefined) { ponCara(r === '1'); pinta(); } };
+$('#ant').onclick = () => otra(-1); $('#sig').onclick = () => otra(1); $('#caras').onclick = e => { const r = e.target.dataset.r; if (r !== undefined) { const f = caraDe(actual, r === '1'); if (f) eligeCara(f); } };
 $('#menos').onclick = () => acerca(.8); $('#mas').onclick = () => acerca(1.25); $('#entera').onclick = () => { zoom = 0; pinta(); }; $('#completa').onclick = () => completa(!document.body.classList.contains('completa'));
 $('#sinRetoque').onclick = () => ponRetoque({}); $('#casillas').onchange = e => { if (e.target.value !== '') ponRetoque(casillas[+e.target.value]); e.target.value = ''; }; $('#prueba').onclick = hojaPrueba; $('#crear').onclick = () => crear(); $('#revisa').onclick = soloRevisar; $('#bGuardados').onclick = ventanaGuardados; $('#guardados').onchange = e => { if (e.target.value !== '') ponRetoque(guardados[+e.target.value]); };
-for (const s of ['#medidas', '#calidad', '#limita', '#tinta']) $(s).addEventListener('input', () => { guarda(); pinta(); });
+for (const s of ['#medidas', '#calidad', '#limita', '#tinta']) $(s).addEventListener('input', () => { guarda(); pinta(); ensucia(); });
 lados.forEach(l => {
   l.addEventListener('wheel', e => { e.preventDefault(); acerca(e.deltaY < 0 ? 1.25 : .8, e); }, { passive: false });
   l.onpointerdown = e => { if (!donde || e.button) return; l.setPointerCapture(e.pointerId); arrastre = { x: e.offsetX, y: e.offsetY, cx, cy, ya: false }; };
@@ -399,7 +378,7 @@ async function deArrastre(dt) {
 let encima = 0; addEventListener('dragenter', e => { if (e.dataTransfer?.types.includes('Files') && !ocupado) { encima++; $('#suelta').hidden = false; } }); addEventListener('dragleave', () => { if (encima && !--encima) $('#suelta').hidden = true; }); addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => { e.preventDefault(); encima = 0; $('#suelta').hidden = true; if (ocupado) return; const l = await deArrastre(e.dataTransfer); if (l.length) abreArchivos(l); });
 addEventListener('beforeunload', e => { if (ocupado) e.preventDefault(); });
-const ponIdioma = i => { if (i) setInterfaz(i); $$('#idioma button').forEach(b => b.classList.toggle('on', b.dataset.i === INTERFAZ)); pintaCasillas(); pintaGuardados(); if (cuantas()) pinta(); }; $('#idioma').onclick = e => { if (e.target.dataset.i) ponIdioma(e.target.dataset.i); }; ponIdioma();
+const ponIdioma = i => { if (i) setInterfaz(i); $$('#idioma button').forEach(b => b.classList.toggle('on', b.dataset.i === INTERFAZ)); pintaCasillas(); pintaGuardados(); if (cuantas()) { pinta(); if (!pdf) pintaGrupos(); } }; $('#idioma').onclick = e => { if (e.target.dataset.i) ponIdioma(e.target.dataset.i); }; ponIdioma();
 pideEnvio();
 $('#btnTheme').onclick = () => { const r = document.documentElement, t = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('makecard.tema', t); } catch (e) {} };
 $('#aFallo').onclick = e => { e.currentTarget.href = `https://github.com/eloiaa-hub/MakeCard/issues/new?template=${INTERFAZ === 'en' ? 'bug' : 'fallo'}.yml&equipo=${encodeURIComponent(`PrintCard · ${navigator.userAgent}`)}`; };

@@ -46,7 +46,7 @@ Si cambias algo en `piezas/`, `fuentes/` o `plantillas/oficiales/`, ejecuta `pyt
 
 Los tipos de carta propios están en `app/tipos.js`. La definición (nombre, color, composición y campos) va dentro de la plantilla, en `plantilla.propio`, y el marco se dibuja en el navegador a partir de ella.
 
-PrintCard: el montaje, el retoque y los TIFF están en `app/montaje.js`, que también se ejecuta en hilos; el color en pantalla, en `app/icc.js`; los PDF ya montados, en `app/pdfmontado.js`, y la ventana, en `app/printcard.js`. Sus cartas de ejemplo las hace `herramientas/ejemplo_printcard.py`.
+PrintCard: el montaje, el retoque y los TIFF están en `app/montaje.js`, que también se ejecuta en hilos; el color en pantalla, en `app/icc.js`; los PDF ya montados, en `app/pdfmontado.js`; las miniaturas y los grupos de retoque, en `app/galeria.js`, y la ventana, en `app/printcard.js`. Sus cartas de ejemplo las hace `herramientas/ejemplo_printcard.py`.
 
 EscCard y HeroCard le mandan las cartas con `app/enviar.js`. En la web las pasa a CMYK `app/tintas.js`, en hilos y con las mismas reglas que `exportar_cmyk.py`: si cambias una, cambia la otra.
 
