@@ -45,7 +45,7 @@
       <div id="lados"><figure><figcaption>Antes</figcaption><div class="lienzo"><canvas></canvas></div></figure><figure><figcaption>Después</figcaption><div class="lienzo"><canvas></canvas></div></figure></div>
       <div id="bienvenida">
         <h1>Prepara tus cartas para la imprenta</h1>
-        <p>Coloca tus cartas en hojas A4 a doble cara, nueve por hoja, y crea un PDF en CMYK con sus marcas de corte. Antes puedes retocar el color de todas a la vez.</p>
+        <p>Coloca tus cartas en hojas A4 a doble cara, nueve por hoja, y crea un PDF en CMYK con sus marcas de corte. Antes puedes retocar el color de todas a la vez, o solo el de algunas.</p>
         <div class="opciones"><button id="b1"><b>📁 Carpeta de cartas</b><small>Los TIFF en CMYK que crea «Exportar» en la versión descargable</small></button><button id="b2"><b>📑 PDF montado</b><small>Para retocar el color de unas hojas que ya tienes</small></button><button id="b3"><b>🃏 Ejemplo</b><small>Unas cartas de MakeCard, para probar</small></button></div>
         <p class="suave">También puedes arrastrarlos aquí. Tus archivos no se suben a ningún sitio: todo se hace en tu navegador.</p>
         <p class="suave">Desde EscCard y HeroCard puedes mandar tus cartas aquí, ya en CMYK: pulsa ⇩ Exportar y elige PrintCard.</p>
@@ -53,7 +53,10 @@
       <div id="espera" class="suave" hidden></div>
     </section>
     <section id="pcMandos" class="panel">
-      <h3>Color de todas las cartas</h3>
+      <h3 id="tColor">Color de todas las cartas</h3>
+      <div id="alcance"><div class="row"><button id="aparte" title="Las cartas elegidas en la lista tendrán su propio color, que empieza igual al de ahora. Las demás siguen con el de todas">Retoque aparte para esta carta</button><button id="quitaAparte" title="Quita el retoque aparte de las cartas elegidas: vuelven a llevar el de todas">Volver al de todas</button></div>
+        <label id="fAparteRev" class="rchk" title="Si ese reverso es el mismo que el de otras cartas, déjalo sin marcar: con otro color, se notaría al barajar"><input type="checkbox" id="aparteRev"> También en el reverso</label>
+        <p id="tAparte" class="hint"></p></div>
       <div id="mandos"></div>
       <div class="row"><button id="sinRetoque">Quitar el retoque</button><button id="prueba" title="Una hoja A4 para probar varios retoques sobre el papel antes de la tirada">Hoja de prueba…</button></div>
       <select id="casillas" title="Pone el retoque de la casilla que más te haya gustado en la última hoja de 9 retoques"></select>

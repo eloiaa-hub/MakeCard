@@ -10,7 +10,8 @@
 #lista { flex: 1; min-height: 120px; overflow: auto; border: 1px solid var(--borde); border-radius: 6px; }
 #lista div { display: flex; gap: 8px; padding: 3px 8px; cursor: pointer; user-select: none; } #lista div:hover { background: var(--panel2); } #lista div.sel { background: var(--acento2); color: var(--acento); } #lista div.fuera { opacity: .5; }
 #lista span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #lista b { font-variant-numeric: tabular-nums; } #lista input { margin: 0; }
-#total { margin: 0; }
+#lista i { font-style: normal; color: var(--acento); } #total { margin: 0; }
+#tColor.mio { color: var(--acento); } #alcance { margin-bottom: 10px; } #alcance .row { margin: 0 0 4px; } #alcance .hint { margin: 4px 0 0; }
 #pcVista { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--lienzo); }
 #cabecera { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: var(--panel2); border-bottom: 1px solid var(--borde); } #cabecera .crece { flex: 1; } #cabecera b { max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #zoom { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 #lados { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; } #lados figure { margin: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; } #lados figcaption { text-align: center; font-weight: 600; padding-bottom: 4px; }

@@ -126,6 +126,9 @@ function limitarTinta(u8, limite) {
   }
   return [res || u8, !!res];
 }
+// El retoque de una cara: el de todas las cartas o, si la carta tiene uno aparte, el suyo (en el reverso, solo si así se ha pedido). carta.aparte: { claridad, …, reverso }
+const retoqueDe = (c, reverso, todas) => c?.aparte && (!reverso || c.aparte.reverso) ? c.aparte : todas;
+const firmaRetoque = r => RETOQUES.map(k => r[k] || 0).join();
 // Nueve retoques alrededor del que hay puesto, cambiando una sola cosa en cada uno
 function variantes(r, paso) {
   const base = Object.fromEntries(RETOQUES.map(k => [k, r[k] || 0])), con = (k, d) => ({ ...base, [k]: Math.max(-50, Math.min(50, base[k] + d)) });
@@ -232,21 +235,22 @@ function marcas(m) {
 // Las horizontales se giran a la derecha en el anverso y a la izquierda en el reverso: comparten el borde de arriba
 const coloca = (w, h, cx, cy, reverso) => w <= h ? mm(w, 0, 0, h, cx - w / 2, cy - h / 2) : reverso ? mm(0, w, -h, 0, cx + h / 2, cy - w / 2) : mm(0, -w, h, 0, cx - h / 2, cy + w / 2);
 
-// cartas: [{ anverso, reverso, copias }] · cara(archivo, [retoque]) → { clave, datos, jpeg, w, h, ppp, icc, baja } · rotulo(texto) → { w, h, bits }
+// cartas: [{ anverso, reverso, copias, aparte }] · retoque: el de todas · cara(archivo, retoque) → { clave, datos, jpeg, w, h, ppp, icc, baja } · rotulo(texto) → { w, h, bits }
 // → { pdf, cartas, hojas, bajadas: caras en las que se ha bajado la tinta, tam: Map archivo → [ancho, alto] en mm }
-async function montar({ cartas, medidas: m, cara, rotulo, textos, avance = () => {} }) {
+async function montar({ cartas, medidas: m, retoque = {}, cara, rotulo, textos, avance = () => {} }) {
   const lista = cartas.flatMap(c => Array(c.copias).fill(c)); if (!lista.length) throw new Error('No hay ninguna carta para montar.');
-  const pdf = new PDFHojas(), hechas = new Map(), objs = new Map(), tam = new Map(), archivos = [...new Set(lista.flatMap(c => [c.anverso, c.reverso]).filter(Boolean))]; let icc = null, bajadas = 0, n = 0;
-  await Promise.all(archivos.map(async a => { // las caras repetidas (las traseras) se guardan una sola vez
-    const p = await cara(a), mmDe = q => [q.w / q.ppp * 25.4, q.h / q.ppp * 25.4];
-    if (!hechas.has(p.clave)) { if (p.icc && !icc) icc = p.icc; bajadas += p.baja ? 1 : 0; hechas.set(p.clave, { o: pdf.imagen(p, p.w, p.h), t: mmDe(p) }); }
-    const x = hechas.get(p.clave); objs.set(a, x); tam.set(a, x.t); avance(++n / archivos.length);
+  const pdf = new PDFHojas(), hechas = new Map(), objs = new Map(), tam = new Map(), caras = new Map(), clave = (a, r) => `${a.idCara} ${firmaRetoque(r)}`;
+  for (const c of cartas) if (c.copias) for (const rev of [false, true]) { const a = rev ? c.reverso : c.anverso, r = retoqueDe(c, rev, retoque); if (a) caras.set(clave(a, r), [a, r]); } let icc = null, bajadas = 0, n = 0;
+  await Promise.all([...caras].map(async ([k, [a, r]]) => { // las caras repetidas (las traseras) se guardan una sola vez
+    const p = await cara(a, r), igual = `${p.clave} ${firmaRetoque(r)}`, mmDe = q => [q.w / q.ppp * 25.4, q.h / q.ppp * 25.4];
+    if (!hechas.has(igual)) { if (p.icc && !icc) icc = p.icc; bajadas += p.baja ? 1 : 0; hechas.set(igual, { o: pdf.imagen(p, p.w, p.h), t: mmDe(p) }); }
+    const x = hechas.get(igual); objs.set(k, x); tam.set(a, x.t); avance(++n / caras.size);
   }));
   const fijo = marcas(m), total = Math.ceil(lista.length / POR_HOJA), vw = m.ancho + 2 * m.sangre, vh = m.alto + 2 * m.sangre;
   for (let hoja = 0; hoja < total; hoja++) for (const rev of [false, true]) {
     const s = [], usadas = new Set(), sitios = huecos(m, rev);
     lista.slice(hoja * POR_HOJA, (hoja + 1) * POR_HOJA).forEach((c, i) => {
-      const x = objs.get(rev ? c.reverso : c.anverso); if (!x) return; const [cx, cy] = sitios[i]; usadas.add(x.o);
+      const a = rev ? c.reverso : c.anverso, x = a && objs.get(clave(a, retoqueDe(c, rev, retoque))); if (!x) return; const [cx, cy] = sitios[i]; usadas.add(x.o);
       s.push(`q ${mm(cx - vw / 2, cy - vh / 2, vw, vh)} re W n ${coloca(...x.t, cx, cy, rev)} cm /I${x.o} Do Q`);
     });
     s.push('q ' + fijo + ' Q'); const r = rotulo(textos.hoja(hoja + 1, total, rev)), o = await pdf.mascara(r), ancho = 2.8 * r.w / r.h; usadas.add(o);
@@ -264,7 +268,7 @@ const sitioPrueba = (i, m) => [A4[0] / 2 + (i % 3 - 1) * (m.ancho + 4) - m.ancho
 async function montarPrueba({ casillas, medidas: m, cara, rotulo, titulo }) {
   const pdf = new PDFHojas(), s = [], usadas = new Set(), hechas = new Map(); let icc = null;
   const escribe = async (t, x, y, alto) => { const r = rotulo(t), o = await pdf.mascara(r), ancho = Math.min(alto * r.w / r.h, m.ancho * (alto > 3 ? 3 : 1)); usadas.add(o); s.push(`q 0 0 0 1 k ${mm(ancho, 0, 0, alto, x - ancho / 2, y)} cm /I${o} Do Q`); };
-  const imagen = (a, r) => { const k = a.idCara + JSON.stringify(RETOQUES.map(t => r[t] || 0)); if (!hechas.has(k)) hechas.set(k, cara(a, r).then(p => { if (p.icc && !icc) icc = p.icc; return [pdf.imagen(p, p.w, p.h), p.w / p.ppp * 25.4, p.h / p.ppp * 25.4]; })); return hechas.get(k); };
+  const imagen = (a, r) => { const k = `${a.idCara} ${firmaRetoque(r)}`; if (!hechas.has(k)) hechas.set(k, cara(a, r).then(p => { if (p.icc && !icc) icc = p.icc; return [pdf.imagen(p, p.w, p.h), p.w / p.ppp * 25.4, p.h / p.ppp * 25.4]; })); return hechas.get(k); };
   await Promise.all(casillas.flatMap(c => c.retoques.map(r => imagen(c.archivo, r))));
   for (const [i, c] of casillas.entries()) {
     const [x, arriba] = sitioPrueba(i, m), y = A4[1] - arriba - m.alto, parte = m.ancho / c.retoques.length;
@@ -307,10 +311,10 @@ function medirCara(c, retoque, tinta) {
   for (let i = 0; i < u8.length; i += 4) { const t = u8[i] + u8[i + 1] + u8[i + 2] + u8[i + 3]; if (t > max) max = t; if (t > tope) n++; }
   return { mm: [c.w, c.h].map(v => v / c.ppp * 25.4).sort((a, b) => a - b), ppp: c.ppp, max: Math.floor(max * 100 / 255 + .5), area: n / (c.w * c.h) * 100 };
 }
-// medida(archivo) → lo de arriba, o { error }. Igual que revisar() en el Montador A4 del PC. → { falta, error, corta, ppp, tinta }: listas de { i: carta, cara: 'a' | 'b', … }
+// medida(archivo, carta, si es el reverso) → lo de arriba, o { error }. Igual que revisar() en el Montador A4 del PC. → { falta, error, corta, ppp, tinta }: listas de { i: carta, cara: 'a' | 'b', … }
 async function revisar({ cartas, medidas: m, medida, avance = () => {} }) {
   const R = { falta: [], error: [], corta: [], ppp: [], tinta: [] }, caras = cartas.flatMap((c, i) => c.copias ? [[c, i, 'a', c.anverso], [c, i, 'b', c.reverso]] : []); let n = 0;
-  const hechas = await Promise.all(caras.map(async ([, , , a]) => { const x = a ? await medida(a) : null; avance(++n / caras.length); return x; }));
+  const hechas = await Promise.all(caras.map(async ([c, , cara, a]) => { const x = a ? await medida(a, c, cara === 'b') : null; avance(++n / caras.length); return x; }));
   caras.forEach(([c, i, cara], k) => {
     const x = hechas[k], pon = (que, mas) => R[que].push({ i, cara, ...mas }); if (!x) return pon('falta'); if (x.error) return pon('error', { texto: x.error });
     if (x.mm[0] < m.ancho + 2 * m.sangre - .1 || x.mm[1] < m.alto + 2 * m.sangre - .1) pon('corta');
