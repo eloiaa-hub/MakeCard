@@ -52,7 +52,8 @@ function juntaCaras(f, otra) {
 
 // ---------- las miniaturas ----------
 const nombreCara = f => { const c = cartas[f.cartas[0]], n = f.cartas.length; return n === 1 ? bonito(c.nombre) : f.rev ? `Trasera de ${n} cartas` : `${bonito(c.nombre)} (+${n - 1})`; };
-const ordenadas = () => [...caras].sort((a, b) => a.rev - b.rev || a.cartas[0] - b.cartas[0]);
+const parteDe = f => !f.rev ? 1 : f.cartas.length > 1 ? 0 : 2; // las traseras comunes (una por modelo), arriba para que no se pierdan entre las demás
+const ordenadas = () => [...caras].sort((a, b) => parteDe(a) - parteDe(b) || a.cartas[0] - b.cartas[0]);
 const mira = new IntersectionObserver(es => { for (const e of es) e.target.f.visible = e.isIntersecting; colorea(); }, { rootMargin: '200px' });
 function hazFicha(f) {
   const d = f.dom = el('div', { className: 'ficha', onclick: e => eligeCara(f, e), ondblclick: () => galeriaGrande(false) }), n = el('span'), lienzo = el('canvas', { width: 63, height: 88 });
@@ -66,8 +67,8 @@ function pintaFicha(f) {
   copias.textContent = f.rev || !una ? '' : '×' + c.copias; copias.hidden = f.rev || !una; g.textContent = f.falla ? 'No se puede leer' : f.g?.nombre || ''; f.g && !f.falla ? g.setAttribute('translate', 'no') : g.removeAttribute('translate'); return d;
 }
 function pintaGaleria() {
-  const L = $('#lista'), sube = L.scrollTop, o = ordenadas(), parte = (rev, titulo) => { const l = o.filter(f => f.rev === rev); return l.length ? [el('div', { className: 'seccion' }, el('span', { textContent: titulo }), el('button', { onclick: e => e.currentTarget.f.every(f => sel.has(f)) ? quitaSeleccion(l) : eligeVarias(l), f: l })), ...l.map(pintaFicha)] : []; };
-  L.replaceChildren(...parte(false, 'Anversos'), ...parte(true, 'Reversos')); L.scrollTop = sube; pintaSeleccion(); colorea();
+  const L = $('#lista'), sube = L.scrollTop, o = ordenadas(), parte = (titulo, n) => { const l = o.filter(f => parteDe(f) === n); return l.length ? [el('div', { className: 'seccion' }, el('span', { textContent: titulo }), el('button', { onclick: e => e.currentTarget.f.every(f => sel.has(f)) ? quitaSeleccion(l) : eligeVarias(l), f: l })), ...l.map(pintaFicha)] : []; };
+  L.replaceChildren(...['Traseras comunes', 'Anversos', 'Reversos'].flatMap(parte)); L.scrollTop = sube; pintaSeleccion(); colorea();
 }
 function pintaSeleccion() { $('#ninguna').hidden = !!pdf; $('#ninguna').disabled = !sel.size; for (const b of $$('#fCopias button')) b.disabled = !sel.size; for (const b of $$('#lista .seccion button')) b.textContent = b.f.every(f => sel.has(f)) ? 'Quitar todos' : 'Elegir todos'; }
 // Se vuelven a pintar con su retoque las que hacen falta y están a la vista, sin parar la ventana

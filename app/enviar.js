@@ -50,8 +50,11 @@ async function convierteAqui(lista, escala, avance) {
 async function convierteEnPython(lista, escala, avance) {
   const zip = await printPackage(null, { lista: lista.map(x => [x.c, x.ci]), escala, avance: (i, n) => avance(`Preparando las cartas… ${i} de ${n}`) }); avance('Pasando las cartas a CMYK…');
   const e = await (await pide('api/exportar?' + new URLSearchParams({ pdf: 0, nombre: 'PrintCard' }), { method: 'POST', body: zip })).json(); if (!e.ok) throw new Error(e.error);
-  const baja = async a => { const r = await fetch(`salida/${encodeURIComponent(e.nombre)}/${encodeURIComponent(a)}.tif`); if (!r.ok) throw new Error('No se pueden leer los TIFF de la carpeta salida/.'); return r.blob(); }, res = [];
-  for (const { c, ci, r } of lista) { const b = fileBase(c, ci), x = {}; for (const f of r.faces.keys()) if (r.faces[f].nodes.length) x[f ? 'reverso' : 'anverso'] = await baja(`${b}-${f ? 'b' : 'a'}`); res.push(x); }
+  const baja = async a => { const r = await fetch(`salida/${encodeURIComponent(e.nombre)}/${encodeURIComponent(a)}.tif`); if (!r.ok) throw new Error('No se pueden leer los TIFF de la carpeta salida/.'); return r.blob(); }, res = [], comun = new Map(), hechas = new Map();
+  // las traseras comunes están una sola vez: traseras.json dice cuál lleva cada carta
+  const t = await fetch(`salida/${encodeURIComponent(e.nombre)}/traseras.json`); if (t.ok) for (const [f, ns] of Object.entries((await t.json()).traseras)) for (const n of ns) comun.set(n, f.replace(/\.tif$/, ''));
+  const unaVez = a => { if (!hechas.has(a)) hechas.set(a, baja(a)); return hechas.get(a); };
+  for (const { c, ci, r } of lista) { const b = fileBase(c, ci), x = {}; for (const f of r.faces.keys()) if (r.faces[f].nodes.length) x[f ? 'reverso' : 'anverso'] = await (f && comun.has(b) ? unaVez(comun.get(b)) : baja(`${b}-${f ? 'b' : 'a'}`)); res.push(x); }
   return res;
 }
 async function enviarAPrintCard(cards, { escala, avance }) {

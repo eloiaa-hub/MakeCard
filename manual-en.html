@@ -201,7 +201,7 @@
     <li>Choose the trim size and press <b>Create the PDF</b>.</li>
   </ol>
   <p>Colors are converted with the FOGRA39 profile, the usual one for coated paper, and black text uses black ink only. The downloadable version uses your TIFFs and the profile you have in <code>perfiles/</code>.</p>
-  <p>If you already have the cards as CMYK TIFFs, press <b>📁 Card folder</b> or drag the folder in. The files must end in <code>-a.tif</code> (front) and <code>-b.tif</code> (back), like the ones the <a href="#descargable">downloadable version</a> creates in <code>salida/</code>.</p>
+  <p>If you already have the cards as CMYK TIFFs, press <b>📁 Card folder</b> or drag the folder in. The files must end in <code>-a.tif</code> (front) and <code>-b.tif</code> (back), like the ones the <a href="#descargable">downloadable version</a> creates in <code>salida/</code>. A back shared by several cards is there only once, as <code>Trasera_….tif</code>, and <code>traseras.json</code> says which cards use it: open the whole folder.</p>
   <p>Odd pages are the fronts and even pages, their backs. Print at 100 %, double-sided, flipping on the long edge.</p>
   <h3>Adjusting the color</h3>
   <p>The six controls change all the cards at once: brightness, intensity, cyan, magenta, yellow and black. The white of the paper and black text do not change. Neither do your files: the adjustment only goes into the new PDF.</p>
@@ -211,7 +211,7 @@
     <li>The screen does not show the exact colors of the paper. With <b>Test sheet</b> you print the same card with nine adjustments, then choose the one you like best in “Use a box from the test sheet”.</li>
   </ul>
   <h3>A different color for some sides</h3>
-  <p>The thumbnails show fronts and backs separately, already with their adjustment. With <b>Large view</b> they fill the whole window.</p>
+  <p>The thumbnails show fronts and backs separately, already with their adjustment. Each shared back appears once: its color changes on every card that uses it. With <b>Large view</b> they fill the whole window.</p>
   <ol>
     <li>Mark with ✓ the sides that look alike. You can also select several with <kbd>Ctrl</kbd> or <kbd>Shift</kbd>. <b>Deselect all</b> clears all the marks.</li>
     <li>Press <b>New group with the selected</b> and move the controls: only those sides change. The group has a color, shown on the border of its thumbnails, and you can rename it.</li>

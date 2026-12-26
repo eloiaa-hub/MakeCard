@@ -2062,6 +2062,8 @@ const INTERFAZ_EN = {
   "Preparando las miniaturas: {0n} de {1n}": "Preparing the thumbnails: {0} of {1}",
   "Anversos": "Fronts",
   "Reversos": "Backs",
+  "Traseras comunes": "Shared backs",
+  "Hay traseras comunes, pero falta el archivo traseras.json, que dice qué cartas las llevan. Abre la carpeta entera.": "There are shared backs, but the file traseras.json, which says which cards use them, is missing. Open the whole folder.",
   "Elegir todos": "Select all",
   "Quitar todos": "Deselect all",
   "Deseleccionar todo": "Deselect all",

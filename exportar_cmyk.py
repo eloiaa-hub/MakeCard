@@ -21,7 +21,7 @@ Opciones principales:
 
 Requisitos: Python 3.9+ y  pip install numpy pillow tifffile imagecodecs
 """
-import argparse, io, json, os, re, struct, sys, unicodedata, zipfile, zlib
+import argparse, hashlib, io, json, os, re, struct, sys, unicodedata, zipfile, zlib
 from pathlib import Path
 
 try:
@@ -377,18 +377,23 @@ def write_tiff(path, canvas_u8, dpi, icc):
 class PDF:
     """PDF mínimo: una página por cara, imagen CMYK sin pérdidas (Flate) con perfil ICC de salida."""
     def __init__(self, icc):
-        self.objs, self.pages, self.icc = [], [], icc
+        self.objs, self.pages, self.icc, self.imagenes = [], [], icc, {}
         self.icc_ref = self.add(b'<< /N 4 /Length %d /Filter /FlateDecode >>\nstream\n' % len(zlib.compress(icc)) + zlib.compress(icc) + b'\nendstream') if icc else None
 
     def add(self, body):
         self.objs.append(body); return len(self.objs)
 
-    def page(self, canvas_u8, dpi, bleed=0):
-        h, w = canvas_u8.shape[:2]
+    def imagen(self, canvas_u8, w, h):
         data = zlib.compress(canvas_u8.tobytes(), 6)
         cs = b'[/ICCBased %d 0 R]' % self.icc_ref if self.icc_ref else b'/DeviceCMYK'
-        img = self.add(b'<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace %s /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\nstream\n'
+        return self.add(b'<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace %s /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\nstream\n'
                        % (w, h, cs, len(data)) + data + b'\nendstream')
+
+    def page(self, canvas_u8, dpi, bleed=0, clave=None):
+        """clave: la misma imagen en varias páginas (una trasera común) se guarda una sola vez."""
+        h, w = canvas_u8.shape[:2]
+        img = self.imagenes.get(clave) or self.imagen(canvas_u8, w, h)
+        if clave: self.imagenes[clave] = img
         pw, ph = w * 72.0 / dpi, h * 72.0 / dpi
         content = b'q %.4f 0 0 %.4f 0 0 cm /Im0 Do Q' % (pw, ph)
         cont = self.add(b'<< /Length %d >>\nstream\n' % len(content) + content + b'\nendstream')
@@ -507,6 +512,51 @@ def control(paquete, tiff_dir, icc=None, rgb_icc=None, limite=300, ppp_min=250):
     return {'caras': caras, 'perfil': perfil, 'limite': limite, 'ppp_min': ppp_min}
 
 
+# ---------------------------------------------------------------- traseras comunes
+class Traseras:
+    """Un reverso que llevan varias cartas se guarda una sola vez, como Trasera_NOMBRE.tif, y traseras.json dice qué cartas lo llevan:
+    {"traseras": {"Trasera_NOMBRE.tif": ["18-Carta", …]}}. Lo leen PrintCard y el Montador A4. Los demás siguen siendo CARTA-b.tif."""
+    ARCHIVO = 'traseras.json'
+
+    def __init__(self, out):
+        self.out, self.hechas, self.exportadas = out, {}, set()  # huella -> {'archivo', 'cartas'}
+
+    def nombre(self, card, face):
+        capas = face['layers']  # si es solo una imagen, su nombre; si no, el de la primera carta
+        n = capas[0]['name'] if len(capas) == 1 and capas[0]['type'] == 'image' else re.sub(r'^\d+-', '', card['file'])
+        n = unicodedata.normalize('NFD', str(n)).encode('ascii', 'ignore').decode()
+        n = re.sub(r'^trasera_(?=.)', '', re.sub(r'\W+', '_', n).strip('_'), flags=re.I)[:60] or 'comun'
+        usados, k = {x['archivo'].lower() for x in self.hechas.values()}, 1
+        while (f := f"Trasera_{n}{'' if k == 1 else f'_{k}'}.tif").lower() in usados: k += 1
+        return f
+
+    def repetida(self, huella, card, face):
+        """True si ya está guardada con otra carta. La segunda vez que aparece, el CARTA-b.tif de la primera pasa a ser la trasera común."""
+        self.exportadas.add(card['file'])
+        x = self.hechas.get(huella)
+        if x is None:
+            self.hechas[huella] = {'archivo': f"{card['file']}-b.tif", 'cartas': [card['file']]}
+            return False
+        if len(x['cartas']) == 1:
+            antes, x['archivo'] = x['archivo'], self.nombre(card, face)
+            (self.out / antes).replace(self.out / x['archivo'])
+        x['cartas'].append(card['file'])
+        return True
+
+    def guardar(self):
+        ruta, res = self.out / self.ARCHIVO, {x['archivo']: x['cartas'] for x in self.hechas.values() if len(x['cartas']) > 1}
+        n = len(res), sum(map(len, res.values()))
+        try:  # al exportar otra vez a la misma carpeta, las cartas que no van esta vez conservan la suya
+            for f, cartas in json.loads(ruta.read_text('utf-8'))['traseras'].items():
+                quedan = [c for c in cartas if c not in self.exportadas]
+                if quedan: res[f] = res.get(f, []) + quedan
+        except (OSError, ValueError, KeyError, AttributeError):
+            pass
+        if res: ruta.write_text(json.dumps({'traseras': res}, ensure_ascii=False, indent=1), 'utf-8')
+        else: ruta.unlink(missing_ok=True)
+        return n
+
+
 # ---------------------------------------------------------------- órdenes
 def cmd_export(a):
     pkg = zipfile.ZipFile(a.paquete) if a.paquete.lower().endswith('.zip') else None
@@ -520,23 +570,33 @@ def cmd_export(a):
     pdf = PDF(color.icc) if a.pdf else None
     n, limite, pasadas = 0, getattr(a, 'tinta', 0), []
     bajar, bajadas = bool(limite and getattr(a, 'bajar_tinta', False)), []
+    traseras, hechas = Traseras(out), {}  # hechas: las caras de una sola imagen, que son las que se repiten, ya compuestas
     for card in man['cards']:
         sz = card.get('size') or {'w': man['base']['w'], 'h': man['base']['h'], 'bleed': 0}
         W, H, bleed = int(round(sz['w'] * k)), int(round(sz['h'] * k)), sz.get('bleed', 0) * k
         for face in card['faces']:
-            u8 = componer(face, W, H, k, lib, pkg, color, not a.no_negro_k, not a.sin_sobreimpresion)
-            if bajar:
-                u8, antes = limitar_tinta(u8, limite)
-                if antes > limite: bajadas.append(antes)
-            name = f"{card['file']}-{face['face']}"
-            if not a.sin_tiff:
+            name, sola = f"{card['file']}-{face['face']}", len(face['layers']) == 1 and face['layers'][0]['type'] == 'image'
+            clave = json.dumps([W, H, face['layers']], sort_keys=True) if sola and face['face'] == 'b' else None
+            if clave in hechas:
+                u8, antes = hechas[clave]
+            else:
+                u8, antes = componer(face, W, H, k, lib, pkg, color, not a.no_negro_k, not a.sin_sobreimpresion), 0
+                if bajar: u8, antes = limitar_tinta(u8, limite)
+                if clave: hechas[clave] = u8, antes
+            if bajar and antes > limite: bajadas.append(antes)
+            huella = (u8.shape, hashlib.sha256(u8).digest()) if face['face'] == 'b' else None
+            repetida = bool(huella) and not a.sin_tiff and traseras.repetida(huella, card, face)
+            if not a.sin_tiff and not repetida:
                 write_tiff(out / f"{name}.tif", u8, dpi, color.icc)
-            if pdf: pdf.page(u8, dpi, bleed)
+            if pdf: pdf.page(u8, dpi, bleed, huella)
             n += 1
-            print(f"✓ {name}")
-            if limite and not bajar:
+            print(f"✓ {name}" + (' (trasera común)' if repetida else ''))
+            if limite and not bajar and not repetida:
                 t = medir_tinta(u8, limite, bleed)
                 if t['pasa']: pasadas.append(f"{name}: {t['max']} %" + (' (solo en el sangrado)' if t['solo_sangrado'] else ''))
+    if not a.sin_tiff:
+        distintas, cartas = traseras.guardar()
+        if distintas: print(f"\nTraseras comunes: {distintas} TIFF para {cartas} cartas. {Traseras.ARCHIVO} dice cuál lleva cada una: déjalo en la carpeta.")
     if pdf:
         pdf.save(out / 'cartas.pdf'); print(f"✓ {out / 'cartas.pdf'}")
     sin_tiff = lib.missing - set(man.get('vectores', []))  # los SVG no tienen TIFF: se convierten siempre

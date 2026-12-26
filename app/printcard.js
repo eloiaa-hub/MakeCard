@@ -46,15 +46,22 @@ const TIFF_CARTA = /^(.+)-([ab])\.(tiff?|jpe?g)$/i; let numArchivo = 0;
 const suelto = (blob, nombre) => { blob.idCara = `c${numArchivo++}`; blob.nombreCara = nombre; return blob; };
 const numerico = new Intl.Collator('es', { numeric: true });
 // Los archivos NOMBRE-a y NOMBRE-b, por carpetas. Si se abre «salida» entera, hay una carpeta por exportación: se enseña la última
-function abreArchivos(archivos) {
-  const p = archivos.find(a => /\.pdf$/i.test(a.name)), dirs = new Map(); let otros = 0;
+async function abreArchivos(archivos) {
+  const p = archivos.find(a => /\.pdf$/i.test(a.name)), dirs = new Map(), dirDe = a => (a.ruta || a.webkitRelativePath || '').split('/').slice(0, -1).join('/'), comunes = new Map(), listas = []; let otros = 0, turno = ++turnoAbrir;
   for (const a of archivos) {
+    if (a.name === 'traseras.json') { listas.push(a); continue; } if (/^Trasera_.+\.tiff?$/i.test(a.name)) { comunes.set(`${dirDe(a)}/${a.name}`, a); continue; }
     const m = TIFF_CARTA.exec(a.name); if (!m) { if (/\.(tiff?|png|jpe?g)$/i.test(a.name)) otros++; continue; }
-    const d = (a.ruta || a.webkitRelativePath || '').split('/').slice(0, -1).join('/'), c = dirs.get(d) || dirs.set(d, new Map()).get(d); (c.get(m[1]) || c.set(m[1], { nombre: m[1], copias: 1 }).get(m[1]))[m[2].toLowerCase() === 'a' ? 'anverso' : 'reverso'] = suelto(a, a.name);
+    const d = dirDe(a), c = dirs.get(d) || dirs.set(d, new Map()).get(d); (c.get(m[1]) || c.set(m[1], { nombre: m[1], copias: 1 }).get(m[1]))[m[2].toLowerCase() === 'a' ? 'anverso' : 'reverso'] = suelto(a, a.name);
   }
+  // Las traseras comunes se exportan una sola vez (Trasera_….tif) y traseras.json dice qué cartas las llevan. Si falta el TIFF, a esas cartas les falta de verdad el reverso
+  for (const a of listas) try {
+    for (const [f, ns] of Object.entries(JSON.parse(await a.text()).traseras)) { const t = comunes.get(`${dirDe(a)}/${f}`); if (t) for (const n of ns) { const c = dirs.get(dirDe(a))?.get(n); if (c) c.reverso = t.idCara ? t : suelto(t, t.name); } }
+  } catch (e) {} // un traseras.json roto: la revisión avisará de las cartas sin reverso
+  if (turno !== turnoAbrir) return; const sinLista = comunes.size > 0 && !listas.length;
   if (!dirs.size) return p ? abrePDF(p) : aviso('No hay cartas', otros ? 'Las cartas tienen que ser TIFF en CMYK y acabar en «-a» (anverso) y «-b» (reverso): Lugar-a.tif y Lugar-b.tif. Son los que crea «Exportar» en la versión descargable de MakeCard.' : 'Aquí no hay archivos …-a.tif y …-b.tif. Son los que crea «Exportar» en la versión descargable de MakeCard, dentro de la carpeta salida/.');
   exportaciones = [...dirs].sort((a, b) => numerico.compare(b[0], a[0])).map(([d, c]) => ({ nombre: d.split('/').pop() || d, cartas: [...c.values()].sort((a, b) => numerico.compare(a.nombre, b.nombre)) }));
   $('#carpetas').hidden = exportaciones.length < 2; $('#carpetas').replaceChildren(...exportaciones.map((e, i) => el('option', { value: i, textContent: e.nombre }))); abreCartas(exportaciones[0]);
+  if (sinLista) resultado([['aviso', 'Hay traseras comunes, pero falta el archivo traseras.json, que dice qué cartas las llevan. Abre la carpeta entera.']]);
 }
 function abreCartas(e) {
   turnoAbrir++; cierraPDF(); cartas = e.cartas; vistas.clear(); abreCaras(); const una = cartas.find(c => c.nombre.startsWith('1-')); $('#titulo').value = e.titulo ?? (una ? una.nombre.slice(2).replace(/_/g, ' ') : '');
