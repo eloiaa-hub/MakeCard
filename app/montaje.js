@@ -126,8 +126,8 @@ function limitarTinta(u8, limite) {
   }
   return [res || u8, !!res];
 }
-// El retoque de una cara: el de todas las cartas o, si la carta tiene uno aparte, el suyo (en el reverso, solo si así se ha pedido). carta.aparte: { claridad, …, reverso }
-const retoqueDe = (c, reverso, todas) => c?.aparte && (!reverso || c.aparte.reverso) ? c.aparte : todas;
+// El retoque de una cara: el de su grupo o, si no está en ninguno, el general. carta.retoques: [el del anverso, el del reverso], null = el general
+const retoqueDe = (c, reverso, general) => c.retoques?.[reverso ? 1 : 0] || general;
 const firmaRetoque = r => RETOQUES.map(k => r[k] || 0).join();
 // Nueve retoques alrededor del que hay puesto, cambiando una sola cosa en cada uno
 function variantes(r, paso) {
@@ -235,7 +235,7 @@ function marcas(m) {
 // Las horizontales se giran a la derecha en el anverso y a la izquierda en el reverso: comparten el borde de arriba
 const coloca = (w, h, cx, cy, reverso) => w <= h ? mm(w, 0, 0, h, cx - w / 2, cy - h / 2) : reverso ? mm(0, w, -h, 0, cx + h / 2, cy - w / 2) : mm(0, -w, h, 0, cx - h / 2, cy + w / 2);
 
-// cartas: [{ anverso, reverso, copias, aparte }] · retoque: el de todas · cara(archivo, retoque) → { clave, datos, jpeg, w, h, ppp, icc, baja } · rotulo(texto) → { w, h, bits }
+// cartas: [{ anverso, reverso, copias, retoques }] · retoque: el general · cara(archivo, retoque) → { clave, datos, jpeg, w, h, ppp, icc, baja } · rotulo(texto) → { w, h, bits }
 // → { pdf, cartas, hojas, bajadas: caras en las que se ha bajado la tinta, tam: Map archivo → [ancho, alto] en mm }
 async function montar({ cartas, medidas: m, retoque = {}, cara, rotulo, textos, avance = () => {} }) {
   const lista = cartas.flatMap(c => Array(c.copias).fill(c)); if (!lista.length) throw new Error('No hay ninguna carta para montar.');
@@ -328,6 +328,7 @@ async function revisar({ cartas, medidas: m, medida, avance = () => {} }) {
 const TAREAS = {
   async leer({ datos }) { return leeCara(datos); },
   async cara({ datos, retoque, tinta, jpeg }) { const c = await leeCara(datos), [u8, baja] = limitarTinta(retocar(c.u8, retoque), tinta); return { ...await empaqueta(u8, c.w, c.h, jpeg), w: c.w, h: c.h, ppp: c.ppp, icc: c.icc, baja }; },
+  async mini({ datos, lado }) { if (typeof escalar === 'undefined') importScripts('icc.js'); const c = await leeCara(datos), k = lado / Math.min(c.w, c.h), w = Math.round(c.w * k), h = Math.round(c.h * k); return { u8: escalar(c.u8, c.w, c.h, 0, 0, c.w, c.h, w, h), w, h, icc: c.icc }; }, // una miniatura, aún en CMYK
   async medir({ datos, retoque, tinta }) { return medirCara(await leeCara(datos), retoque, tinta); },
   async leerPDF({ p }) { return { u8: await leeDePDF(p), w: p.w, h: p.h }; },
   async retocarPDF({ p, retoque, tinta, jpeg }) { const [u8, baja] = limitarTinta(retocar(await leeDePDF(p), retoque), tinta); return { ...await empaqueta(u8, p.w, p.h, jpeg), baja }; },
