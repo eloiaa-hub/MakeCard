@@ -299,10 +299,32 @@ async function leeDePDF(p) {
   return u8.length > w * h * 4 ? u8.slice(0, w * h * 4) : u8;
 }
 
+// ---------------------------------------------------------------- revisión antes de crear el PDF
+const PPP_MIN = 250, TINTA_MINIMA = .1; // TINTA_MINIMA: % de la cara; por debajo son puntos sueltos y no se avisa
+// Lo que se mide de una cara, con el retoque puesto → { mm: [lado corto, lado largo], ppp, max: tinta en %, area: % de la cara que pasa }
+function medirCara(c, retoque, tinta) {
+  const u8 = retocar(c.u8, retoque), tope = Math.floor(tinta * 255 / 100); let max = 0, n = 0;
+  for (let i = 0; i < u8.length; i += 4) { const t = u8[i] + u8[i + 1] + u8[i + 2] + u8[i + 3]; if (t > max) max = t; if (t > tope) n++; }
+  return { mm: [c.w, c.h].map(v => v / c.ppp * 25.4).sort((a, b) => a - b), ppp: c.ppp, max: Math.floor(max * 100 / 255 + .5), area: n / (c.w * c.h) * 100 };
+}
+// medida(archivo) → lo de arriba, o { error }. Igual que revisar() en el Montador A4 del PC. → { falta, error, corta, ppp, tinta }: listas de { i: carta, cara: 'a' | 'b', … }
+async function revisar({ cartas, medidas: m, medida, avance = () => {} }) {
+  const R = { falta: [], error: [], corta: [], ppp: [], tinta: [] }, caras = cartas.flatMap((c, i) => c.copias ? [[c, i, 'a', c.anverso], [c, i, 'b', c.reverso]] : []); let n = 0;
+  const hechas = await Promise.all(caras.map(async ([, , , a]) => { const x = a ? await medida(a) : null; avance(++n / caras.length); return x; }));
+  caras.forEach(([c, i, cara], k) => {
+    const x = hechas[k], pon = (que, mas) => R[que].push({ i, cara, ...mas }); if (!x) return pon('falta'); if (x.error) return pon('error', { texto: x.error });
+    if (x.mm[0] < m.ancho + 2 * m.sangre - .1 || x.mm[1] < m.alto + 2 * m.sangre - .1) pon('corta');
+    const ppp = Math.floor(Math.min(x.ppp, c.ppp?.[cara] || Infinity) + .5); if (ppp < PPP_MIN) pon('ppp', { ppp }); // c.ppp: el de sus ilustraciones, si la carta viene de EscCard o HeroCard
+    if (x.area >= TINTA_MINIMA) pon('tinta', { max: x.max });
+  });
+  return R;
+}
+
 // ---------------------------------------------------------------- lo que hacen los hilos
 const TAREAS = {
   async leer({ datos }) { return leeCara(datos); },
   async cara({ datos, retoque, tinta, jpeg }) { const c = await leeCara(datos), [u8, baja] = limitarTinta(retocar(c.u8, retoque), tinta); return { ...await empaqueta(u8, c.w, c.h, jpeg), w: c.w, h: c.h, ppp: c.ppp, icc: c.icc, baja }; },
+  async medir({ datos, retoque, tinta }) { return medirCara(await leeCara(datos), retoque, tinta); },
   async leerPDF({ p }) { return { u8: await leeDePDF(p), w: p.w, h: p.h }; },
   async retocarPDF({ p, retoque, tinta, jpeg }) { const [u8, baja] = limitarTinta(retocar(await leeDePDF(p), retoque), tinta); return { ...await empaqueta(u8, p.w, p.h, jpeg), baja }; },
 };

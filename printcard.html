@@ -57,6 +57,8 @@
       <div id="mandos"></div>
       <div class="row"><button id="sinRetoque">Quitar el retoque</button><button id="prueba" title="Una hoja A4 para probar varios retoques sobre el papel antes de la tirada">Hoja de prueba…</button></div>
       <select id="casillas" title="Pone el retoque de la casilla que más te haya gustado en la última hoja de 9 retoques"></select>
+      <select id="guardados" title="Pone uno de los retoques que has guardado con nombre"></select>
+      <div class="row"><button id="bGuardados" title="Guarda el retoque de ahora con un nombre, para repetirlo en otro pedido, y pasa los guardados de un ordenador a otro">Guardar retoque…</button></div>
       <h3>Lupa</h3>
       <div id="lupa"><div class="lupas"><figure><canvas width="117" height="117"></canvas><figcaption>Antes</figcaption></figure><figure><canvas width="117" height="117"></canvas><figcaption>Después</figcaption></figure></div>
         <table><thead><tr><th></th><th>Antes</th><th>Después</th><th>Cambia</th></tr></thead><tbody></tbody></table><p id="tLupa" class="hint"></p></div>
@@ -66,6 +68,7 @@
           <label for="medidas" class="soloCartas">Tamaño de corte</label><select id="medidas" class="soloCartas"></select>
           <label for="calidad">Archivo</label><select id="calidad"><option value="95">PDF ligero (JPEG de calidad alta)</option><option value="0">PDF sin pérdida (ocupa mucho más)</option></select>
           <label for="tinta">Tinta</label><span><label class="rchk"><input type="checkbox" id="limita" checked> No pasar del</label> <input id="tinta" type="number" min="200" max="400" step="10" value="300"> %</span></div>
+        <div class="row soloCartas"><button id="revisa" title="Busca cartas sin reverso, sin sangrado suficiente, con poca resolución o con demasiada tinta. También se hace al crear el PDF">Revisar las cartas</button></div>
         <button id="crear" class="primario" disabled>Crear el PDF</button>
         <progress id="avance" max="1" value="0" hidden></progress>
         <div id="resultado" role="status"></div>

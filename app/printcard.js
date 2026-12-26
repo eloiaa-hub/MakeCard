@@ -32,7 +32,7 @@ const retoque = Object.fromEntries(RETOQUES.map(k => [k, Math.max(-50, Math.min(
 let casillas = (Array.isArray(guardado.casillas) ? guardado.casillas : []).filter(r => r && typeof r === 'object').slice(0, 9);
 const medidas = () => MEDIDAS.find(m => m.id === $('#medidas').value) || MEDIDAS[0];
 const limite = () => { if (!$('#limita').checked) return 0; const n = +$('#tinta').value; return n >= 200 && n <= 400 ? n : null; };
-const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ retoque, casillas, medidas: $('#medidas').value, calidad: $('#calidad').value, limita: $('#limita').checked, tinta: limite() || 300 })); } catch (e) {} };
+const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ retoque, casillas, medidas: $('#medidas').value, calidad: $('#calidad').value, guardados, limita: $('#limita').checked, tinta: limite() || 300 })); } catch (e) {} pintaGuardados(); };
 
 function modal(titulo, clase = '') {
   const m = $('#modal'), caja = el('div', { className: 'mbox ' + clase }), cierra = () => { m.style.display = 'none'; m.replaceChildren(); };
@@ -70,7 +70,7 @@ async function abrePDF(archivo) {
 }
 function cierraPDF() { pdf?.cerrar(); pdf = null; }
 function entra(modo) {
-  const p = modo === 'pdf'; $('#pc').classList.remove('vacio'); document.body.classList.toggle('sinCartas', p); $('#fCopias').hidden = p; $('#fPaginas').hidden = !p; $('#caras').hidden = p; $('#prueba').disabled = p; $('#tLista').textContent = p ? 'Páginas' : 'Cartas'; $('#crear').textContent = p ? 'Guardar el PDF retocado' : 'Crear el PDF'; $('#crear').disabled = false;
+  const p = modo === 'pdf'; $('#pc').classList.remove('vacio'); document.body.classList.toggle('sinCartas', p); $('#fCopias').hidden = p; $('#fPaginas').hidden = !p; $('#caras').hidden = p; $('#prueba').disabled = $('#revisa').disabled = p; $('#tLista').textContent = p ? 'Páginas' : 'Cartas'; $('#crear').textContent = p ? 'Guardar el PDF retocado' : 'Crear el PDF'; $('#crear').disabled = false;
   resultado([]); sel = new Set(); actual = p ? Math.max(0, pdf.paginas.findIndex(q => q.lista.length)) : 0; sel.add(actual); zoom = 0; fijo = false; lugar = null; medidaVista = ''; donde = base = null; lienzos.forEach(c => { c.width = c.width; }); pintaLista(); pinta();
 }
 async function abreEjemplo() {
@@ -116,6 +116,7 @@ function elige(i, e = {}) {
   else sel = new Set([i]);
   actual = i; pintaLista(); $('#lista').children[i]?.scrollIntoView({ block: 'nearest' }); pinta();
 }
+const ponCara = r => { reverso = r; $$('#caras button').forEach(b => b.classList.toggle('on', (b.dataset.r === '1') === r)); };
 const cuantas = () => pdf ? pdf.paginas.length : cartas.length, otra = d => { const n = cuantas(); if (n) elige((actual + d + n) % n); };
 
 // ---------- vista: una cara o una página, con zoom ----------
@@ -191,6 +192,40 @@ function montaMandos() {
   $('#lupa tbody').append(...[...RETOQUES.slice(2), 'total'].map(k => el('tr', {}, el('td', {}, ...(k === 'total' ? ['Total'] : [el('i', { className: k }), k[0].toUpperCase() + k.slice(1)])), el('td'), el('td'), el('td'))));
 }
 function ponRetoque(r) { for (const k of RETOQUES) { retoque[k] = r[k] || 0; $('#r_' + k).value = $('#n_' + k).value = retoque[k]; } guarda(); pinta(); }
+
+// ---------- retoques guardados con nombre ----------
+// Van y vienen en un archivo que también lee el Montador A4 del PC: { app: 'montador-a4', retoques: [{ nombre, claridad, … }] }
+const retoqueLimpio = r => ({ nombre: String(r?.nombre ?? '').trim().slice(0, 60), ...Object.fromEntries(RETOQUES.map(k => [k, Math.max(-50, Math.min(50, Math.round(+r?.[k] || 0)))])) });
+const mismoRetoque = (a, b) => RETOQUES.every(k => (a[k] || 0) === (b[k] || 0));
+let guardados = (Array.isArray(guardado.guardados) ? guardado.guardados : []).map(retoqueLimpio).filter(r => r.nombre);
+function pintaGuardados() {
+  const s = $('#guardados'), i = guardados.findIndex(r => mismoRetoque(r, retoque)); s.hidden = !guardados.length;
+  s.replaceChildren(el('option', { value: '', textContent: 'Usar un retoque guardado…' }), ...guardados.map((r, i) => { const o = el('option', { value: i, textContent: r.nombre }); o.setAttribute('translate', 'no'); return o; })); s.value = i < 0 ? '' : i; // el que está puesto, si es uno de ellos
+}
+const cambiaGuardados = l => { guardados = l.sort((a, b) => numerico.compare(a.nombre, b.nombre)); guarda(); };
+// Los de un archivo se añaden. Si ya hay otro distinto con ese nombre, entra como «Nombre (2)»
+function juntaRetoques(lista, nuevos) {
+  const r = [...lista]; let n = 0;
+  for (const x of nuevos.map(retoqueLimpio).filter(q => q.nombre)) { let nombre = x.nombre, k = 1; while (r.some(q => q.nombre === nombre && !mismoRetoque(q, x))) nombre = `${x.nombre} (${++k})`; if (!r.some(q => q.nombre === nombre)) { r.push({ ...x, nombre }); n++; } }
+  return [r, n];
+}
+function ventanaGuardados() {
+  const { caja, cierra } = modal('Retoques guardados', 'guardados'), lista = el('div', { className: 'lguardados' }), nombre = el('input', { type: 'text', maxLength: 60, placeholder: 'Por ejemplo: papel mate', spellcheck: false }), av = el('p', { className: 'suave' }), arch = el('input', { type: 'file', accept: '.json,application/json', hidden: true }), baja = el('button', { textContent: '⇩ Pasarlos a un archivo' }), di = t => { av.textContent = t; };
+  const ve = () => {
+    baja.disabled = !guardados.length;
+    lista.replaceChildren(...guardados.length ? guardados.map(r => { const n = el('b', { textContent: r.nombre }), v = el('small', { textContent: textoRetoque(r) }); for (const x of [n, v]) x.setAttribute('translate', 'no'); return el('div', {}, el('span', {}, n, v), el('button', { textContent: 'Usar', onclick: () => { ponRetoque(r); cierra(); } }), el('button', { textContent: 'Borrar', onclick: () => { if (confirm(`¿Borrar el retoque «${r.nombre}»?`)) { cambiaGuardados(guardados.filter(q => q !== r)); di(''); ve(); } } })); }) : [el('p', { className: 'suave', textContent: 'Aún no hay ninguno.' })]);
+  };
+  const pon = () => {
+    const n = nombre.value.trim(); if (!n) { di('Escribe un nombre.'); return nombre.focus(); } const ya = guardados.find(r => r.nombre === n);
+    if (ya && !mismoRetoque(ya, retoque) && !confirm(`Ya hay un retoque «${n}». ¿Cambiarlo por el de ahora?`)) return; cambiaGuardados([...guardados.filter(r => r !== ya), retoqueLimpio({ ...retoque, nombre: n })]); nombre.value = ''; di('Guardado en este navegador.'); ve();
+  };
+  nombre.onkeydown = e => { if (e.key === 'Enter') pon(); }; baja.onclick = () => { const u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'montador-a4', retoques: guardados }, null, 1)], { type: 'application/json' })); el('a', { href: u, download: TR('Retoques de imprenta') + '.json' }).click(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  arch.onchange = async () => { const f = arch.files[0]; arch.value = ''; if (!f) return; try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.retoques)) throw new Error(); const [l, n] = juntaRetoques(guardados, d.retoques); cambiaGuardados(l); di(n ? `Retoques añadidos: ${n}.` : 'Ya tenías todos los retoques de ese archivo.'); ve(); } catch (e) { di('Ese archivo no tiene retoques guardados.'); } };
+  const actual = el('small', { textContent: textoRetoque(retoque) }); actual.setAttribute('translate', 'no');
+  caja.append(el('h3', { textContent: 'Guardar el que hay puesto ahora' }), el('p', { className: 'suave' }, actual), el('div', { className: 'row' }, nombre, el('button', { className: 'primario', textContent: 'Guardar', onclick: pon })), av, el('h3', { textContent: 'Guardados' }), lista,
+    el('p', { className: 'suave', textContent: 'Se guardan en este navegador. Con un archivo los pasas a otro ordenador o al Montador A4 del PC.' }), el('div', { className: 'row' }, baja, el('button', { textContent: '⇪ Añadir los de un archivo', onclick: () => arch.click() }), arch)); ve(); nombre.focus();
+}
+
 function pintaCasillas() { const s = $('#casillas'); s.hidden = !casillas.length; s.replaceChildren(el('option', { value: '', textContent: 'Usar una casilla de la prueba…' }), ...casillas.map((r, i) => { const o = el('option', { value: i, textContent: `${i + 1} · ${textoRetoque(r)}` }); o.setAttribute('translate', 'no'); return o; })); s.value = ''; }
 
 // ---------- PDF ----------
@@ -212,10 +247,40 @@ function resultado(lineas) {
   $('#resultado').replaceChildren(...lineas.map(([clase, t]) => el('p', { className: clase, textContent: t })));
   if (lineas[0]?.[0] === 'listo') { const n = el('p', { className: 'suave', textContent: ultimo.nombre }); n.setAttribute('translate', 'no'); $('#resultado').append(n, el('a', { href: ultimo.url, target: '_blank', textContent: 'Abrir el PDF' }), ' · ', el('a', { href: ultimo.url, download: ultimo.nombre, textContent: 'Descargarlo otra vez' })); }
 }
-function trabaja(si) { ocupado = si; for (const s of ['#crear', '#btnCarpeta', '#btnSueltas', '#btnPDF', '#btnEjemplo', '#carpetas']) $(s).disabled = si; $('#prueba').disabled = si || !!pdf; $('#avance').hidden = !si; $('#avance').value = 0; }
-async function crear() {
+function trabaja(si) { ocupado = si; $('#revisa').disabled = si || !!pdf; for (const s of ['#crear', '#btnCarpeta', '#btnSueltas', '#btnPDF', '#btnEjemplo', '#carpetas']) $(s).disabled = si; $('#prueba').disabled = si || !!pdf; $('#avance').hidden = !si; $('#avance').value = 0; }
+// ---------- revisión: avisa antes de crear el PDF, pero no lo impide ----------
+let revision = null; // la última: { clave, R, vista }
+const limiteRevision = () => limite() || Math.max(200, Math.min(400, +$('#tinta').value || 300)); // con el límite quitado se mide igual
+const claveRevision = () => JSON.stringify([retoque, limiteRevision(), limite(), medidas().id, cartas.map(c => [c.nombre, !!c.copias, c.anverso?.idCara, c.reverso?.idCara])]);
+const GRUPOS = [['error', () => 'No se pueden leer:', x => TR(x.texto)], ['falta', () => 'Les falta una cara, que saldrá en blanco:', x => ''], ['corta', () => 'No llegan al sangrado elegido: quedará un borde blanco fuera del corte.', x => ''], ['ppp', () => `Tienen poca resolución (menos de ${PPP_MIN} ppp) y pueden verse borrosas:`, x => x.ppp + ' ppp'],
+  ['tinta', () => limite() ? `Pasan del ${limite()} % de tinta. Se bajará sola al crear el PDF:` : `Pasan del ${limiteRevision()} % de tinta y pueden manchar el papel. Para bajarla, marca «No pasar del»:`, x => x.max + ' %']];
+const hayAvisos = R => R.error.length + R.falta.length + R.corta.length + R.ppp.length + (limite() ? 0 : R.tinta.length); // la tinta que se baja sola no hace parar
+async function revisa() {
+  const clave = claveRevision(); if (revision?.clave === clave) return revision; const r = { ...retoque }, t = limiteRevision(), hechas = new Map(); status('Revisando las cartas…');
+  const medida = a => { if (!hechas.has(a)) hechas.set(a, HILOS.haz(async () => ({ tarea: 'medir', datos: await a.arrayBuffer(), retoque: r, tinta: t })).catch(e => ({ error: e.message }))); return hechas.get(a); };
+  const R = await revisar({ cartas, medidas: medidas(), medida, avance: v => { $('#avance').value = v; } }); return revision = { clave, R, vista: false };
+}
+function ventanaRevision({ R }, seguir) {
+  revision.vista = true; const { caja, cierra } = modal('Revisión de las cartas', 'revision'), hay = GRUPOS.filter(([k]) => R[k].length);
+  for (const [k, titulo, dato] of hay) {
+    const suave = k === 'tinta' && limite(), l = el('div', { className: 'rgrupo' + (suave ? ' suave' : '') }, el('p', { textContent: titulo() }));
+    l.append(el('div', {}, ...R[k].map(x => { const n = el('b', { textContent: bonito(cartas[x.i].nombre) }), d = dato(x); n.setAttribute('translate', 'no'); return el('button', { title: 'Ver esta carta', onclick: () => { cierra(); if (k !== 'falta') ponCara(x.cara === 'b'); else ponCara(x.cara === 'a'); elige(x.i); } }, n, ' ', el('span', { textContent: x.cara === 'a' ? 'anverso' : 'reverso' }), d ? ' · ' + d : ''); }))); caja.append(l);
+  }
+  if (!hayAvisos(R)) caja.append(el('p', { textContent: '✔ Todo bien: ninguna carta sin reverso, sin sangrado ni con poca resolución.' }));
+  if (cartas.some(c => c.copias && !c.ppp)) caja.append(el('p', { className: 'suave', textContent: 'La resolución es la del archivo. Si una ilustración se agrandó dentro de la carta, aquí no se nota.' }));
+  if (seguir) caja.append(el('div', { className: 'row' }, el('button', { className: 'primario', textContent: 'Crear el PDF igualmente', onclick: () => { cierra(); seguir(); } }), el('button', { textContent: 'Volver a las cartas', onclick: cierra })));
+}
+async function soloRevisar() {
+  if (pdf || ocupado) return; if (limite() === null) return resultado([['error', 'La tinta máxima tiene que estar entre 200 y 400 %.']]); if (!cartas.some(c => c.copias)) return resultado([['error', 'No hay ninguna carta para montar.']]);
+  trabaja(true); try { ventanaRevision(await revisa()); } catch (e) { console.error(e); aviso('Revisión de las cartas', e.message); } trabaja(false); status('');
+}
+async function crear(seguro) {
   const tinta = limite(), jpeg = +$('#calidad').value, avance = v => { $('#avance').value = v; }; if (tinta === null) return resultado([['error', 'La tinta máxima tiene que estar entre 200 y 400 %.']]);
   if (pdf && !paginas.size) return resultado([['error', 'Elige al menos una página para retocar.']]); if (pdf && !hayRetoque(retoque)) return resultado([['error', 'No hay ningún retoque puesto. Mueve primero algún mando.']]);
+  if (!pdf && seguro !== true && cartas.some(c => c.copias)) {
+    trabaja(true); resultado([]); let v; try { v = await revisa(); } catch (e) { console.error(e); } trabaja(false); status('');
+    if (v && hayAvisos(v.R) && !v.vista) return ventanaRevision(v, () => crear(true)); // si ya la ha visto y no ha cambiado nada, no se repite
+  }
   const r = { ...retoque }, m = medidas(), titulo = $('#titulo').value.trim(); trabaja(true); resultado([]); status(pdf ? 'Retocando las páginas…' : 'Montando las hojas…');
   try {
     if (pdf) {
@@ -276,7 +341,7 @@ function completa(si) { document.body.classList.toggle('completa', si); $('#comp
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('completa')) completa(false); });
 
 // ---------- arrancar ----------
-montaMandos(); pintaCasillas(); miraPunto();
+montaMandos(); pintaCasillas(); pintaGuardados(); miraPunto();
 $('#medidas').append(...MEDIDAS.map(m => el('option', { value: m.id, textContent: m.nombre }))); if (MEDIDAS.some(m => m.id === guardado.medidas)) $('#medidas').value = guardado.medidas; if (guardado.calidad === '0') $('#calidad').value = '0'; $('#limita').checked = guardado.limita !== false; if (guardado.tinta >= 200 && guardado.tinta <= 400) $('#tinta').value = guardado.tinta;
 for (const [b, f] of [['#btnCarpeta', '#fCarpeta'], ['#b1', '#fCarpeta'], ['#btnSueltas', '#fSueltas'], ['#btnPDF', '#fPDF'], ['#b2', '#fPDF']]) $(b).onclick = () => $(f).click();
 for (const f of ['#fCarpeta', '#fSueltas', '#fPDF']) $(f).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) f === '#fPDF' ? abrePDF(l[0]) : abreArchivos(l); };
@@ -284,9 +349,9 @@ $('#btnEjemplo').onclick = $('#b3').onclick = abreEjemplo; $('#carpetas').onchan
 $('#fCopias').onclick = e => { const d = e.target.dataset.c; if (d === undefined) return; for (const i of sel) cartas[i].copias = d === '0' ? 0 : Math.max(0, Math.min(99, cartas[i].copias + +d)); pintaLista(); }; $('#todas').onclick = () => { sel = new Set(cartas.keys()); pintaLista(); };
 $('#fPaginas').onclick = e => { const k = e.target.dataset.p; if (k) ponPaginas(i => k === 'todas' || k !== 'ninguna' && i % 2 === (k === 'pares' ? 1 : 0)); };
 const ponPaginas = f => { paginas = new Set([...pdf.paginas.keys()].filter(i => pdf.paginas[i].lista.length && f(i))); pintaLista(); pinta(); }, solo = () => { try { const s = intervalo($('#solo').value, pdf.paginas.length); ponPaginas(i => s.has(i)); } catch (e) { aviso('Páginas', e.message); } }; $('#aplicaSolo').onclick = solo; $('#solo').onkeydown = e => { if (e.key === 'Enter') solo(); };
-$('#ant').onclick = () => otra(-1); $('#sig').onclick = () => otra(1); $('#caras').onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; reverso = r === '1'; $$('#caras button').forEach(b => b.classList.toggle('on', b === e.target)); pinta(); };
+$('#ant').onclick = () => otra(-1); $('#sig').onclick = () => otra(1); $('#caras').onclick = e => { const r = e.target.dataset.r; if (r !== undefined) { ponCara(r === '1'); pinta(); } };
 $('#menos').onclick = () => acerca(.8); $('#mas').onclick = () => acerca(1.25); $('#entera').onclick = () => { zoom = 0; pinta(); }; $('#completa').onclick = () => completa(!document.body.classList.contains('completa'));
-$('#sinRetoque').onclick = () => ponRetoque({}); $('#casillas').onchange = e => { if (e.target.value !== '') ponRetoque(casillas[+e.target.value]); e.target.value = ''; }; $('#prueba').onclick = hojaPrueba; $('#crear').onclick = crear;
+$('#sinRetoque').onclick = () => ponRetoque({}); $('#casillas').onchange = e => { if (e.target.value !== '') ponRetoque(casillas[+e.target.value]); e.target.value = ''; }; $('#prueba').onclick = hojaPrueba; $('#crear').onclick = () => crear(); $('#revisa').onclick = soloRevisar; $('#bGuardados').onclick = ventanaGuardados; $('#guardados').onchange = e => { if (e.target.value !== '') ponRetoque(guardados[+e.target.value]); };
 for (const s of ['#medidas', '#calidad', '#limita', '#tinta']) $(s).addEventListener('input', () => { guarda(); pinta(); });
 lados.forEach(l => {
   l.addEventListener('wheel', e => { e.preventDefault(); acerca(e.deltaY < 0 ? 1.25 : .8, e); }, { passive: false });
@@ -309,7 +374,7 @@ async function deArrastre(dt) {
 let encima = 0; addEventListener('dragenter', e => { if (e.dataTransfer?.types.includes('Files') && !ocupado) { encima++; $('#suelta').hidden = false; } }); addEventListener('dragleave', () => { if (encima && !--encima) $('#suelta').hidden = true; }); addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => { e.preventDefault(); encima = 0; $('#suelta').hidden = true; if (ocupado) return; const l = await deArrastre(e.dataTransfer); if (l.length) abreArchivos(l); });
 addEventListener('beforeunload', e => { if (ocupado) e.preventDefault(); });
-const ponIdioma = i => { if (i) setInterfaz(i); $$('#idioma button').forEach(b => b.classList.toggle('on', b.dataset.i === INTERFAZ)); pintaCasillas(); if (cuantas()) pinta(); }; $('#idioma').onclick = e => { if (e.target.dataset.i) ponIdioma(e.target.dataset.i); }; ponIdioma();
+const ponIdioma = i => { if (i) setInterfaz(i); $$('#idioma button').forEach(b => b.classList.toggle('on', b.dataset.i === INTERFAZ)); pintaCasillas(); pintaGuardados(); if (cuantas()) pinta(); }; $('#idioma').onclick = e => { if (e.target.dataset.i) ponIdioma(e.target.dataset.i); }; ponIdioma();
 pideEnvio();
 $('#btnTheme').onclick = () => { const r = document.documentElement, t = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('makecard.tema', t); } catch (e) {} };
 $('#aFallo').onclick = e => { e.currentTarget.href = `https://github.com/eloiaa-hub/MakeCard/issues/new?template=${INTERFAZ === 'en' ? 'bug' : 'fallo'}.yml&equipo=${encodeURIComponent(`PrintCard · ${navigator.userAgent}`)}`; };
