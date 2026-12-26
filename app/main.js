@@ -402,11 +402,11 @@ async function saveProject(encima) {
   status('Guardado en ' + r.archivo); avisoGuardado('Proyecto guardado', r.archivo);
 }
 // Ventana corta que confirma que se ha guardado: se cierra sola, con Aceptar o con un clic. Si falla, se queda hasta que la cierras
-function avisoGuardado(titulo, archivo) {
+function avisoGuardado(titulo, archivo, mas = '', ms = 5000) {
   $('#avisoGuardado')?.remove();
   const d = document.createElement('div'); d.id = 'avisoGuardado'; d.setAttribute('role', 'status');
-  d.innerHTML = `<i>✔</i><div><b>${esc(titulo)}</b><small translate="no">${esc(archivo || '')} · ${new Date().toLocaleTimeString(INTERFAZ, { hour: '2-digit', minute: '2-digit' })}</small></div><button class="primary">Aceptar</button>`;
-  d.onclick = () => d.remove(); document.body.append(d); setTimeout(() => d.remove(), 5000);
+  d.innerHTML = `<i>✔</i><div><b>${esc(titulo)}</b><small translate="no">${esc(archivo || '')} · ${new Date().toLocaleTimeString(INTERFAZ, { hour: '2-digit', minute: '2-digit' })}</small>${mas}</div><button class="primary">Aceptar</button>`;
+  d.onclick = () => d.remove(); document.body.append(d); setTimeout(() => d.remove(), ms);
 }
 function noGuardado(que, error) {
   $('#avisoGuardado')?.remove(); status('⚠ No se ha guardado');
@@ -416,8 +416,9 @@ function noGuardado(que, error) {
 async function bajarProyecto() {
   const s = JSON.stringify(paraArchivo(P)), o = JSON.parse(s);
   for (const k of piezasPropiasDe(s)) o.library[k] ||= { src: await datosDe(ASSETS[k]), w: ASSET_INFO[k].w, h: ASSET_INFO[k].h };
-  download(new Blob([JSON.stringify(o)], { type: 'application/json' }), (slug(P.nombre) || 'proyecto') + '.makecard.json');
+  const nombre = (slug(P.nombre) || 'proyecto') + '.makecard.json'; download(new Blob([JSON.stringify(o)], { type: 'application/json' }), nombre);
   copiaHecha(); status('Proyecto descargado');
+  if (WEB && !HERO) avisoGuardado('Proyecto descargado', nombre, '<p>📱 Este archivo también se puede leer en el móvil. <a href="leer.html" target="_blank">Cómo se hace</a></p>', 12000);
 }
 const piezasPropiasDe = json => Object.keys(ASSETS).filter(k => ASSET_INFO[k]?.propia && json.includes(JSON.stringify(k)));
 // Un proyecto de EscCard: todos sus nodos son de un tipo conocido
