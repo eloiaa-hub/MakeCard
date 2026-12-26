@@ -66,9 +66,10 @@ function pintaFicha(f) {
   copias.textContent = f.rev || !una ? '' : '×' + c.copias; copias.hidden = f.rev || !una; g.textContent = f.falla ? 'No se puede leer' : f.g?.nombre || ''; f.g && !f.falla ? g.setAttribute('translate', 'no') : g.removeAttribute('translate'); return d;
 }
 function pintaGaleria() {
-  const L = $('#lista'), sube = L.scrollTop, o = ordenadas(), parte = (rev, titulo) => { const l = o.filter(f => f.rev === rev); return l.length ? [el('div', { className: 'seccion' }, el('span', { textContent: titulo }), el('button', { textContent: 'Elegir todos', onclick: () => eligeVarias(l) })), ...l.map(pintaFicha)] : []; };
-  L.replaceChildren(...parte(false, 'Anversos'), ...parte(true, 'Reversos')); L.scrollTop = sube; colorea();
+  const L = $('#lista'), sube = L.scrollTop, o = ordenadas(), parte = (rev, titulo) => { const l = o.filter(f => f.rev === rev); return l.length ? [el('div', { className: 'seccion' }, el('span', { textContent: titulo }), el('button', { onclick: e => e.currentTarget.f.every(f => sel.has(f)) ? quitaSeleccion(l) : eligeVarias(l), f: l })), ...l.map(pintaFicha)] : []; };
+  L.replaceChildren(...parte(false, 'Anversos'), ...parte(true, 'Reversos')); L.scrollTop = sube; pintaSeleccion(); colorea();
 }
+function pintaSeleccion() { $('#ninguna').hidden = !!pdf; $('#ninguna').disabled = !sel.size; for (const b of $$('#fCopias button')) b.disabled = !sel.size; for (const b of $$('#lista .seccion button')) b.textContent = b.f.every(f => sel.has(f)) ? 'Quitar todos' : 'Elegir todos'; }
 // Se vuelven a pintar con su retoque las que hacen falta y están a la vista, sin parar la ventana
 let coloreando = 0; const ensucia = g => { for (const f of caras) if (g === undefined || f.g === g) f.sucia = true; colorea(); };
 function colorea() {
@@ -85,12 +86,13 @@ function galeriaGrande(si) { document.body.classList.toggle('galeria', si); $('#
 function veCara(f) { if (!f.cartas.includes(actual) || cartas[actual].f[+f.rev] !== f) actual = f.cartas[0]; reverso = f.rev; }
 function eligeCara(f, e = {}) {
   if (e.shiftKey) { const o = ordenadas(), [a, b] = [o.indexOf(vista()), o.indexOf(f)].sort((x, y) => x - y); for (const x of o.slice(Math.max(0, a), b + 1)) sel.add(x); getSelection()?.removeAllRanges(); }
-  else if (e.ctrlKey || e.metaKey) { if (sel.has(f) && sel.size > 1) { sel.delete(f); if (f === vista()) f = [...sel].at(-1); else f = vista(); } else sel.add(f); }
+  else if (e.ctrlKey || e.metaKey) { if (sel.has(f)) { sel.delete(f); f = f === vista() ? [...sel].at(-1) || f : vista(); } else sel.add(f); }
   else sel = new Set([f]);
   veCara(f); trasElegir();
 }
 function eligeVarias(l) { if (!l.length) return; const v = vista(); sel = new Set(l); if (!sel.has(v)) veCara(l[0]); trasElegir(); }
-function trasElegir() { for (const f of caras) pintaFicha(f); vista()?.dom?.scrollIntoView({ block: 'nearest' }); pintaCaras(); pintaMandos(); pinta(); }
+const quitaSeleccion = l => { for (const f of l) sel.delete(f); if (sel.size && !sel.has(vista())) veCara([...sel].at(-1)); trasElegir(); }; // se sigue viendo la misma cara, aunque ya no esté elegida ninguna
+function trasElegir() { for (const f of caras) pintaFicha(f); pintaSeleccion(); vista()?.dom?.scrollIntoView({ block: 'nearest' }); pintaCaras(); pintaMandos(); pinta(); }
 const otraCara = d => { const o = ordenadas(); if (o.length) eligeCara(o[(o.indexOf(vista()) + d + o.length) % o.length]); };
 
 // ---------- grupos ----------
@@ -106,7 +108,7 @@ function pintaGrupos() {
     const x = el('input', { type: 'text', value: g.nombre, maxLength: 40, title: 'Nombre del grupo', spellcheck: false, onclick: e => e.stopPropagation(), onchange: () => { g.nombre = x.value.trim() || g.nombre; guarda(); trasElegir(); }, onkeydown: e => { if (e.key === 'Enter') x.blur(); } });
     return fila(g, x, num(g), el('button', { textContent: '✕', title: 'Deshacer el grupo: sus caras vuelven al retoque general', onclick: e => { e.stopPropagation(); if (confirm(`¿Deshacer «${g.nombre}»? Sus caras vuelven al retoque general.`)) deshaceGrupo(g); } }));
   })] : []);
-  $('#alcance').hidden = !n; $('#nuevoGrupo').textContent = n === 1 ? 'Grupo nuevo con esta cara' : `Grupo nuevo con las ${n} elegidas`; $('#nuevoGrupo').hidden = n > 0 && !!l[0].g && l.every(f => f.g === l[0].g) && cuantas(l[0].g) === n; // ya son un grupo entero
-  const s = $('#pasa'); s.hidden = !us.length; s.replaceChildren(el('option', { value: '', textContent: n === 1 ? 'Pasar esta cara a…' : `Pasar las ${n} elegidas a…` }), el('option', { value: '0', textContent: 'General' }), ...us.map(g => { const o = el('option', { value: g.id, textContent: g.nombre }); o.setAttribute('translate', 'no'); return o; })); s.value = '';
+  $('#alcance').hidden = !!pdf; $('#nuevoGrupo').textContent = n === 1 ? 'Grupo nuevo con esta cara' : `Grupo nuevo con las ${n} elegidas`; $('#nuevoGrupo').hidden = !n || !!l[0].g && l.every(f => f.g === l[0].g) && cuantas(l[0].g) === n; // ya son un grupo entero
+  const s = $('#pasa'); s.hidden = !us.length || !n; s.replaceChildren(el('option', { value: '', textContent: n === 1 ? 'Pasar esta cara a…' : `Pasar las ${n} elegidas a…` }), el('option', { value: '0', textContent: 'General' }), ...us.map(g => { const o = el('option', { value: g.id, textContent: g.nombre }); o.setAttribute('translate', 'no'); return o; })); s.value = '';
   $('#tGrupos').hidden = us.length > 0; $('#tColor').textContent = v?.g ? `Color de «${v.g.nombre}»` : us.length ? 'Color general' : 'Color de todas las cartas'; $('#tColor').style.setProperty('--grupo', v?.g?.color || 'transparent'); $('#tColor').classList.toggle('mio', !!v?.g);
 }

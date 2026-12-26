@@ -71,7 +71,7 @@ async function abrePDF(archivo) {
 }
 function cierraPDF() { pdf?.cerrar(); pdf = null; }
 function entra(modo) {
-  const p = modo === 'pdf'; $('#pc').classList.remove('vacio'); document.body.classList.toggle('sinCartas', p); $('#fCopias').hidden = $('#grande').hidden = p; $('#fPaginas').hidden = !p; $('#caras').hidden = p; $('#prueba').disabled = $('#revisa').disabled = p; $('#tLista').textContent = p ? 'Páginas' : 'Cartas'; $('#crear').textContent = p ? 'Guardar el PDF retocado' : 'Crear el PDF'; $('#crear').disabled = false;
+  const p = modo === 'pdf'; $('#pc').classList.remove('vacio'); document.body.classList.toggle('sinCartas', p); $('#fCopias').hidden = $('#grande').hidden = $('#ninguna').hidden = p; $('#fPaginas').hidden = !p; $('#caras').hidden = p; $('#prueba').disabled = $('#revisa').disabled = p; $('#tLista').textContent = p ? 'Páginas' : 'Cartas'; $('#crear').textContent = p ? 'Guardar el PDF retocado' : 'Crear el PDF'; $('#crear').disabled = false;
   resultado([]); sel = new Set(); actual = p ? Math.max(0, pdf.paginas.findIndex(q => q.lista.length)) : 0; reverso = !p && !cartas[0].anverso; sel.add(p ? actual : vista()); zoom = 0; fijo = false; lugar = null; medidaVista = ''; donde = base = null; lienzos.forEach(c => { c.width = c.width; }); pintaLista(); pintaCaras(); pintaMandos(); pinta();
 }
 async function abreEjemplo() {
@@ -350,7 +350,7 @@ for (const f of ['#fCarpeta', '#fSueltas', '#fPDF']) $(f).onchange = e => { cons
 $('#btnEjemplo').onclick = $('#b3').onclick = abreEjemplo; $('#carpetas').onchange = e => abreCartas(exportaciones[+e.target.value]);
 $('#fCopias').onclick = e => { const d = e.target.dataset.c; if (d === undefined) return; 
   for (const i of new Set([...sel].filter(f => !f.rev || f.cartas.length === 1).flatMap(f => f.cartas))) cartas[i].copias = d === '0' ? 0 : Math.max(0, Math.min(99, cartas[i].copias + +d)); for (const f of caras) pintaFicha(f); total(); }; // una trasera común no cambia las copias de sus cartas
-$('#grande').onclick = () => galeriaGrande(!document.body.classList.contains('galeria')); $('#nuevoGrupo').onclick = grupoNuevo; $('#pasa').onchange = e => { const v = e.target.value; if (v !== '') ponGrupo(grupos.find(g => g.id === +v) || null); };
+$('#grande').onclick = () => galeriaGrande(!document.body.classList.contains('galeria')); $('#ninguna').onclick = () => quitaSeleccion([...sel]); $('#nuevoGrupo').onclick = grupoNuevo; $('#pasa').onchange = e => { const v = e.target.value; if (v !== '') ponGrupo(grupos.find(g => g.id === +v) || null); };
 $('#fPaginas').onclick = e => { const k = e.target.dataset.p; if (k) ponPaginas(i => k === 'todas' || k !== 'ninguna' && i % 2 === (k === 'pares' ? 1 : 0)); };
 const ponPaginas = f => { paginas = new Set([...pdf.paginas.keys()].filter(i => pdf.paginas[i].lista.length && f(i))); pintaLista(); pinta(); }, solo = () => { try { const s = intervalo($('#solo').value, pdf.paginas.length); ponPaginas(i => s.has(i)); } catch (e) { aviso('Páginas', e.message); } }; $('#aplicaSolo').onclick = solo; $('#solo').onkeydown = e => { if (e.key === 'Enter') solo(); };
 $('#ant').onclick = () => otra(-1); $('#sig').onclick = () => otra(1); $('#caras').onclick = e => { const r = e.target.dataset.r; if (r !== undefined) { const f = caraDe(actual, r === '1'); if (f) eligeCara(f); } };
