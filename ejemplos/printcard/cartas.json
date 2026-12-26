@@ -1,0 +1,67 @@
+{
+ "cartas": [
+  {
+   "es": "1-Nora Vidal",
+   "en": "1-Nora Vidal",
+   "copias": 1,
+   "anverso": "1-a.jpg",
+   "reverso": "1-b.jpg"
+  },
+  {
+   "es": "2-Grum",
+   "en": "2-Grum",
+   "copias": 1,
+   "anverso": "2-a.jpg",
+   "reverso": "2-b.jpg"
+  },
+  {
+   "es": "3-Linterna de aceite",
+   "en": "3-Oil lantern",
+   "copias": 2,
+   "anverso": "3-a.jpg",
+   "reverso": "3-b.jpg"
+  },
+  {
+   "es": "4-Miedo a las alturas",
+   "en": "4-Fear of heights",
+   "copias": 1,
+   "anverso": "4-a.jpg",
+   "reverso": "3-b.jpg"
+  },
+  {
+   "es": "5-La brújula del farero",
+   "en": "5-The keeper’s compass",
+   "copias": 1,
+   "anverso": "5-a.jpg",
+   "reverso": "5-b.jpg"
+  },
+  {
+   "es": "6-Buscar al farero",
+   "en": "6-Find the keeper",
+   "copias": 1,
+   "anverso": "6-a.jpg",
+   "reverso": "6-b.jpg"
+  },
+  {
+   "es": "7-Embarcadero",
+   "en": "7-Jetty",
+   "copias": 1,
+   "anverso": "7-a.jpg",
+   "reverso": "7-b.jpg"
+  },
+  {
+   "es": "8-Gaviota furiosa",
+   "en": "8-Furious gull",
+   "copias": 3,
+   "anverso": "8-a.jpg",
+   "reverso": "8-b.jpg"
+  },
+  {
+   "es": "9-Capitán Ferro",
+   "en": "9-Captain Ferro",
+   "copias": 1,
+   "anverso": "9-a.jpg",
+   "reverso": "8-b.jpg"
+  }
+ ]
+}

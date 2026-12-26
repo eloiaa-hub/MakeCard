@@ -122,7 +122,7 @@ async function exportCMYKde(alc, trabajos, solo) {
     if (WEB) return modal('Paquete para CMYK descargado', `<p>Un navegador no puede crear TIFF en CMYK. Se ha descargado un paquete con las cartas elegidas; para convertirlo:</p><ol><li><a href="https://github.com/eloiaa-hub/MakeCard/archive/refs/heads/main.zip">Descarga MakeCard</a> y descomprímelo.</li><li>Ejecuta <b>Instalar-librerias</b> (solo la primera vez).</li><li>Pon el paquete en esa carpeta y ejecuta:<pre>python exportar_cmyk.py paquete-impresion.zip --salida salida --pdf${A.bajar ? ` --tinta ${A.tinta} --bajar-tinta` : ''}</pre></li></ol><p class="suave">También puedes trabajar directamente con la versión descargada: ahí el botón CMYK lo hace todo.</p>`);
     const bien = hechos.every(r => r.ok); status(bien ? 'Exportación CMYK terminada' : 'Error al exportar');
     modal(bien ? 'Exportación CMYK terminada' : 'Error al exportar', hechos.map(r => `${r.ok ? `<p>${varios ? `<b>${IDIOMAS[r.i]}</b> ` : ''}<span>${r.n} carta${r.n === 1 ? '' : 's'} en:</span><br><b translate="no">${esc(r.carpeta)}</b></p>` : `<p>${esc(r.error)}</p>`}<pre>${esc(r.log || '')}</pre>`).join('') +
-      (bien ? '<p class="suave">Las fuentes son las mismas que ves en pantalla. Guarda el proyecto para que recuerde esta exportación.</p>' : ''));
+      (bien ? '<p class="suave">Las fuentes son las mismas que ves en pantalla. Guarda el proyecto para que recuerde esta exportación.</p><p>Para montarlas en hojas A4 para la imprenta, abre esa carpeta con <a href="printcard.html" target="printcard">PrintCard</a></p>' : ''));
   } catch (e) { console.error(e); status('Error al exportar'); modal('Error al exportar', esc(e.message)); }
   finally { IDIOMA = antes; invalidate(); }
 }

@@ -1,0 +1,7 @@
+FOGRA39L.icc («FOGRA39L Coated»), papel estucado. Sin cambios.
+Del proyecto colord, de Richard Hughes: https://www.freedesktop.org/software/colord/ (data/profiles, FOGRA39L_coated)
+Copyright (c) 2012 Richard Hughes <richard@hughsie.com>
+Licencia: CC0 1.0 Universal (dominio público), https://creativecommons.org/publicdomain/zero/1.0/
+El propio perfil lleva escrito: "This profile is free of known copyright restrictions."
+
+PrintCard lo usa solo para enseñar en pantalla las cartas que no llevan su propio perfil.

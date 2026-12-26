@@ -231,7 +231,7 @@ function hcHeroesHTML(nb) {
     : '<p class="hcvacio">Aún no hay personajes. Elige una clase arriba para crear el primero: su carta, sus cartas propias y sus defectos van juntos.</p>'}</div>`;
 }
 function bindHero() {
-  $('#btnHero').onclick = () => window.open('herocard.html', 'herocard');
+  $('#btnHero').onclick = () => window.open('herocard.html', 'herocard'); $('#btnPrint4').onclick = () => window.open('printcard.html', 'printcard');
   $('#btnClases').onclick = abrirClases;
   if (!HERO) return;
   $('#hero').onclick = e => {

@@ -13,6 +13,9 @@ const base = process.argv[2] || 'http://localhost:8123', en = process.argv[3] ==
   await h.click('#gtabs [data-tab="clases"]'); await h.click('.hccol .hcfam:has(.hcniv ~ .hcniv) >> nth=0'); await h.waitForTimeout(400); await foto(h, 'herocard-clases');
   // con «heroes» detrás del idioma, solo las de HeroCard
   if (process.argv.includes('heroes')) return b.close();
+  const i = await c.newPage(); await i.goto(`${base}/printcard.html?idioma=${en ? 'en' : 'es'}`); await i.click('#b3'); await i.waitForFunction(() => base && donde);
+  await i.evaluate(() => { ponRetoque({ claridad: 20, magenta: -10 }); fijo = true; lugar = [410, 420]; }); await i.waitForTimeout(500); await i.screenshot({ path: `img/${en ? 'en/' : ''}printcard.jpg`, type: 'jpeg', quality: 82 }); await i.close();
+  if (process.argv.includes('imprenta')) return b.close(); // y con «imprenta», también la de PrintCard
   const e = await abre('esccard.html');
   await e.click('#btnExample'); await e.waitForTimeout(600); await e.click('#gfit'); await e.waitForTimeout(600); await foto(e, 'esccard-nodos');
   await e.click('#gtabs [data-tab="mapa"]'); await e.waitForTimeout(500); await e.click('.bcard >> nth=0'); await e.waitForTimeout(500); await foto(e, 'esccard-lugares');

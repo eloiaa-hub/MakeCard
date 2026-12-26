@@ -12,6 +12,7 @@ Abre los programas en tu navegador desde esta carpeta (http://127.0.0.1:8765) pa
   python iniciar.py             abre EscCard, el creador de escenarios
   python iniciar.py --herocard  abre HeroCard, personajes y cartas de jugador con niveles
   python iniciar.py --makecard  abre MakeCard, el diseño de plantillas
+  python iniciar.py --printcard abre PrintCard, las hojas A4 en CMYK para la imprenta
 Solo escucha en tu ordenador (127.0.0.1); nadie más puede conectarse.
 """
 import io, json, os, re, shutil, sys, threading, time, traceback, unicodedata, urllib.parse, webbrowser, zipfile, zlib
@@ -475,7 +476,7 @@ def ya_abierto(port):
 
 def main():
     port = int(os.environ.get('MAKECARD_PUERTO', '8765'))
-    pagina, programa = ('makecard.html', 'MakeCard') if '--makecard' in sys.argv else ('herocard.html', 'HeroCard') if '--herocard' in sys.argv else ('esccard.html', 'EscCard')
+    pagina, programa = ('makecard.html', 'MakeCard') if '--makecard' in sys.argv else ('herocard.html', 'HeroCard') if '--herocard' in sys.argv else ('printcard.html', 'PrintCard') if '--printcard' in sys.argv else ('esccard.html', 'EscCard')
     abre = '--sin-navegador' not in sys.argv
     if abre and ya_abierto(port):  # el otro programa (o este) ya está abierto: se usa el mismo servidor
         url = f'http://127.0.0.1:{port}/{pagina}'
