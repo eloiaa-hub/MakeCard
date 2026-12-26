@@ -23,6 +23,15 @@ async function capasTinta(r, f, escala) {
     return { rgba, tipo: modo.startsWith('mask') ? 'mask' : 'rgb', negro: modo === 'rgbtexto', hex: modo.startsWith('maskhex:') ? modo.slice(8) : '', cmyk: modo.startsWith('mask:') ? modo.slice(5).split(',').map(Number) : null };
   }));
 }
+// La resolución más baja de las ilustraciones de una carta, por cara: { a, b } (ppp_capa en exportar_cmyk.py). De un TIFF aquí solo se conoce la vista previa: no cuenta
+function pppDe(r) {
+  const res = {}; r.faces.forEach((x, f) => {
+    const d = faceDataOf(r, f), ps = x.nodes.filter(n => n.visible && (n.type === 'image' || layerMode(n, d) === 'icons')).map(n => {
+      const s = fill(n.src, d), u = assetByName(s), i = P.library[s] || ASSET_INFO[s]; if (!u || !i?.w || esVector(s) || /\.tiff?$/i.test(i.archivo || '')) return Infinity;
+      const a = n.w / i.w, b = n.h / i.h; return 300 / ((n.type !== 'image' ? Math.min(a, b) : n.fit === 'stretch' || !n.fit || n.fit === 'cover' ? Math.max(a, b) : Math.min(a, b)) * (n.type === 'image' && n.scale || 1)); });
+    res[f ? 'b' : 'a'] = Math.min(9999, ...ps);
+  }); return res;
+}
 async function caraEnCMYK(hilo, r, f, escala) {
   const S = sizeOf(r), capas = await capasTinta(r, f, escala), datos = { capas, w: Math.round(S.w * escala), h: Math.round(S.h * escala), ppp: 300 * escala };
   return new Promise((ok, ko) => {
@@ -48,7 +57,7 @@ async function convierteEnPython(lista, escala, avance) {
 async function enviarAPrintCard(cards, { escala, avance }) {
   await temaPrepara(cards); const lista = paraEnviar(cards), nombres = lista.map(x => fileBase(x.c, x.ci)), A = ajustesControl();
   const caras = await (PYTHON && new Set(nombres).size === nombres.length ? convierteEnPython : convierteAqui)(lista, escala, avance); // con dos cartas del mismo nombre, un TIFF pisaría al otro
-  ENVIO = { id: Date.now().toString(36), titulo: P.nombre || '', tinta: A.bajar ? A.tinta : 0, cartas: lista.map((x, i) => ({ nombre: nombres[i], copias: x.n, ...caras[i] })) };
+  ENVIO = { id: Date.now().toString(36), titulo: P.nombre || '', tinta: A.bajar ? A.tinta : 0, cartas: lista.map((x, i) => ({ nombre: nombres[i], copias: x.n, ppp: pppDe(x.r), ...caras[i] })) };
   const n = lista.reduce((s, x) => s + x.n, 0); status('Cartas listas para PrintCard');
   // Se abre con un clic: si no, el navegador lo tomaría por una ventana emergente
   const m = modal('Cartas listas para PrintCard', `<p>${n} carta${n === 1 ? '' : 's'} en CMYK. En PrintCard puedes retocar el color y crear el PDF con las hojas A4.</p><p class="suave">Deja abierta esta ventana hasta que PrintCard las tenga.</p><div class="row"><button class="primary" data-abre>Abrir en PrintCard ↗</button></div>`);
