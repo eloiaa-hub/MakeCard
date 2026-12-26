@@ -161,16 +161,37 @@ const lectorMapas = () => $$('.lmapa').forEach(b => { b.style.width = ''; lector
 
 // ---------- una carta (o el mapa) a toda la pantalla ----------
 function lectorVer(o) { Object.assign(LE, { cara: 0, zoom: false, mapa: null, y: scrollY, ...o }); if (window.history.state?.v !== 'visor') window.history.pushState({ v: 'visor' }, ''); lectorVisor(); }
+// Pantalla completa (LE.full, o el móvil tumbado): solo la carta y un menú de iconos, abajo con la carta de pie y en columna a la derecha con la carta tumbada. Lo que es más ancho que alto se dibuja girado si el móvil
+// está de pie: así vale con el giro automático apagado y en iPhone, donde la página no puede girar la pantalla.
+const LE_ICO = { full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', sale: 'M6 6 18 18M18 6 6 18', gira: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', ant: 'M15 5 8 12l7 7', sig: 'M9 5l7 7-7 7' };
+const lectorIco = (k, t, d, no) => `<button class="lico" ${d} aria-label="${t}" title="${t}"${no ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LE_ICO[k]}"/></svg></button>`;
+const lectorTumbado = () => innerWidth > innerHeight && innerHeight < 520;
 function lectorVisor() {
-  const v = $('#lvisor'), c = LE.cartas[LE.i], r = !LE.mapa && resolveCard(c), caras = r ? r.faces.filter(f => f.nodes.length).length : 0; v.hidden = false; document.body.style.overflow = 'hidden';
-  v.innerHTML = `<div class="lfila"><button data-atras aria-label="Volver">←</button><b translate="no">${esc(r ? cardTitle(c) : guiaV(lectorSec(LE.mapa), 'titulo'))}</b><button data-zoom aria-pressed="${LE.zoom}">${LE.zoom ? 'Reducir' : 'Ampliar'}</button></div><div id="lzoom"><div class="${r ? 'lcaja' : ''}"></div></div>
-    ${r ? `<footer><button data-va="-1" aria-label="Carta anterior"${LE.i ? '' : ' disabled'}>←</button><button data-gira class="lprim"${caras > 1 ? '' : ' disabled'}>${LE.cara ? 'Ver el anverso' : 'Ver el reverso'}</button><button data-va="1" aria-label="Carta siguiente"${LE.i < LE.cartas.length - 1 ? '' : ' disabled'}>→</button></footer>` : ''}`;
-  const z = $('#lzoom'), caja = z.firstChild, w = z.clientWidth - 12, h = z.clientHeight - 8;
-  if (r) { const S = sizeOf(r), b = 2 * (S.bleed || 0); lectorCara(caja, c, LE.cara, Math.floor(Math.min(w, h * (S.w - b) / (S.h - b)) * (LE.zoom ? 2 : 1))); } else lectorMapaEn(caja, lectorSec(LE.mapa), LE.zoom ? w * 2.6 : w);
+  const v = $('#lvisor'), c = LE.cartas[LE.i], s = LE.mapa && lectorSec(LE.mapa), r = !s && resolveCard(c), caras = r ? r.faces.filter(f => f.nodes.length).length : 0; v.hidden = false; document.body.style.overflow = 'hidden';
+  let W, H; if (r) { const S = sizeOf(r), b = 2 * (S.bleed || 0); W = S.w - b; H = S.h - b; } else { const g = mapaGeo(guiaLugares(s)); W = g.w + 2 * MAPA_BORDE; H = g.h + 2 * MAPA_BORDE; }
+  const lleno = LE.full || lectorTumbado(), no = { ant: LE.i <= 0, sig: LE.i >= LE.cartas.length - 1, gira: caras < 2 }, otra = LE.cara ? 'Ver el anverso' : 'Ver el reverso';
+  LE.gir = lleno && W > H && innerHeight > innerWidth; v.classList.toggle('lleno', lleno); v.classList.toggle('girado', LE.gir); v.classList.toggle('ancho', lleno && (LE.gir || innerWidth > innerHeight));
+  v.innerHTML = lleno ? `<div class="lgiro"><div id="lzoom"><div class="${r ? 'lcaja' : ''}"></div></div><nav class="lmenu">${lectorIco('sale', LE.full ? 'Salir de pantalla completa' : 'Volver', LE.full ? 'data-full' : 'data-atras')}${LE.full || !v.requestFullscreen ? '' : lectorIco('full', 'Pantalla completa', 'data-full')}${r ? lectorIco('gira', otra, 'data-gira', no.gira) + lectorIco('ant', 'Carta anterior', 'data-va="-1"', no.ant) + lectorIco('sig', 'Carta siguiente', 'data-va="1"', no.sig) : ''}</nav></div>`
+    : `<div class="lfila"><button data-atras aria-label="Volver">←</button><b translate="no">${esc(r ? cardTitle(c) : guiaV(s, 'titulo'))}</b>${lectorIco('full', 'Pantalla completa', 'data-full')}<button data-zoom aria-pressed="${LE.zoom}">${LE.zoom ? 'Reducir' : 'Ampliar'}</button></div><div id="lzoom"><div class="${r ? 'lcaja' : ''}"></div></div>
+    ${r ? `<footer><button data-va="-1" aria-label="Carta anterior"${no.ant ? ' disabled' : ''}>←</button><button data-gira class="lprim"${no.gira ? ' disabled' : ''}>${otra}</button><button data-va="1" aria-label="Carta siguiente"${no.sig ? ' disabled' : ''}>→</button></footer>` : ''}`;
+  const z = $('#lzoom'), caja = z.firstChild, m = lleno ? 0 : 10, w = Math.floor(Math.min(z.clientWidth - m, (z.clientHeight - m) * W / H) * (!LE.zoom ? 1 : r ? 2 : 2.6));
+  if (r) lectorCara(caja, c, LE.cara, w); else lectorMapaEn(caja, s, w);
 }
 function lectorZoom(x = .5, y = .3) { LE.zoom = !LE.zoom; lectorVisor(); const z = $('#lzoom'); if (LE.zoom) z.scrollTo(x * z.scrollWidth - z.clientWidth / 2, y * z.scrollHeight - z.clientHeight / 2); }
 const lectorVa = d => { const i = LE.i + d; if (LE.mapa || i < 0 || i >= LE.cartas.length) return; Object.assign(LE, { i, cara: 0, zoom: false }); lectorVisor(); };
-function lectorCierra() { const v = $('#lvisor'); v.hidden = true; v.innerHTML = ''; document.body.style.overflow = ''; }
+function lectorFull(si) { // además se quitan las barras del navegador, donde se puede (en iPhone, no)
+  LE.full = si; LE.zoom = false; if (!$('#lvisor').hidden) lectorVisor();
+  try { if (si) $('#lvisor').requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+}
+function lectorCierra() { const v = $('#lvisor'); v.hidden = true; v.innerHTML = ''; document.body.style.overflow = ''; if (LE.full) lectorFull(false); }
+
+// Elegir el archivo. Con un campo de archivo sin tipo, Chrome para Android ofrece también cámara y grabadora, y pide sus permisos. Este otro selector abre el explorador
+// de archivos, en Descargas. Donde no lo hay, «octet-stream» quiere decir «cualquier archivo» y no enseña la cámara; con varios tipos, un Chrome antiguo volvería a enseñarla.
+async function lectorElige() {
+  if (window.showOpenFilePicker) try { const [h] = await window.showOpenFilePicker({ id: 'escenario', startIn: 'downloads' }); return await h.getFile(); } catch (e) { if (e.name === 'AbortError') return null; console.warn('selector', e); }
+  const and = /Android/.test(navigator.userAgent), tipo = !and ? '.json,application/json' : /Firefox/.test(navigator.userAgent) ? 'application/json,application/octet-stream,text/plain' : 'application/octet-stream';
+  return new Promise(ok => pickFiles(tipo, false, ([f]) => ok(f)));
+}
 
 async function initLector() {
   try { await lectorRecursos(); } catch (e) { console.error(e); $('#banner').textContent = 'No se ha podido cargar. Comprueba la conexión y vuelve a abrir la página.'; $('#banner').style.display = 'block'; return; }
@@ -179,8 +200,8 @@ async function initLector() {
   window.addEventListener('popstate', e => { const v = e.state?.v; if (v === 'visor') return $('#lvisor').hidden && LE.cartas.length ? lectorVisor() : 0; if (!$('#lvisor').hidden) return lectorCierra(); if (v === 'inicio') { status(''); LE.mira?.disconnect(); lectorInicio(); } else if (v === 'esc' && LE.cartas.length) lectorEscenario(); });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'), d = b?.dataset; if (e.target.closest('#modal')) return;
-    if (!b) { const c = e.target.closest('#lzoom > div'); if (c) { const q = c.getBoundingClientRect(); lectorZoom((e.clientX - q.left) / q.width, (e.clientY - q.top) / q.height); } return; }
-    if (d.abrir != null) pickFiles('', false, ([f]) => f && lectorEspera(() => lectorArchivo(f))); // sin filtro: Android no reconoce «.arkham.json» y lo dejaría en gris
+    if (!b) { const c = e.target.closest('#lzoom > div'); if (c) { const q = c.getBoundingClientRect(), x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height; LE.gir ? lectorZoom(y, 1 - x) : lectorZoom(x, y); } return; }
+    if (d.abrir != null) lectorElige().then(f => f && lectorEspera(() => lectorArchivo(f)));
     else if (d.l != null) lectorEspera(async () => lectorAbre(JSON.parse(await (await alm.lee('lectura/' + d.l)).datos.text())));
     else if (d.q != null) { if (confirm(`¿Quitar «${d.q}» de este móvil? El archivo original no se borra.`)) alm.quita('lectura/' + d.q).then(lectorInicio); }
     else if (d.ab != null) lectorEspera(() => lectorAbre(clone(LE.ab)));
@@ -193,6 +214,7 @@ async function initLector() {
     else if (d.va) lectorVa(+d.va);
     else if (d.gira != null) { LE.cara = 1 - LE.cara; LE.zoom = false; lectorVisor(); }
     else if (d.zoom != null) lectorZoom();
+    else if (d.full != null) lectorFull(!LE.full);
   });
   document.addEventListener('change', e => {
     if (e.target.dataset.alc != null) { LE.alc = e.target.value; lectorCartas(); }
@@ -201,6 +223,10 @@ async function initLector() {
   // pasar de carta con el dedo, salvo si está ampliada (ahí el dedo la mueve) o se usan dos
   let t0 = null; const v = $('#lvisor');
   v.addEventListener('touchstart', e => { t0 = e.touches.length === 1 && !LE.zoom && (visualViewport?.scale || 1) < 1.05 ? e.touches[0] : null; }, { passive: true });
-  v.addEventListener('touchend', e => { if (!t0) return; const t = e.changedTouches[0], x = t.clientX - t0.clientX, y = t.clientY - t0.clientY; t0 = null; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) lectorVa(x < 0 ? 1 : -1); });
-  let an = innerWidth; window.addEventListener('resize', () => { if (innerWidth === an) return; an = innerWidth; if ($('.lbarra')) { lectorCartas(); if (LE.tab === 'guia') lectorMapas(); } if (!v.hidden) lectorVisor(); }); // al girar el móvil
+  v.addEventListener('touchend', e => { if (!t0) return; const t = e.changedTouches[0], dx = t.clientX - t0.clientX, dy = t.clientY - t0.clientY, [x, y] = LE.gir ? [dy, -dx] : [dx, dy]; t0 = null; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) lectorVa(x < 0 ? 1 : -1); });
+  let an = innerWidth; window.addEventListener('resize', () => { // al girar el móvil o al entrar y salir de pantalla completa
+    const ancho = innerWidth !== an; an = innerWidth; if (!v.hidden && (ancho || !LE.zoom)) lectorVisor();
+    if (ancho && $('.lbarra')) { lectorCartas(); if (LE.tab === 'guia') lectorMapas(); }
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && LE.full) lectorFull(false); }); // se ha salido con el gesto del móvil
 }

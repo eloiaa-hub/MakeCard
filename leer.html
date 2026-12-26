@@ -59,6 +59,13 @@ button:disabled { opacity: .35; }
 #lvisor[hidden] { display: none; } #lvisor .lfila { padding: 6px 10px; }
 #lzoom { flex: 1; min-height: 0; overflow: auto; display: flex; overscroll-behavior: contain; } #lzoom > div { margin: auto; flex: none; position: relative; }
 #lvisor footer { display: flex; gap: 8px; padding: 8px 10px; } #lvisor footer button { flex: 1; padding: 8px 4px; } #lvisor footer [data-gira] { flex: 2; }
+.lico { flex: none; width: 48px; height: 48px; min-height: 0; padding: 11px; border-radius: 50%; } .lico svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lfila .lico { width: 46px; height: 46px; padding: 11px; border-radius: 9px; }
+/* a pantalla completa o con el móvil tumbado: la carta y un menú de iconos, abajo o en columna a la derecha */
+#lvisor.lleno { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); container-type: size; }
+.lgiro { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; flex-direction: column; } .ancho .lgiro { flex-direction: row; } .lgiro #lzoom { min-width: 0; }
+.girado .lgiro { inset: auto; left: 50%; top: 50%; width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(90deg); }
+.lmenu { flex: none; display: flex; justify-content: space-evenly; align-items: center; gap: 6px; padding: 8px 10px; } .ancho .lmenu { flex-direction: column; padding: 6px 8px; } .lmenu [data-gira] { background: #1f6fd1; border-color: #4c95ee; }
 #status { max-width: 620px; margin: 0 auto; padding: 0 20px 24px; color: #a9b4c1; font-size: 14px; }
 </style>
 </head>
