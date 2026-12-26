@@ -178,6 +178,7 @@
     <tr><th>Formato</th><th>Qué sale</th><th>Dónde</th></tr>
     <tr><td>PDF</td><td>Una página por cara, en RGB</td><td>Web y descargable</td></tr>
     <tr><td>PNG</td><td>Una imagen por cara, en un ZIP</td><td>Web y descargable</td></tr>
+    <tr><td>PrintCard</td><td>Las cartas en CMYK, para <a href="#imprenta">montarlas en hojas A4</a></td><td>Web y descargable</td></tr>
     <tr><td>CMYK</td><td>Un TIFF por cara y un PDF</td><td>Solo descargable</td></tr>
     <tr><td>Móvil</td><td>Un archivo para leer las cartas y la guía en el móvil</td><td>Web y descargable</td></tr>
   </table></div>
@@ -195,11 +196,12 @@
 <section id="imprenta"><h2>Hojas A4 para la imprenta</h2>
   <p><b>PrintCard</b> coloca las cartas en hojas A4 a doble cara, nueve por hoja, y crea un PDF en CMYK con marcas de corte. Pulsa <b>🃏 Ejemplo</b> para probarlo. Todo se hace en tu navegador: los archivos no se suben a ningún sitio.</p>
   <ol>
-    <li>Exporta tus cartas en CMYK con la <a href="#descargable">versión descargable</a>. En la web no se pueden crear esos TIFF.</li>
-    <li>En PrintCard, pulsa <b>📁 Carpeta de cartas</b> y elige la carpeta que se ha creado dentro de <code>salida/</code>. También puedes arrastrarla. Los archivos acaban en <code>-a.tif</code> (anverso) y <code>-b.tif</code> (reverso).</li>
+    <li>En EscCard o HeroCard, pulsa <b>⇩ Exportar</b> y elige <b>PrintCard</b>. Cuando las cartas estén listas, pulsa <b>Abrir en PrintCard</b>.</li>
     <li>Pon cuántas copias quieres de cada carta. Con <kbd>Ctrl</kbd> o <kbd>Mayús</kbd> eliges varias.</li>
     <li>Elige el tamaño de corte y pulsa <b>Crear el PDF</b>.</li>
   </ol>
+  <p>Los colores se convierten con el perfil FOGRA39, el habitual en papel estucado, y el texto negro lleva solo tinta negra. En la versión descargable se usan tus TIFF y el perfil que tengas en <code>perfiles/</code>.</p>
+  <p>Si ya tienes las cartas en TIFF CMYK, pulsa <b>📁 Carpeta de cartas</b> o arrastra la carpeta. Los archivos tienen que acabar en <code>-a.tif</code> (anverso) y <code>-b.tif</code> (reverso), como los que crea la <a href="#descargable">versión descargable</a> en <code>salida/</code>.</p>
   <p>Las páginas impares son los anversos y las pares, sus reversos. Imprime al 100 %, a doble cara y girando por el lado largo.</p>
   <h3>Retocar el color</h3>
   <p>Los seis mandos cambian todas las cartas a la vez: claridad, intensidad, cian, magenta, amarillo y negro. El blanco del papel y el texto negro no cambian. Tus archivos tampoco: el retoque solo va en el PDF nuevo.</p>

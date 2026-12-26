@@ -82,6 +82,22 @@ async function abreEjemplo() {
   } catch (e) { status(''); aviso('No se puede abrir', 'No se ha podido cargar el ejemplo. Comprueba tu conexión.'); }
 }
 
+// Las cartas que mandan EscCard y HeroCard (enviar.js), ya en CMYK. La dirección lleva ?envio=…: al recargar se vuelven a pedir
+let esperado = new URLSearchParams(location.search).get('envio');
+function recibe(E) {
+  if (E.id !== esperado) return; esperado = null; espera(); status('');
+  for (const c of E.cartas) for (const k of ['anverso', 'reverso']) if (c[k] && !c[k].idCara) suelto(c[k], `${c.nombre}-${k === 'anverso' ? 'a' : 'b'}.tif`);
+  $('#limita').checked = !!E.tinta; if (E.tinta) $('#tinta').value = E.tinta; exportaciones = []; $('#carpetas').hidden = true; abreCartas({ cartas: E.cartas, titulo: E.titulo });
+}
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !esperado) return;
+  if (e.data?.envio === esperado) e.source.postMessage({ pideEnvio: esperado }, location.origin); else if (e.data?.cartasEnvio) recibe(e.data.cartasEnvio);
+});
+function pideEnvio() {
+  if (!esperado) return; status('Recibiendo las cartas…'); try { opener?.postMessage({ pideEnvio: esperado }, location.origin); } catch (e) {}
+  setTimeout(() => { if (!esperado) return; esperado = null; status(''); aviso('No han llegado las cartas', 'La ventana desde la que se mandaron ya no las tiene. Vuelve a ella y pulsa otra vez ⇩ Exportar → PrintCard.'); }, 15000);
+}
+
 // ---------- lista ----------
 const bonito = n => n.replace(/_/g, ' ');
 function pintaLista() {
@@ -294,6 +310,7 @@ let encima = 0; addEventListener('dragenter', e => { if (e.dataTransfer?.types.i
 addEventListener('drop', async e => { e.preventDefault(); encima = 0; $('#suelta').hidden = true; if (ocupado) return; const l = await deArrastre(e.dataTransfer); if (l.length) abreArchivos(l); });
 addEventListener('beforeunload', e => { if (ocupado) e.preventDefault(); });
 const ponIdioma = i => { if (i) setInterfaz(i); $$('#idioma button').forEach(b => b.classList.toggle('on', b.dataset.i === INTERFAZ)); pintaCasillas(); if (cuantas()) pinta(); }; $('#idioma').onclick = e => { if (e.target.dataset.i) ponIdioma(e.target.dataset.i); }; ponIdioma();
+pideEnvio();
 $('#btnTheme').onclick = () => { const r = document.documentElement, t = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('makecard.tema', t); } catch (e) {} };
 $('#aFallo').onclick = e => { e.currentTarget.href = `https://github.com/eloiaa-hub/MakeCard/issues/new?template=${INTERFAZ === 'en' ? 'bug' : 'fallo'}.yml&equipo=${encodeURIComponent(`PrintCard · ${navigator.userAgent}`)}`; };
 $('#btnManual').onclick = () => window.open(enPagina('manual.html') + '#imprenta', '_blank');

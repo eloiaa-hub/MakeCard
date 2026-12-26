@@ -37,11 +37,12 @@ function leePerfil(icc) {
 }
 const D50 = [.9642, 1, .8249];
 const labXYZ = ([L, a, b]) => { const y = (L + 16) / 116, f = t => t > 6 / 29 ? t ** 3 : (t - 4 / 29) * 3 * (6 / 29) ** 2; return [f(y + a / 500), f(y), f(y - b / 200)]; }; // en partes del blanco
+const aLab = (t, e) => { const r = t.f(e), k = t.lab; return [r[0] * k[0], r[1] * k[1] - k[2], r[2] * k[1] - k[2]]; }, deLab = (t, [L, a, b]) => t.f([L / t.lab[0], (a + t.lab[2]) / t.lab[1], (b + t.lab[2]) / t.lab[1]]);
+// El negro más oscuro que da el perfil (en partes del blanco): se hace coincidir con el negro de la pantalla
+function negroDe(lee, A) { const I = lee('B2A0'); return I ? labXYZ([Math.max(0, Math.min(50, aLab(A, deLab(I, [0, 0, 0]))[0])), 0, 0])[1] : 0; }
 function tablaICC(icc) {
   const lee = leePerfil(icc), A = lee('A2B1') || lee('A2B0'), G = 17, T = new Float32Array(G ** 4 * 3); if (!A) throw new Error('Perfil no válido');
-  const aLab = (t, e) => { const r = t.f(e), k = t.lab; return [r[0] * k[0], r[1] * k[1] - k[2], r[2] * k[1] - k[2]]; };
-  const I = lee('B2A0'); let negro = 0; // el negro más oscuro que da el perfil: se lleva al negro de la pantalla
-  if (I) negro = labXYZ([Math.max(0, Math.min(50, aLab(A, I.f([0, I.lab[2] / I.lab[1], I.lab[2] / I.lab[1]]))[0])), 0, 0])[1];
+  const negro = negroDe(lee, A);
   const gama = x => x <= 0 ? 0 : x >= 1 ? 255 : 255 * (x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055); let i = 0;
   for (let c = 0; c < G; c++) for (let m = 0; m < G; m++) for (let y = 0; y < G; y++) for (let k = 0; k < G; k++) {
     const [X, Y, Z] = labXYZ(aLab(A, [c, m, y, k].map(q => q / (G - 1)))).map((q, j) => (q - negro) / (1 - negro) * D50[j]);
@@ -72,4 +73,23 @@ function escalar(u8, w, h, x0, y0, x1, y1, W, H) {
   const l = new Float32Array(W * 4);
   for (let y = 0; y < H; y++) { l.fill(.5); for (const [j, p] of Y[y]) { const o = (j - fila) * W * 4; for (let i = 0; i < l.length; i++) l[i] += t[o + i] * p; } res.set(l, y * W * 4); }
   return res;
+}
+
+// Al revés: sRGB → tintas (0-255), una tabla de 33 puntos por color. También colorimétrico relativo y con compensación del punto negro
+const RED_RGB = 33;
+function tablaTintas(icc) {
+  const lee = leePerfil(icc), A = lee('A2B1') || lee('A2B0'), B = lee('B2A1') || lee('B2A0'), G = RED_RGB, T = new Float32Array(G ** 3 * 4); if (!A || !B) throw new Error('Perfil no válido');
+  const negro = negroDe(lee, A), luz = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, V = Array.from({ length: G }, (_, i) => luz(i / (G - 1))), f = t => t > (6 / 29) ** 3 ? Math.cbrt(t) : t / 3 / (6 / 29) ** 2 + 4 / 29; let i = 0;
+  for (const r of V) for (const g of V) for (const b of V) {
+    const [x, y, z] = [(.4360747 * r + .3850649 * g + .1430804 * b) / D50[0], .2225045 * r + .7168786 * g + .0606169 * b, (.0139322 * r + .0971045 * g + .7141733 * b) / D50[2]].map(q => f(Math.min(1, q) * (1 - negro) + negro));
+    for (const t of deLab(B, [116 * y - 16, 500 * (x - y), 200 * (y - z)])) T[i++] = 255 * Math.max(0, Math.min(1, t));
+  }
+  return T;
+}
+// Las tintas de un color sRGB, en res[0..3]. Se interpola en tetraedros: los grises no se tiñen
+function aTintas(r, g, b, T, res) {
+  const G = RED_RGB, k = (G - 1) / 255, ir = Math.min(G - 2, r * k | 0), ig = Math.min(G - 2, g * k | 0), ib = Math.min(G - 2, b * k | 0), fr = r * k - ir, fg = g * k - ig, fb = b * k - ib, PR = G * G * 4, PG = G * 4, p0 = ir * PR + ig * PG + ib * 4, p3 = p0 + PR + PG + 4; let p1, p2, a, m, z;
+  if (fr >= fg) { if (fg >= fb) { p1 = p0 + PR; p2 = p1 + PG; a = fr; m = fg; z = fb; } else if (fr >= fb) { p1 = p0 + PR; p2 = p1 + 4; a = fr; m = fb; z = fg; } else { p1 = p0 + 4; p2 = p1 + PR; a = fb; m = fr; z = fg; } }
+  else if (fr >= fb) { p1 = p0 + PG; p2 = p1 + PR; a = fg; m = fr; z = fb; } else if (fg >= fb) { p1 = p0 + PG; p2 = p1 + 4; a = fg; m = fb; z = fr; } else { p1 = p0 + 4; p2 = p1 + PG; a = fb; m = fg; z = fr; }
+  for (let o = 0; o < 4; o++) res[o] = (1 - a) * T[p0 + o] + (a - m) * T[p1 + o] + (m - z) * T[p2 + o] + z * T[p3 + o];
 }

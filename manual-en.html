@@ -178,6 +178,7 @@
     <tr><th>Format</th><th>What you get</th><th>Where</th></tr>
     <tr><td>PDF</td><td>One page per side, in RGB</td><td>Web and downloadable</td></tr>
     <tr><td>PNG</td><td>One image per side, in a ZIP</td><td>Web and downloadable</td></tr>
+    <tr><td>PrintCard</td><td>The cards in CMYK, to <a href="#imprenta">lay them out on A4 sheets</a></td><td>Web and downloadable</td></tr>
     <tr><td>CMYK</td><td>One TIFF per side and a PDF</td><td>Downloadable only</td></tr>
     <tr><td>Phone</td><td>A file to read the cards and the guide on your phone</td><td>Web and downloadable</td></tr>
   </table></div>
@@ -195,11 +196,12 @@
 <section id="imprenta"><h2>A4 sheets for the print shop</h2>
   <p><b>PrintCard</b> lays the cards out on double-sided A4 sheets, nine per sheet, and creates a CMYK PDF with crop marks. Press <b>🃏 Example</b> to try it. Everything happens in your browser: files are not uploaded anywhere.</p>
   <ol>
-    <li>Export your cards in CMYK with the <a href="#descargable">downloadable version</a>. Those TIFFs can't be created on the web.</li>
-    <li>In PrintCard, press <b>📁 Card folder</b> and choose the folder created inside <code>salida/</code>. You can also drag it in. The files end in <code>-a.tif</code> (front) and <code>-b.tif</code> (back).</li>
+    <li>In EscCard or HeroCard, press <b>⇩ Export</b> and choose <b>PrintCard</b>. When the cards are ready, press <b>Open in PrintCard</b>.</li>
     <li>Set how many copies you want of each card. Use <kbd>Ctrl</kbd> or <kbd>Shift</kbd> to select several.</li>
     <li>Choose the trim size and press <b>Create the PDF</b>.</li>
   </ol>
+  <p>Colors are converted with the FOGRA39 profile, the usual one for coated paper, and black text uses black ink only. The downloadable version uses your TIFFs and the profile you have in <code>perfiles/</code>.</p>
+  <p>If you already have the cards as CMYK TIFFs, press <b>📁 Card folder</b> or drag the folder in. The files must end in <code>-a.tif</code> (front) and <code>-b.tif</code> (back), like the ones the <a href="#descargable">downloadable version</a> creates in <code>salida/</code>.</p>
   <p>Odd pages are the fronts and even pages, their backs. Print at 100 %, double-sided, flipping on the long edge.</p>
   <h3>Adjusting the color</h3>
   <p>The six controls change all the cards at once: brightness, intensity, cyan, magenta, yellow and black. The white of the paper and black text do not change. Neither do your files: the adjustment only goes into the new PDF.</p>
